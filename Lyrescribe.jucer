@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<JUCERPROJECT id="uHaZzW" name="Lyrescribe" projectType="guiapp" useAppConfig="0"
+<JUCERPROJECT id="IGWeJ0" name="Lyrescribe" projectType="guiapp" useAppConfig="0"
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
-  <MAINGROUP id="q8OsX8" name="Lyrescribe">
-    <GROUP id="{75C02608-C67F-81B3-9F46-86CD4EDC2DA3}" name="Source">
-      <FILE id="eZA6wv" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>
-      <FILE id="rGRVpl" name="MainComponent.h" compile="0" resource="0" file="Source/MainComponent.h"/>
-      <FILE id="QwO4LI" name="MainComponent.cpp" compile="1" resource="0"
+  <MAINGROUP id="kOIkX3" name="Lyrescribe">
+    <GROUP id="{27118B69-8D26-E5F4-7357-53ED35F9DA69}" name="Source">
+      <FILE id="rYjnQV" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>
+      <FILE id="yrCHZd" name="MainComponent.h" compile="0" resource="0" file="Source/MainComponent.h"/>
+      <FILE id="TmzXhP" name="MainComponent.cpp" compile="1" resource="0"
             file="Source/MainComponent.cpp"/>
     </GROUP>
+    <FILE id="nG1xUJ" name="Lyrescribe_icon.png" compile="0" resource="1"
+          file="Lyrescribe_icon.png"/>
   </MAINGROUP>
   <MODULES>
     <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
@@ -27,7 +29,7 @@
   </MODULES>
   <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1"/>
   <EXPORTFORMATS>
-    <XCODE_MAC targetFolder="Builds/MacOSX">
+    <XCODE_MAC targetFolder="Builds/MacOSX" bigIcon="nG1xUJ" smallIcon="nG1xUJ">
       <CONFIGURATIONS>
         <CONFIGURATION isDebug="1" name="Debug" targetName="Lyrescribe"/>
         <CONFIGURATION isDebug="0" name="Release" targetName="Lyrescribe"/>
