@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="IGWeJ0" name="Lyrescribe" projectType="guiapp" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" pluginAAXCategory="8192">
   <MAINGROUP id="kOIkX3" name="Lyrescribe">
     <GROUP id="{27118B69-8D26-E5F4-7357-53ED35F9DA69}" name="Source">
       <FILE id="rYjnQV" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>

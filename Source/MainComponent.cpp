@@ -2,10 +2,34 @@
 
 
 //==============================================================================
-MainComponent::MainComponent()
-{
-    setSize (720, 480);
-
+MainComponent::MainComponent(): mainFileState(Stopped)
+    {
+        setSize(720,480);
+    
+        juce::Image playIcon = juce::ImageCache::getFromFile(juce::File("/Users/javiersauceda/repos/cpp/Lyrescribe/graphics/buttons/playButton.png"));
+        addAndMakeVisible(&playButton);
+        playButton.setImages (
+            false, // resizeButtonNowToFitThisImage
+            true, // rescaleImagesWhenButtonSizeChanges
+            true,  // preserveImageProportions
+            playIcon, 1.0f, juce::Colours::transparentBlack, // normal state
+            playIcon, 1.0f, juce::Colours::transparentBlack,   // over state
+            playIcon, 1.0f, juce::Colours::transparentBlack    // down state
+        );
+        //adding wav and aiff as well as the ones in projucer setup
+        formatManager.registerBasicFormats();
+        
+        
+        /*
+        Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
+        onClick belongs to the button and will be overwritten with the lambda.
+        Only one callback can exist at a time.
+        [this] is a lambda capture list, it defines what the function can access.
+        We make playBtnClicked function to be what happens when
+        whoever "this" points to executes onClick.
+        "this" being our button in this case
+         */
+        playButton.onClick = [this] {playBtnClicked();};
 }
 
 MainComponent::~MainComponent()
@@ -32,7 +56,7 @@ void MainComponent::resized()
     //colorAsSize = 0xff000000 | ((int(float(getWidth())/(float(getParentWidth())/float(0x111))) << 3) | (int(float(getHeight())/(float(getParentWidth())/float(0x111))))<<6);
     //colorAsSize = 0xff000011;
     
-    constexpr int maxW = 1512;
+        constexpr int maxW = 1512;
         constexpr int maxH = 982;
 
         uint8_t r = juce::jlimit (0, 255, (getWidth()  * 255) / maxW);
@@ -50,8 +74,7 @@ void MainComponent::resized()
             " x " + juce::String (getHeight()) +
             "  RGB: 0x" +
             juce::String::toHexString (rgb).paddedLeft ('0', 6);
-
-    
+        playButton.setBounds(getWidth()/2-24, getHeight()/3, 48, 48);
 
     // This is called when the MainComponent is resized.
     // If you add any child components, this is where you should
