@@ -9,6 +9,8 @@
 #include <JuceHeader.h>
 #include "MainComponent.h"
 
+using namespace std;
+
 //==============================================================================
 class LyrescribeApplication  : public juce::JUCEApplication
 {
@@ -24,14 +26,14 @@ public:
     void initialise (const juce::String& commandLine) override
     {
         // This method is where you should put your application's initialisation code..
-
+        //will be initialied as soon as the app launches
         mainWindow.reset (new MainWindow (getApplicationName()));
     }
 
     void shutdown() override
     {
         // Add your application's shutdown code here..
-
+        
         mainWindow = nullptr; // (deletes our window)
     }
 
@@ -66,6 +68,7 @@ public:
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
+            centreWithSize(getWidth(), getHeight());
 
            #if JUCE_IOS || JUCE_ANDROID
             setFullScreen (true);
@@ -94,10 +97,12 @@ public:
 
     private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
+        
     };
 
 private:
     std::unique_ptr<MainWindow> mainWindow;
+
 };
 
 //==============================================================================

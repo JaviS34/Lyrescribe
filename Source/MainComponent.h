@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 
+
 //==============================================================================
 /*
     This component lives inside our window, and this is where you should put all
@@ -21,7 +22,9 @@ public:
 private:
     //==============================================================================
     // Your private member variables go here...
-
-
+    //juce::String currentSizeAsString = "Lyrescribe ";
+    juce::String currentSizeAsString;
+    int colorAsSize = 0xff000000;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
+
 };
