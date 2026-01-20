@@ -6,7 +6,8 @@ MainComponent::MainComponent(): mainFileState(Stopped)
     {
         setSize(720,480);
     
-        juce::Image playIcon = juce::ImageCache::getFromFile(juce::File("/Users/javiersauceda/repos/cpp/Lyrescribe/graphics/buttons/playButton.png"));
+        juce::Image playIcon = juce::ImageCache::getFromMemory(BinaryData::playButton_png,BinaryData::playButton_pngSize);
+
         addAndMakeVisible(&playButton);
         playButton.setImages (
             false, // resizeButtonNowToFitThisImage

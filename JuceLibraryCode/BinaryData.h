@@ -8,11 +8,17 @@
 
 namespace BinaryData
 {
+    extern const char*   Lyrescribe_logo_svg;
+    const int            Lyrescribe_logo_svgSize = 1643;
+
+    extern const char*   playButton_png;
+    const int            playButton_pngSize = 21194;
+
     extern const char*   Lyrescribe_icon_png;
     const int            Lyrescribe_icon_pngSize = 176457;
 
     // Number of elements in the namedResourceList and originalFileNames arrays.
-    const int namedResourceListSize = 1;
+    const int namedResourceListSize = 3;
 
     // Points to the start of a list of resource names.
     extern const char* namedResourceList[];
