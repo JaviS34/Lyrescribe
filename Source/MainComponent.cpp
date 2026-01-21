@@ -6,27 +6,15 @@ MainComponent::MainComponent(): mainFileState(Stopped)
     {
         setSize(720,480);
     
-        juce::Image playIcon = juce::ImageCache::getFromMemory(BinaryData::playButton_png,BinaryData::playButton_pngSize);
+        juce::Image playBtnIcon = juce::ImageCache::getFromMemory(BinaryData::playButtonWhite_png,BinaryData::playButtonWhite_pngSize);
+        juce::Image pauseBtnIcon = juce::ImageCache::getFromMemory(BinaryData::pauseButton_png,BinaryData::pauseButton_pngSize);
+        juce::Image stopBtnIcon = juce::ImageCache::getFromMemory(BinaryData::stopButton_png,BinaryData::stopButton_pngSize);
+        
 
         addAndMakeVisible(&playButton);
-        
-        playButton.setImages (
-            false, // resizeButtonNowToFitThisImage
-            true, // rescaleImagesWhenButtonSizeChanges
-            true,  // preserveImageProportions
-            playIcon, 1.0f, juce::Colours::transparentBlack, // normal state
-            playIcon, 1.0f, juce::Colours::transparentBlack,   // over state
-            playIcon, 1.0f, juce::Colours::transparentBlack    // down state
-        );
-        
-        //adding wav and aiff as well as the ones in projucer setup
-        formatManager.registerBasicFormats();
-        
-        //passing our MainComponent object as a listener to respond
-        //the class constructor must inherit from change listener for this to work
-        transportSource.addChangeListener (this);
-        
-        
+    
+        //binding our button to the function upon click
+        //accessible now that we've added the reference in add and make visible
         /*
         Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
         onClick belongs to the button and will be overwritten with the lambda.
@@ -38,7 +26,56 @@ MainComponent::MainComponent(): mainFileState(Stopped)
          */
         playButton.onClick = [this] {playBtnClicked();};
         
+        //same process for stop button
+        addAndMakeVisible(&stopButton);
+        stopButton.onClick = [this] {stopBtnClicked();};
         
+        addAndMakeVisible(&pauseButton);
+        pauseButton.onClick = [this] {pauseBtnClicked();};
+        
+        //file chooser
+        addAndMakeVisible (&openFileButton);
+        openFileButton.setButtonText ("Open...");
+        openFileButton.onClick = [this] { openButtonClicked(); };
+        
+        float buttonOpacityOver = 0.8f;
+        float buttonOpacityDown = 0.5f;
+        
+        
+        playButton.setImages (
+            false, // resizeButtonNowToFitThisImage
+            true, // rescaleImagesWhenButtonSizeChanges
+            true,  // preserveImageProportions
+            playBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
+            playBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
+            playBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
+        );
+        
+        pauseButton.setImages (
+            false, // resizeButtonNowToFitThisImage
+            true, // rescaleImagesWhenButtonSizeChanges
+            true,  // preserveImageProportions
+            pauseBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
+            pauseBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
+            pauseBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
+        );
+        
+        stopButton.setImages(
+            false, // resizeButtonNowToFitThisImage
+               true, // rescaleImagesWhenButtonSizeChanges
+               true,  // preserveImageProportions
+               stopBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
+               stopBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
+               stopBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
+        );
+        
+        
+        //adding wav and aiff as well as the ones in projucer setup
+        formatManager.registerBasicFormats();
+        
+        //passing our MainComponent object as a listener to respond
+        //the class constructor must inherit from change listener for this to work
+        transportSource.addChangeListener (this);
         
         
         
@@ -46,6 +83,7 @@ MainComponent::MainComponent(): mainFileState(Stopped)
 
 MainComponent::~MainComponent()
 {
+
 }
 
 //==============================================================================
@@ -88,6 +126,10 @@ void MainComponent::resized()
             juce::String::toHexString (rgb).paddedLeft ('0', 6);
         //funky way to set position on screen. Need more modular way
         playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, 48, 48);
+        pauseButton.setBounds(getWidth()/2-84, (getHeight()/5)*4-48, 48, 48);
+        stopButton.setBounds(getWidth()/2+36, (getHeight()/5)*4-48, 48, 48);
+    openFileButton.setBounds(getWidth()/2-24, (getHeight()/5)*5-48, 48, 48);
+        
 
     // This is called when the MainComponent is resized.
     // If you add any child components, this is where you should

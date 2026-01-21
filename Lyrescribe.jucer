@@ -5,6 +5,10 @@
               includeBinaryInJuceHeader="1" maxBinaryFileSize="20971520">
   <MAINGROUP id="kOIkX3" name="Lyrescribe">
     <GROUP id="{254D1A77-8C5E-3105-A4DB-41393F49CA2C}" name="graphics">
+      <FILE id="gjlSaM" name="pauseButton.png" compile="0" resource="1" file="graphics/pauseButton.png"/>
+      <FILE id="d05pPd" name="playButtonWhite.png" compile="0" resource="1"
+            file="graphics/playButtonWhite.png"/>
+      <FILE id="bxCRxs" name="stopButton.png" compile="0" resource="1" file="graphics/stopButton.png"/>
       <GROUP id="{3B6E431A-07FE-E5ED-9289-BD6430C62B7C}" name="logo">
         <FILE id="vsRZQ2" name="Lyrescribe_logo.svg" compile="0" resource="1"
               file="graphics/logo/Lyrescribe_logo.svg"/>
