@@ -9,6 +9,7 @@ MainComponent::MainComponent(): mainFileState(Stopped)
         juce::Image playIcon = juce::ImageCache::getFromMemory(BinaryData::playButton_png,BinaryData::playButton_pngSize);
 
         addAndMakeVisible(&playButton);
+        
         playButton.setImages (
             false, // resizeButtonNowToFitThisImage
             true, // rescaleImagesWhenButtonSizeChanges
@@ -17,8 +18,13 @@ MainComponent::MainComponent(): mainFileState(Stopped)
             playIcon, 1.0f, juce::Colours::transparentBlack,   // over state
             playIcon, 1.0f, juce::Colours::transparentBlack    // down state
         );
+        
         //adding wav and aiff as well as the ones in projucer setup
         formatManager.registerBasicFormats();
+        
+        //passing our MainComponent object as a listener to respond
+        //the class constructor must inherit from change listener for this to work
+        transportSource.addChangeListener (this);
         
         
         /*
@@ -31,6 +37,11 @@ MainComponent::MainComponent(): mainFileState(Stopped)
         "this" being our button in this case
          */
         playButton.onClick = [this] {playBtnClicked();};
+        
+        
+        
+        
+        
 }
 
 MainComponent::~MainComponent()
@@ -75,7 +86,8 @@ void MainComponent::resized()
             " x " + juce::String (getHeight()) +
             "  RGB: 0x" +
             juce::String::toHexString (rgb).paddedLeft ('0', 6);
-        playButton.setBounds(getWidth()/2-24, getHeight()/3, 48, 48);
+        //funky way to set position on screen. Need more modular way
+        playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, 48, 48);
 
     // This is called when the MainComponent is resized.
     // If you add any child components, this is where you should

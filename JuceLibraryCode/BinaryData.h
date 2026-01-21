@@ -9,7 +9,7 @@
 namespace BinaryData
 {
     extern const char*   Lyrescribe_logo_svg;
-    const int            Lyrescribe_logo_svgSize = 1643;
+    const int            Lyrescribe_logo_svgSize = 1586;
 
     extern const char*   playButton_png;
     const int            playButton_pngSize = 21194;
