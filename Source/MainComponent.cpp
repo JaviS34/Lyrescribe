@@ -14,9 +14,18 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         //waveform setup
         
     
-        juce::Image playBtnIcon = juce::ImageCache::getFromMemory(BinaryData::playButtonWhite_png,BinaryData::playButtonWhite_pngSize);
-        juce::Image pauseBtnIcon = juce::ImageCache::getFromMemory(BinaryData::pauseButton_png,BinaryData::pauseButton_pngSize);
-        juce::Image stopBtnIcon = juce::ImageCache::getFromMemory(BinaryData::stopButton_png,BinaryData::stopButton_pngSize);
+        playBtnIcon      = juce::Drawable::createFromImageData(BinaryData::playButtonWhite_svg, BinaryData::playButtonWhite_svgSize);
+        playBtnIconHover = juce::Drawable::createFromImageData(BinaryData::playButtonWhiteLight_svg, BinaryData::playButtonWhiteLight_svgSize);
+        playBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::playButtonWhiteDark_svg, BinaryData::playButtonWhiteDark_svgSize);
+        
+        pauseBtnIcon      = juce::Drawable::createFromImageData(BinaryData::pauseButton_svg,BinaryData::pauseButton_svgSize);
+        pauseBtnIconHover = juce::Drawable::createFromImageData(BinaryData::pauseButtonLight_svg,BinaryData::pauseButtonLight_svgSize);
+        pauseBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::pauseButtonDark_svg,BinaryData::pauseButtonDark_svgSize);
+        
+    
+        stopBtnIcon      = juce::Drawable::createFromImageData(BinaryData::stopButton_svg,BinaryData::stopButton_svgSize);
+        stopBtnIconHover = juce::Drawable::createFromImageData(BinaryData::stopButtonLight_svg,BinaryData::stopButtonLight_svgSize);
+        stopBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::stopButtonDark_svg,BinaryData::stopButtonDark_svgSize);
         
 
         addAndMakeVisible(&playButton);
@@ -56,32 +65,33 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         float buttonOpacityDown = 0.5f;
         
         
+        
         playButton.setImages (
-            false, // resizeButtonNowToFitThisImage
-            true, // rescaleImagesWhenButtonSizeChanges
-            true,  // preserveImageProportions
-            playBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
-            playBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
-            playBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
+                              playBtnIcon.get(),        // normal
+                              playBtnIconHover.get(),   // hover
+                              playBtnIconDown.get(),    // down
+                              nullptr,               // disabled
+                              nullptr
+                          
         );
         
         pauseButton.setImages (
-            false, // resizeButtonNowToFitThisImage
-            true, // rescaleImagesWhenButtonSizeChanges
-            true,  // preserveImageProportions
-            pauseBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
-            pauseBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
-            pauseBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
-        );
+                               pauseBtnIcon.get(),        // normal
+                               pauseBtnIconHover.get(),   // hover
+                               pauseBtnIconDown.get(),    // down
+                               nullptr,               // disabled
+                               nullptr
+                           
+         );
         
         stopButton.setImages(
-            false, // resizeButtonNowToFitThisImage
-               true, // rescaleImagesWhenButtonSizeChanges
-               true,  // preserveImageProportions
-               stopBtnIcon, 1.0f, juce::Colours::transparentBlack, // normal state
-               stopBtnIcon, buttonOpacityOver, juce::Colours::transparentBlack,   // over state
-               stopBtnIcon, buttonOpacityDown, juce::Colours::transparentBlack    // down state
-        );
+                             stopBtnIcon.get(),        // normal
+                             stopBtnIconHover.get(),   // hover
+                             stopBtnIconDown.get(),    // down
+                             nullptr,               // disabled
+                             nullptr
+                         
+       );
         
         
         
@@ -178,7 +188,7 @@ void MainComponent::resized()
             "  RGB: 0x" +
             juce::String::toHexString (rgb).paddedLeft ('0', 6);
         //funky way to set position on screen. Need more modular way
-        playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, 48, 48);
+        playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, getHeight()/10, getHeight()/10);
         pauseButton.setBounds(getWidth()/2-84, (getHeight()/5)*4-48, 48, 48);
         stopButton.setBounds(getWidth()/2+36, (getHeight()/5)*4-48, 48, 48);
         openFileButton.setBounds(getWidth()/2-openFileBtnWidth/2, (getHeight()/5)*1-48, openFileBtnWidth, 48);

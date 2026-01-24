@@ -336,11 +336,26 @@ private:
     //Initializations
     
     //initializing our Buttons
-    juce::ImageButton playPauseButton;
-    juce::ImageButton stopButton;
-    juce::ImageButton playButton;
-    juce::ImageButton pauseButton;
-    juce::TextButton openFileButton;
+    //juce::DrawableButton playPauseButton;
+    juce::DrawableButton stopButton  { "Stop Button",  juce::DrawableButton::ImageFitted };
+    std::unique_ptr<juce::Drawable> stopBtnIcon;
+    std::unique_ptr<juce::Drawable> stopBtnIconHover;
+    std::unique_ptr<juce::Drawable> stopBtnIconDown;
+    
+    
+    juce::DrawableButton playButton  { "Play Button",  juce::DrawableButton::ImageFitted };
+    std::unique_ptr<juce::Drawable> playBtnIcon;
+    std::unique_ptr<juce::Drawable> playBtnIconHover;
+    std::unique_ptr<juce::Drawable> playBtnIconDown;
+    
+    juce::DrawableButton pauseButton { "Pause Button", juce::DrawableButton::ImageFitted };
+    std::unique_ptr<juce::Drawable> pauseBtnIcon;
+    std::unique_ptr<juce::Drawable> pauseBtnIconHover;
+    std::unique_ptr<juce::Drawable> pauseBtnIconDown;
+    
+    juce::TextButton     openFileButton;
+    
+    juce::Rectangle<int> playbackButtons;
     
     
     //initializing format manager. Allows reading different audio file types
