@@ -62,12 +62,29 @@ public:
     {
         g.setColour (juce::Colours::white);
         g.fillRect (thumbnailBounds);
-        g.setColour (juce::Colours::red);
+        
+        g.setColour (juce::Colours::darkslateblue);
+        
         thumbnail.drawChannels (g,
             thumbnailBounds,
             0.0, // start time
             thumbnail.getTotalLength(), // end time
             1.0f); // vertical zoom
+        
+        g.setColour (juce::Colours::green);
+        
+        //length in seconds
+        auto audioLength = (float) thumbnail.getTotalLength();
+        auto audioPosition = (float) transportSource.getCurrentPosition();
+        //percentage of file in seconds in scaled by our width, offset by out x coordinate
+        auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
+        + (float) thumbnailBounds.getX();
+        
+        //g.drawLine(drawPosition, (float) thumbnailBounds.getY(), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
+        juce::Rectangle<int> playHeadAread (drawPosition,thumbnailBounds.getY(),2.0f,thumbnailBounds.getHeight());
+        g.fillRect(playHeadAread);
+        
+        
     }
     
     //pass pointer variable called source to the function
@@ -86,17 +103,14 @@ public:
             {
                 //update our state
                 transportSourceChanged();
+                std::cout << mainFileState;
                 
-                if (restartedRequested)
+                if (restartRequested && mainFileState == Stopped)
                 {
-                    restartedRequested = false;
+                    std::cout << "restart requested!";
+                    restartRequested = false;
                     transportSource.setPosition(0.0);
                     changePlaybackState(Starting);
-                }
-                //if transport source is not playing
-                else
-                {
-                    changePlaybackState(Stopped);
                 }
             }
         
@@ -137,22 +151,38 @@ private:
     
         Stopping,
         Stopped,
-        
-        Restarting
     };
 
     
-    bool restartedRequested = false;
+    bool restartRequested = false;
     
-    void restartPlayback(){
-        restartedRequested = true;
+    void restartPlayback()
+    {
+        restartRequested = true;
+        
         if(mainFileState == Playing)
             changePlaybackState(Stopping);
         else
+        {
             //clearing flag since we may not service it afterwards.
-            restartedRequested = false;
+            restartRequested = false;
             //need to start if we're not playing since this function handles both state transitions
             changePlaybackState(Starting);
+        }
+            
+    }
+    
+    void pausePlayback()
+    {
+        transportSource.stop();
+        changePlaybackState(Paused);
+    }
+    
+    void stopPlayback()
+    {
+        transportSource.stop();
+        transportSource.setPosition(0.0);
+        changePlaybackState(Stopped);
     }
     
     void changePlaybackState(TransportState newState)
@@ -160,6 +190,7 @@ private:
         if (mainFileState != newState)
         {
             mainFileState = newState;
+            
             switch (mainFileState)
             {
                 case Stopped:
@@ -177,8 +208,8 @@ private:
                     
                 case Playing:
                     playButton.setEnabled(true);
-
                     pauseButton.setEnabled(true);
+                    stopButton.setEnabled(true);
                     break;
                     
                 case Starting:
@@ -191,10 +222,7 @@ private:
                 case Paused:
                     playButton.setEnabled(true);
                     pauseButton.setEnabled(false);
-                    break;
-                case Restarting:
-                    changePlaybackState(Stopping);
-                    changePlaybackState(Starting);
+                    stopButton.setEnabled(true);
                     break;
             }
             
@@ -212,30 +240,26 @@ private:
         }
         else if (mainFileState == Playing)
             //if we're playing, change state to pausing
-            
             restartPlayback();
     }
     
     void playBtnClicked(){
+        std::cout << mainFileState;
         if (mainFileState == Stopped || mainFileState == Paused)
         {
             //if we're stopped or paused, restart playback
             changePlaybackState(Starting);
         }
         else if (mainFileState == Playing)
-            //if we're playing, change state to pausing
-            
-            //NEED TO IMPLEMENT RESTARTING
-            changePlaybackState(Restarting);
+            //if we're playing, request restart
+        
+            restartPlayback();
     }
     
     void stopBtnClicked()
     {
-        if (mainFileState == Playing)
-            changePlaybackState(Pausing);
-        
-        else if (mainFileState == Stopped)
-            changePlaybackState(Stopping);
+        if (mainFileState == Playing || mainFileState == Paused)
+            stopPlayback();
     }
     
     void pauseBtnClicked()

@@ -33,13 +33,16 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         "this" being our button in this case
          */
         playButton.onClick = [this] {playBtnClicked();};
+        playButton.setEnabled(false);
         
         //same process for stop button
         addAndMakeVisible(&stopButton);
         stopButton.onClick = [this] {stopBtnClicked();};
+        stopButton.setEnabled(false);
         
         addAndMakeVisible(&pauseButton);
         pauseButton.onClick = [this] {pauseBtnClicked();};
+        pauseButton.setEnabled(false);
         
         //file chooser
         addAndMakeVisible (&openFileButton);
