@@ -2,9 +2,17 @@
 
 
 //==============================================================================
-MainComponent::MainComponent(): mainFileState(Stopped)
+MainComponent::MainComponent(): mainFileState(Stopped),
+                                //this must be first since it's an argument to the following
+                                thumbnailCache (5),
+                                //this value governs the resolution of the low quality view
+                                thumbnail (1024, formatManager, thumbnailCache)
     {
+        //initial main component size
         setSize(720,480);
+    
+        //waveform setup
+        
     
         juce::Image playBtnIcon = juce::ImageCache::getFromMemory(BinaryData::playButtonWhite_png,BinaryData::playButtonWhite_pngSize);
         juce::Image pauseBtnIcon = juce::ImageCache::getFromMemory(BinaryData::pauseButton_png,BinaryData::pauseButton_pngSize);
@@ -35,8 +43,11 @@ MainComponent::MainComponent(): mainFileState(Stopped)
         
         //file chooser
         addAndMakeVisible (&openFileButton);
-        openFileButton.setButtonText ("Open...");
+        openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openButtonClicked(); };
+        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0x#ff002067"));
+        openFileButton.setOpaque(false);
+        openFileButton.setEnabled(true);
         
         float buttonOpacityOver = 0.8f;
         float buttonOpacityDown = 0.5f;
@@ -70,14 +81,28 @@ MainComponent::MainComponent(): mainFileState(Stopped)
         );
         
         
+        
+        
+        
         //adding wav and aiff as well as the ones in projucer setup
         formatManager.registerBasicFormats();
         
         //passing our MainComponent object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
-        //0 input, 2 output
+        
+        /**
+         The AudioThumbnail class is also a type of ChangeBroadcaster class.
+         We can register as a listener for changes [6](in our MainContentComponent constructor).
+         These changes will be when the AudioThumbnail object has changed such that we need to update our drawing of the waveform.
+         */
+        thumbnail.addChangeListener(this);
+        
+        //0 audio inputs, 2 audio outputs
         setAudioChannels(0,2);
+        
+        //starting our playhead. updates every 40ms
+        startTimer(40);
         
         
         
@@ -96,10 +121,22 @@ void MainComponent::paint (juce::Graphics& g)
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     //g.fillAll(juce::Colour(0xff485685));
+    
+    //funky size as color thing
     g.fillAll(juce::Colour(colorAsSize));
+    
+    //creating a rectangle named thumbnailBounds
+    juce::Rectangle<int> thumbnailBounds (10,40, getWidth() - 20, getHeight() - 120 );
+    if (thumbnail.getNumChannels() == 0)
+        paintIfNoFileLoaded (g, thumbnailBounds);
+    else
+        paintIfFileLoaded (g,thumbnailBounds);
+    //background color
+    //g.fillAll(juce::Colour::fromString("0xff000000"));
     g.setFont (juce::FontOptions (25.0f));
     g.setColour (juce::Colours::white);
     g.drawText (currentSizeAsString, getLocalBounds(), juce::Justification::bottomLeft, false);//need to add margin
+    
 }
 
 void MainComponent::resized()
@@ -123,8 +160,9 @@ void MainComponent::resized()
         uint32_t rgb = (r << 16) | (g << 8) | b;
         colorAsSize = 0xff000000 | rgb;
         
-        int openFileBtnWidth = 512;
-
+        int openFileBtnWidth = 256;
+        
+        
         currentSizeAsString =
             "Size: " + juce::String (getWidth()) +
             " x " + juce::String (getHeight()) +

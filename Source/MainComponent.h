@@ -10,7 +10,7 @@
 */
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::AudioAppComponent, juce::ChangeListener
+class MainComponent  : public juce::AudioAppComponent, public juce::ChangeListener, private juce::Timer
     
 {
 public:
@@ -52,6 +52,24 @@ public:
     void resized() override;
     
     
+    void paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
+    {
+        g.setColour(juce::Colour::fromString("0xff2568fd"));
+        g.fillRect(thumbnailBounds);
+        g.setColour(juce::Colours::white);
+        g.drawFittedText("No File Loaded", thumbnailBounds, juce::Justification::centred, 1);
+    }
+    void paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
+    {
+        g.setColour (juce::Colours::white);
+        g.fillRect (thumbnailBounds);
+        g.setColour (juce::Colours::red);
+        thumbnail.drawChannels (g,
+            thumbnailBounds,
+            0.0, // start time
+            thumbnail.getTotalLength(), // end time
+            1.0f); // vertical zoom
+    }
     
     //pass pointer variable called source to the function
     //this function must be overriden, thus name cannot be different!
@@ -67,11 +85,10 @@ public:
             //input argument points to our transportSource
             if (source == &transportSource)
             {
-                if (transportSource.isPlaying())
-                {
-                    changePlaybackState(Playing);
-                }
-                else if (restartedRequested)
+                //update our state
+                transportSourceChanged();
+                
+                if (restartedRequested)
                 {
                     restartedRequested = false;
                     transportSource.setPosition(0.0);
@@ -83,11 +100,31 @@ public:
                     changePlaybackState(Stopped);
                 }
             }
+        
+            //thumbnail
+            if (source == &thumbnail)
+            {
+                thumbnailChanged();
+            }
+                
+}
+    void transportSourceChanged()
+    {
+        changePlaybackState(transportSource.isPlaying() ? Playing : Stopped);
     }
 
+    void thumbnailChanged()
+    {
+        repaint();
+    }
+    
 private:
     //==============================================================================
     // Your private member variables go here...
+    void timerCallback() override
+    {
+        repaint();
+    }
     //juce::String currentSizeAsString = "Lyrescribe ";
     
     //creating an enum for the state of the audio file
@@ -175,7 +212,7 @@ private:
         {
             chooser = std::make_unique<juce::FileChooser> ("Select a Wave file to play...",
                                                            juce::File{},
-                                                           "*.wav");                     // [7]
+                                                           "*.wav,*.mp3");                     // [7]
             auto chooserFlags = juce::FileBrowserComponent::openMode
                               | juce::FileBrowserComponent::canSelectFiles;
 
@@ -190,9 +227,12 @@ private:
                     if (reader != nullptr)
                     {
                         auto newSource = std::make_unique<juce::AudioFormatReaderSource> (reader, true);   // [11]
+                        
                         transportSource.setSource (newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
                         playButton.setEnabled (true);                                                      // [13]
                         readerSource.reset (newSource.release());                                          // [14]
+                        //also need to pass to the thumbnail
+                        thumbnail.setSource(new juce::FileInputSource(file));
                     }
                 }
             });
@@ -209,22 +249,26 @@ private:
     
     //initializing format manager. Allows reading different audio file types
     juce::AudioFormatManager formatManager;
-    
     //Creating the reader that will read from format manager
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
-    
     //initializing our transport source object. Allows manipulating playback state.
     /**
      * Allows manipulating the playback state
      */
     juce::AudioTransportSource transportSource;
-    
-    
     //instantiating our enum for our main file
     TransportState mainFileState;
-    
     //file chooser
     std::unique_ptr<juce::FileChooser> chooser;
+    
+    //audio visuals
+    /**
+     If statically allocated objects like this are used, it is important that the AudioThumbnailCache object
+     is listed before the AudioThumbnail object since it is passed as an argument to the AudioThumbnail constructor.
+     It is also important that the AudioFormatManager object [3] is listed before the AudioThumbnail object for the same reason.
+     */
+    juce::AudioThumbnailCache thumbnailCache;
+    juce::AudioThumbnail thumbnail;
     
     
     
@@ -264,11 +308,9 @@ private:
                     transportSource.stop();
                     break;
                 case Paused:
-
                     playButton.setEnabled(true);
                     pauseButton.setEnabled(false);
                     break;
-                    
                 case Restarting:
                     changePlaybackState(Stopping);
                     changePlaybackState(Starting);
