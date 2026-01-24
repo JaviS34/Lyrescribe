@@ -105,7 +105,7 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         setAudioChannels(0,2);
         
         //starting our playhead. updates every 40ms
-        startTimer(40);
+        startTimerHz(165);
         
         
         
@@ -122,14 +122,20 @@ MainComponent::~MainComponent()
 void MainComponent::paint (juce::Graphics& g)
 {
     // (Our component is opaque, so we must completely fill the background with a solid colour)
-    //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     //g.fillAll(juce::Colour(0xff485685));
     
     //funky size as color thing
-    g.fillAll(juce::Colour(colorAsSize));
+    //g.fillAll(juce::Colour(colorAsSize));
+    int padding = 30;
     
     //creating a rectangle named thumbnailBounds
-    juce::Rectangle<int> thumbnailBounds (10,40, getWidth() - 20, getHeight() - 120 );
+    juce::Rectangle<int> thumbnailBounds (
+        getX()+padding, //x position
+        getY()+openFileButton.getBottom()+padding, //y position
+        getWidth() - 2*padding, //width
+        playButton.getBottom() - playButton.getHeight() - openFileButton.getBottom() - 2*padding ); //heigth
+
     if (thumbnail.getNumChannels() == 0)
         paintIfNoFileLoaded (g, thumbnailBounds);
     else

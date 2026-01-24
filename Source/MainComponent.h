@@ -53,26 +53,40 @@ public:
     
     void paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
     {
-        g.setColour(juce::Colour::fromString("0xff2568fd"));
-        g.fillRect(thumbnailBounds);
+        g.setColour(juce::Colour::fromString("0xff000000"));
+
+        //need to convert to float for the other bounds to work since they're ints.
+        g.fillRoundedRectangle(thumbnailBounds.toFloat(), 25.0f);
         g.setColour(juce::Colours::white);
         g.drawFittedText("No File Loaded", thumbnailBounds, juce::Justification::centred, 1);
     }
     void paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
     {
-        g.setColour (juce::Colours::white);
-        g.fillRect (thumbnailBounds);
+
+        auto bounds = thumbnailBounds.toFloat();
+        float cornerRoundness = 25.0f;
+        g.setColour(juce::Colour::fromString("0xff000000"));
+        g.fillRoundedRectangle (bounds,cornerRoundness);
+
+        //creating clipping path for the playhead to work with the rounded corners
+        juce::Path clipPath;
+        clipPath.addRoundedRectangle(bounds, cornerRoundness);
+
+        g.saveState();
+        g.reduceClipRegion(clipPath);
         
-        g.setColour (juce::Colours::darkslateblue);
+        g.setColour (juce::Colours::whitesmoke);
         
         thumbnail.drawChannels (g,
             thumbnailBounds,
             0.0, // start time
             thumbnail.getTotalLength(), // end time
-            1.0f); // vertical zoom
+            0.95f); // vertical zoom, leaving some padding
         
-        g.setColour (juce::Colours::green);
         
+
+
+        //=========playhead================
         //length in seconds
         auto audioLength = (float) thumbnail.getTotalLength();
         auto audioPosition = (float) transportSource.getCurrentPosition();
@@ -82,8 +96,11 @@ public:
         
         //g.drawLine(drawPosition, (float) thumbnailBounds.getY(), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
         juce::Rectangle<int> playHeadAread (drawPosition,thumbnailBounds.getY(),2.0f,thumbnailBounds.getHeight());
-        g.fillRect(playHeadAread);
+        g.setColour(juce::Colours::darkorange);
+        g.fillRoundedRectangle(thumbnailBounds.getIntersection(playHeadAread).toFloat(), cornerRoundness);
         
+        //need to restore the original clip region
+        g.restoreState();
         
     }
     
@@ -123,7 +140,14 @@ public:
 }
     void transportSourceChanged()
     {
-        changePlaybackState(transportSource.isPlaying() ? Playing : Stopped);
+        if (transportSource.isPlaying())
+        {
+            changePlaybackState(Playing);
+        }
+        else if (!transportSource.isPlaying() && mainFileState == Pausing)
+            changePlaybackState(Paused);
+        else if (!transportSource.isPlaying() && mainFileState == Stopping)
+            changePlaybackState(Stopped);
     }
 
     void thumbnailChanged()
@@ -146,8 +170,8 @@ private:
         Starting,
         Playing,
         
-        Paused,
         Pausing,
+        Paused,
     
         Stopping,
         Stopped,
@@ -174,16 +198,20 @@ private:
     
     void pausePlayback()
     {
-        transportSource.stop();
-        changePlaybackState(Paused);
+        changePlaybackState(Pausing);
     }
     
     void stopPlayback()
     {
-        transportSource.stop();
-        transportSource.setPosition(0.0);
-        changePlaybackState(Stopped);
+        changePlaybackState(Stopping);
     }
+
+    void startPlayback()
+    {
+        changePlaybackState(Starting);
+    }
+
+ 
     
     void changePlaybackState(TransportState newState)
     {
@@ -226,6 +254,7 @@ private:
                     break;
             }
             
+            
         }
     }
     
@@ -248,7 +277,7 @@ private:
         if (mainFileState == Stopped || mainFileState == Paused)
         {
             //if we're stopped or paused, restart playback
-            changePlaybackState(Starting);
+            startPlayback();
         }
         else if (mainFileState == Playing)
             //if we're playing, request restart
@@ -258,14 +287,17 @@ private:
     
     void stopBtnClicked()
     {
-        if (mainFileState == Playing || mainFileState == Paused)
-            stopPlayback();
+        if (mainFileState == Playing)
+            pausePlayback();
+        else if (mainFileState == Paused)
+            //don't like this implementation!! I want all logic to live inside the state machine!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            changePlaybackState(Stopped);
     }
     
     void pauseBtnClicked()
     {
         if (mainFileState == Playing)
-            changePlaybackState(Pausing);
+            pausePlayback();
         
     }
     
@@ -298,9 +330,12 @@ private:
                 }
             });
         }
+
+
+
     //Initializations
     
-    //initializing our toggle playback button
+    //initializing our Buttons
     juce::ImageButton playPauseButton;
     juce::ImageButton stopButton;
     juce::ImageButton playButton;
