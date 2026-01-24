@@ -19,7 +19,6 @@ public:
     MainComponent();
     ~MainComponent() override;
 
-    
     //! [prepareToPlay]
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override
         {
@@ -135,23 +134,13 @@ private:
         
         Paused,
         Pausing,
-        
+    
         Stopping,
         Stopped,
         
         Restarting
     };
-    //creating enum for our buttons that are allowed to be pressed
-    enum class UIActions {
-        Play,
-        Pause,
-        Stop,
-        Next,
-        Previous,
-        Forward,
-        Rewind,
-        OpenFile
-    };
+
     
     bool restartedRequested = false;
     
@@ -160,8 +149,56 @@ private:
         if(mainFileState == Playing)
             changePlaybackState(Stopping);
         else
+            //clearing flag since we may not service it afterwards.
+            restartedRequested = false;
             //need to start if we're not playing since this function handles both state transitions
             changePlaybackState(Starting);
+    }
+    
+    void changePlaybackState(TransportState newState)
+    {
+        if (mainFileState != newState)
+        {
+            mainFileState = newState;
+            switch (mainFileState)
+            {
+                case Stopped:
+
+                    playButton.setEnabled(true);
+                    pauseButton.setEnabled(false);
+                    //new playback position in seconds
+                    transportSource.setPosition(0.0);
+                    break;
+                    
+                case Stopping:
+                    //telling the transport source to stop
+                    transportSource.stop();
+                    break;
+                    
+                case Playing:
+                    playButton.setEnabled(true);
+
+                    pauseButton.setEnabled(true);
+                    break;
+                    
+                case Starting:
+                    transportSource.start();
+                    break;
+                    
+                case Pausing:
+                    transportSource.stop();
+                    break;
+                case Paused:
+                    playButton.setEnabled(true);
+                    pauseButton.setEnabled(false);
+                    break;
+                case Restarting:
+                    changePlaybackState(Stopping);
+                    changePlaybackState(Starting);
+                    break;
+            }
+            
+        }
     }
     
     //=================Button Functions=====================================
@@ -274,51 +311,7 @@ private:
     
     //=================Playback Functions==========================
     
-    void changePlaybackState(TransportState newState)
-    {
-        if (mainFileState != newState)
-        {
-            mainFileState = newState;
-            switch (mainFileState)
-            {
-                case Stopped:
 
-                    playButton.setEnabled(true);
-                    pauseButton.setEnabled(false);
-                    //new playback position in seconds
-                    transportSource.setPosition(0.0);
-                    break;
-                    
-                case Stopping:
-                    //telling the transport source to stop
-                    transportSource.stop();
-                    break;
-                    
-                case Playing:
-                    playButton.setEnabled(true);
-
-                    pauseButton.setEnabled(true);
-                    break;
-                    
-                case Starting:
-                    transportSource.start();
-                    break;
-                    
-                case Pausing:
-                    transportSource.stop();
-                    break;
-                case Paused:
-                    playButton.setEnabled(true);
-                    pauseButton.setEnabled(false);
-                    break;
-                case Restarting:
-                    changePlaybackState(Stopping);
-                    changePlaybackState(Starting);
-                    break;
-            }
-            
-        }
-    }
 
     
     juce::String currentSizeAsString;
