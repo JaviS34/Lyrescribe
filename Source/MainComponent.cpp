@@ -14,9 +14,9 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         //waveform setup
         
     
-        playBtnIcon      = juce::Drawable::createFromImageData(BinaryData::playButtonWhite_svg, BinaryData::playButtonWhite_svgSize);
-        playBtnIconHover = juce::Drawable::createFromImageData(BinaryData::playButtonWhiteLight_svg, BinaryData::playButtonWhiteLight_svgSize);
-        playBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::playButtonWhiteDark_svg, BinaryData::playButtonWhiteDark_svgSize);
+        playBtnIcon      = juce::Drawable::createFromImageData(BinaryData::playButton_svg, BinaryData::playButton_svgSize);
+        playBtnIconHover = juce::Drawable::createFromImageData(BinaryData::playButtonLight_svg, BinaryData::playButtonLight_svgSize);
+        playBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::playButtonDark_svg, BinaryData::playButtonDark_svgSize);
         
         pauseBtnIcon      = juce::Drawable::createFromImageData(BinaryData::pauseButton_svg,BinaryData::pauseButton_svgSize);
         pauseBtnIconHover = juce::Drawable::createFromImageData(BinaryData::pauseButtonLight_svg,BinaryData::pauseButtonLight_svgSize);
@@ -57,12 +57,12 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         addAndMakeVisible (&openFileButton);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openButtonClicked(); };
-        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0x#ff002067"));
+        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff57D996"));
         openFileButton.setOpaque(false);
         openFileButton.setEnabled(true);
         
-        float buttonOpacityOver = 0.8f;
-        float buttonOpacityDown = 0.5f;
+        //float buttonOpacityOver = 0.8f;
+        //float buttonOpacityDown = 0.5f;
         
         
         
@@ -132,19 +132,20 @@ MainComponent::~MainComponent()
 void MainComponent::paint (juce::Graphics& g)
 {
     // (Our component is opaque, so we must completely fill the background with a solid colour)
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-    //g.fillAll(juce::Colour(0xff485685));
+    //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    g.fillAll(juce::Colour(0xff505955));
     
     //funky size as color thing
     //g.fillAll(juce::Colour(colorAsSize));
-    int padding = 30;
+    int vpadding = 15;
+    int hpadding = 30;
     
     //creating a rectangle named thumbnailBounds
     juce::Rectangle<int> thumbnailBounds (
-        getX()+padding, //x position
-        getY()+openFileButton.getBottom()+padding, //y position
-        getWidth() - 2*padding, //width
-        playButton.getBottom() - playButton.getHeight() - openFileButton.getBottom() - 2*padding ); //heigth
+        getX()+hpadding, //x position
+        getY()+openFileButton.getBottom()+vpadding, //y position
+        getWidth() - 2*hpadding, //width
+        playButton.getBottom() - playButton.getHeight() - openFileButton.getBottom() - 2*vpadding ); //heigth
 
     if (thumbnail.getNumChannels() == 0)
         paintIfNoFileLoaded (g, thumbnailBounds);
@@ -152,7 +153,7 @@ void MainComponent::paint (juce::Graphics& g)
         paintIfFileLoaded (g,thumbnailBounds);
     //background color
     //g.fillAll(juce::Colour::fromString("0xff000000"));
-    g.setFont (juce::FontOptions (25.0f));
+    g.setFont (juce::FontOptions (15.0f));//bottom txt size
     g.setColour (juce::Colours::white);
     g.drawText (currentSizeAsString, getLocalBounds(), juce::Justification::bottomLeft, false);//need to add margin
     
@@ -166,33 +167,55 @@ void MainComponent::resized()
     //colorAsSize = 0xff000000 | ((int(float(getWidth())/(float(getParentWidth())/float(0x111))) << 3) | (int(float(getHeight())/(float(getParentWidth())/float(0x111))))<<6);
     //colorAsSize = 0xff000011;
     
-        constexpr int maxW = 1512;
-        constexpr int maxH = 982;
+    constexpr int maxW = 1512;
+    constexpr int maxH = 982;
 
-        uint8_t r = juce::jlimit (0, 255, (getWidth()  * 255) / maxW);
-        uint8_t g = juce::jlimit (0, 255, (getHeight() * 255) / maxH);
+    uint8_t r = juce::jlimit (0, 255, (getWidth()  * 255) / maxW);
+    uint8_t g = juce::jlimit (0, 255, (getHeight() * 255) / maxH);
 
-        float aspect = float (getWidth()) / float (getHeight());
-        float normAspect = juce::jlimit (0.0f, 1.0f, (aspect - 0.5f) / 2.0f);
-        uint8_t b = uint8_t (normAspect * 255.0f);
+    float aspect = float (getWidth()) / float (getHeight());
+    float normAspect = juce::jlimit (0.0f, 1.0f, (aspect - 0.5f) / 2.0f);
+    uint8_t b = uint8_t (normAspect * 255.0f);
 
-        uint32_t rgb = (r << 16) | (g << 8) | b;
-        colorAsSize = 0xff000000 | rgb;
-        
-        int openFileBtnWidth = 256;
-        
-        
-        currentSizeAsString =
-            "Size: " + juce::String (getWidth()) +
-            " x " + juce::String (getHeight()) +
-            "  RGB: 0x" +
-            juce::String::toHexString (rgb).paddedLeft ('0', 6);
-        //funky way to set position on screen. Need more modular way
-        playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, getHeight()/10, getHeight()/10);
-        pauseButton.setBounds(getWidth()/2-84, (getHeight()/5)*4-48, 48, 48);
-        stopButton.setBounds(getWidth()/2+36, (getHeight()/5)*4-48, 48, 48);
-        openFileButton.setBounds(getWidth()/2-openFileBtnWidth/2, (getHeight()/5)*1-48, openFileBtnWidth, 48);
-        
+    uint32_t rgb = (r << 16) | (g << 8) | b;
+    colorAsSize = 0xff000000 | rgb;
+    
+    
+    
+    
+    currentSizeAsString =
+        "Size: " + juce::String (getWidth()) +
+        " x " + juce::String (getHeight()) +
+        "  RGB: 0x" +
+        juce::String::toHexString (rgb).paddedLeft ('0', 6);
+    //funky way to set position on screen. Need more modular way
+
+
+    float playBtnSize = getHeight()/8;
+    float otherBtnsSize = getHeight()/10;
+    float buttonMargin = 15.0;
+    float openFileBtnWidth = getWidth()/3;
+    int openFileBtnHeight = getHeight()/10;
+    
+    playButton.setBounds(getWidth()/2-playBtnSize/2,       //x
+                         (getHeight()/5)*4 - playBtnSize/2,  //y
+                          playBtnSize,        //width
+                          playBtnSize);       //height
+ 
+    pauseButton.setBounds(playButton.getBounds().
+                         withSizeKeepingCentre(otherBtnsSize, otherBtnsSize).
+                         //need to account for pauseBtn width when calculating next x position with respect to right edge
+                         withX(playButton.getX() - (otherBtnsSize + buttonMargin) ));
+
+    stopButton.setBounds(playButton.getBounds().
+                         withSizeKeepingCentre(otherBtnsSize, otherBtnsSize).
+                         withX(playButton.getX() + (playBtnSize + buttonMargin))); //notice "+"
+
+    openFileButton.setBounds(getWidth()/2-openFileBtnWidth/2, //x
+                             (float(getHeight())/5)*1-openFileBtnHeight, //y
+                             openFileBtnWidth, //width
+                             48); //height
+    
 
     // This is called when the MainComponent is resized.
     // If you add any child components, this is where you should

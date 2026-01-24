@@ -2,25 +2,28 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="12.7mm"
-   height="12.700001mm"
-   viewBox="0 0 12.7 12.700001"
+   width="13.625306mm"
+   height="13.618572mm"
+   viewBox="0 0 13.625306 13.618572"
    version="1.1"
    id="svg1"
    xml:space="preserve"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg"><defs
      id="defs1" /><g
-     id="layer1"
-     transform="translate(-37.041664)"><circle
-       style="fill:#00584d;fill-opacity:1;stroke:#ffffff;stroke-width:0.369904;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
-       id="path1-5"
-       cx="43.391666"
-       cy="6.3499999"
-       r="6.1650481" /><rect
-       style="fill:#ffffff;fill-opacity:1;stroke:#ffffff;stroke-width:0.276456;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
-       id="rect6"
-       width="5.5443773"
-       height="5.5325112"
-       x="40.619476"
-       y="3.5837443" /></g></svg>
+     id="layer4"
+     transform="translate(-32.345679,-16.275609)"><g
+       id="g2-5"
+       transform="matrix(1.0728587,0,0,1.0723285,-8.2110212,-21.300879)"
+       style="fill-rule:nonzero"><circle
+         style="fill:#386bff;fill-opacity:1;fill-rule:nonzero;stroke:#ffffff;stroke-width:0.369904;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+         id="path1-5-7-8"
+         cx="44.152462"
+         cy="41.391956"
+         r="6.1650481" /><rect
+         style="fill:#ffffff;fill-opacity:1;fill-rule:nonzero;stroke:#ffffff;stroke-width:0.276456;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+         id="rect6-9-2"
+         width="5.5443773"
+         height="5.5325112"
+         x="41.380272"
+         y="38.625698" /></g></g></svg>

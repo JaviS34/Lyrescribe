@@ -58,6 +58,7 @@ public:
         //need to convert to float for the other bounds to work since they're ints.
         g.fillRoundedRectangle(thumbnailBounds.toFloat(), 25.0f);
         g.setColour(juce::Colours::white);
+        g.setFont (juce::FontOptions (15.0f));
         g.drawFittedText("No File Loaded", thumbnailBounds, juce::Justification::centred, 1);
     }
     void paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
@@ -124,7 +125,7 @@ public:
                 
                 if (restartRequested && mainFileState == Stopped)
                 {
-                    std::cout << "restart requested!";
+    
                     restartRequested = false;
                     transportSource.setPosition(0.0);
                     changePlaybackState(Starting);

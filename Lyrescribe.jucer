@@ -15,17 +15,16 @@
               file="graphics/pauseButtonDark.svg"/>
         <FILE id="UiaiWS" name="pauseButtonLight.svg" compile="0" resource="1"
               file="graphics/pauseButtonLight.svg"/>
-        <FILE id="ZVG9mr" name="playButtonWhite.svg" compile="0" resource="1"
-              file="graphics/playButtonWhite.svg"/>
-        <FILE id="oBKZGE" name="playButtonWhiteDark.svg" compile="0" resource="1"
-              file="graphics/playButtonWhiteDark.svg"/>
-        <FILE id="BLMSLv" name="playButtonWhiteLight.svg" compile="0" resource="1"
-              file="graphics/playButtonWhiteLight.svg"/>
         <FILE id="YBlK6S" name="stopButton.svg" compile="0" resource="1" file="graphics/stopButton.svg"/>
         <FILE id="fqF6Py" name="stopButtonDark.svg" compile="0" resource="1"
               file="graphics/stopButtonDark.svg"/>
         <FILE id="FSpOgo" name="stopButtonLight.svg" compile="0" resource="1"
               file="graphics/stopButtonLight.svg"/>
+        <FILE id="nm4gHY" name="playButton.svg" compile="0" resource="1" file="graphics/playButton.svg"/>
+        <FILE id="yJxhKn" name="playButtonDark.svg" compile="0" resource="1"
+              file="graphics/playButtonDark.svg"/>
+        <FILE id="ssoKQB" name="playButtonLight.svg" compile="0" resource="1"
+              file="graphics/playButtonLight.svg"/>
         <FILE id="ocPXU8" name="playButton.png" compile="0" resource="1" file="graphics/buttons/playButton.png"/>
       </GROUP>
     </GROUP>
