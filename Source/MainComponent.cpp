@@ -122,6 +122,8 @@ void MainComponent::resized()
 
         uint32_t rgb = (r << 16) | (g << 8) | b;
         colorAsSize = 0xff000000 | rgb;
+        
+        int openFileBtnWidth = 512;
 
         currentSizeAsString =
             "Size: " + juce::String (getWidth()) +
@@ -132,7 +134,7 @@ void MainComponent::resized()
         playButton.setBounds(getWidth()/2-24, (getHeight()/5)*4-48, 48, 48);
         pauseButton.setBounds(getWidth()/2-84, (getHeight()/5)*4-48, 48, 48);
         stopButton.setBounds(getWidth()/2+36, (getHeight()/5)*4-48, 48, 48);
-    openFileButton.setBounds(getWidth()/2-24, (getHeight()/5)*5-48, 48, 48);
+        openFileButton.setBounds(getWidth()/2-openFileBtnWidth/2, (getHeight()/5)*1-48, openFileBtnWidth, 48);
         
 
     // This is called when the MainComponent is resized.

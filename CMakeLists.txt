@@ -63,6 +63,7 @@ endif()
 
 # Adds a plugin target.
 set(LYRESCRIBE_APP_NAME "Lyrescribe")
+
 juce_add_plugin(
   LyrescribeApp
   PRODUCT_NAME
@@ -115,15 +116,15 @@ add_library(lyrescribe::lyrescribe_app_assets ALIAS lyrescribe_app_assets)
 #juce_add_module(lyrescribe_app ALIAS_NAMESPACE lyrescribe)
 
 # Additional definitions required by all users of this module.
-target_compile_definitions(lyrescribe_app
-  INTERFACE
-    TREMOLO_PLUGIN_NAME="${TREMOLO_PLUGIN_NAME}"
-)
+#target_compile_definitions(lyrescribe_app
+#  INTERFACE
+#    LYRESCRIBE_APP_NAME="${LYRESCRIBE_APP_NAME}"
+#)
 
 # Enables strict C++ warnings.
-target_compile_options(lyrescribe_app INTERFACE "${PROJECT_WARNINGS_CXX}")
+#target_compile_options(lyrescribe_app INTERFACE "${PROJECT_WARNINGS_CXX}")
 
-target_link_libraries(lyrescribe_app INTERFACE lyrescribe::lyrescribe_app_assets)
+#target_link_libraries(lyrescribe_app INTERFACE lyrescribe::lyrescribe_app_assets)
 
 target_link_libraries(
   LyrescribeApp
