@@ -10,16 +10,16 @@
 */
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component, juce::ChangeListener
+class MainComponent  : public juce::AudioAppComponent, juce::ChangeListener
     
 {
 public:
     //==============================================================================
-    //constructor definitions don't use semicolons
+    
     MainComponent();
     ~MainComponent() override;
 
-    /*
+    
     //! [prepareToPlay]
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override
         {
@@ -46,7 +46,7 @@ public:
             transportSource.releaseResources();
         }
     //! [releaseResources]
-     */
+     
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -251,7 +251,7 @@ private:
                     break;
                     
                 case Playing:
-                    playButton.setEnabled(false);
+                    playButton.setEnabled(true);
 
                     pauseButton.setEnabled(true);
                     break;

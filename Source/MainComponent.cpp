@@ -76,6 +76,9 @@ MainComponent::MainComponent(): mainFileState(Stopped)
         //passing our MainComponent object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
+        //0 input, 2 output
+        setAudioChannels(0,2);
+        
         
         
         
@@ -83,7 +86,8 @@ MainComponent::MainComponent(): mainFileState(Stopped)
 
 MainComponent::~MainComponent()
 {
-
+    //need to shutdown our references
+    shutdownAudio();
 }
 
 //==============================================================================
