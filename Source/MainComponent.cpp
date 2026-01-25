@@ -57,7 +57,7 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         addAndMakeVisible (&openFileButton);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openButtonClicked(); };
-        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff57D996"));
+        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
         openFileButton.setOpaque(false);
         openFileButton.setEnabled(true);
         
@@ -133,7 +133,7 @@ void MainComponent::paint (juce::Graphics& g)
 {
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-    g.fillAll(juce::Colour(0xff505955));
+    g.fillAll(juce::Colour::fromString("0xff595350"));
     
     //funky size as color thing
     //g.fillAll(juce::Colour(colorAsSize));

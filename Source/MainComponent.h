@@ -53,7 +53,7 @@ public:
     
     void paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
     {
-        g.setColour(juce::Colour::fromString("0xff000000"));
+        g.setColour(juce::Colour::fromString("0xff4C96DB"));
 
         //need to convert to float for the other bounds to work since they're ints.
         g.fillRoundedRectangle(thumbnailBounds.toFloat(), 25.0f);
@@ -66,7 +66,7 @@ public:
 
         auto bounds = thumbnailBounds.toFloat();
         float cornerRoundness = 25.0f;
-        g.setColour(juce::Colour::fromString("0xff000000"));
+        g.setColour(juce::Colour::fromString("0xff4C96DB"));
         g.fillRoundedRectangle (bounds,cornerRoundness);
 
         //creating clipping path for the playhead to work with the rounded corners
@@ -76,7 +76,7 @@ public:
         g.saveState();
         g.reduceClipRegion(clipPath);
         
-        g.setColour (juce::Colours::whitesmoke);
+        g.setColour (juce::Colours::white);
         
         thumbnail.drawChannels (g,
             thumbnailBounds,
