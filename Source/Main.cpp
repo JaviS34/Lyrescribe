@@ -6,7 +6,7 @@
   ==============================================================================
 */
 
-#include <JuceHeader.h>
+
 #include "MainComponent.h"
 
 using namespace std;
@@ -18,8 +18,8 @@ public:
     //==============================================================================
     LyrescribeApplication() {}
 
-    const juce::String getApplicationName() override       { return ProjectInfo::projectName; }
-    const juce::String getApplicationVersion() override    { return ProjectInfo::versionString; }
+    const juce::String getApplicationName() override       { return JUCE_APPLICATION_NAME_STRING; }
+    const juce::String getApplicationVersion() override    { return JUCE_APPLICATION_VERSION_STRING; }
     bool moreThanOneInstanceAllowed() override             { return true; }
 
     //==============================================================================

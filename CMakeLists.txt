@@ -9,17 +9,17 @@ cmake_minimum_required(VERSION 3.25 FATAL_ERROR)
 set(CMAKE_POLICY_DEFAULT_CMP0141        NEW      CACHE STRING "" FORCE)
 
 # Sets the minimum deployment target
-# macOS 10.11 is the minimum required by JUCE
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.11" CACHE STRING "" FORCE)
+# macOS 10.15 is the minimum required by JUCE
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "" FORCE)
 # Builds a binary that works on Apple Silicon (arm64) and Intel-based Macs
 set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "" FORCE)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-set(CMAKE_XCODE_GENERATE_SCHEME OFF)
-
+set(CMAKE_XCODE_GENERATE_SCHEME ON)
 
 # Sets a few variables, like PROJECT_NAME.
-project(LYRESCRIBE_PROJECT)
+project(Lyrescribe VERSION 0.0.0)
+
 
 # Set the C++ standard only if this project is standalone;
 # otherwise, let clients decide.
@@ -127,6 +127,7 @@ juce_add_gui_app(
     FALSE
 )
 
+message(STATUS "Binary data source dir: ${CMAKE_CURRENT_SOURCE_DIR}/graphics")
 juce_add_binary_data(lyrescribe_assets
   HEADER_NAME
     "LyrescribeAssets.h"
@@ -157,15 +158,7 @@ add_library(lyrescribe::lyrescribe_assets ALIAS lyrescribe_assets)
 # Enables strict C++ warnings.
 #target_compile_options(lyrescribe_app INTERFACE "${PROJECT_WARNINGS_CXX}")
 
-target_link_libraries(
-  ${PROJECT_NAME}
-  PRIVATE
-    lyrescribe::lyrescribe_assets
-  PUBLIC
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags
-    juce::juce_recommended_warning_flags
-)
+
 
 # Zip the .vst3 bundle with the README.txt file
 #get_target_property(VST3_BUNDLE_PATH ${APP_NAME}_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
@@ -198,7 +191,10 @@ target_compile_definitions(${PROJECT_NAME}
 
 #the juce modules we want to use
 target_link_libraries(${PROJECT_NAME}
+  PRIVATE
+    lyrescribe::lyrescribe_assets
   PUBLIC
+    
     juce::juce_audio_basics
     juce::juce_audio_devices
     juce::juce_audio_formats
@@ -211,7 +207,12 @@ target_link_libraries(${PROJECT_NAME}
     juce::juce_graphics
     juce::juce_gui_basics
     juce::juce_gui_extra
+
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags
 )
+
 
 #don't need to build examples
 #option(BUILD_EXAMPLES "When on, the supplied example apps will be added as targets and built" OFF)

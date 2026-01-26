@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "LyrescribeAssets.h"
 
 
 //==============================================================================
@@ -14,18 +15,18 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         //waveform setup
         
     
-        playBtnIcon      = juce::Drawable::createFromImageData(BinaryData::playButton_svg, BinaryData::playButton_svgSize);
-        playBtnIconHover = juce::Drawable::createFromImageData(BinaryData::playButtonLight_svg, BinaryData::playButtonLight_svgSize);
-        playBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::playButtonDark_svg, BinaryData::playButtonDark_svgSize);
+        playBtnIcon      = juce::Drawable::createFromImageData(lyrescribe::assets::playButton_svg, lyrescribe::assets::playButton_svgSize);
+        playBtnIconHover = juce::Drawable::createFromImageData(lyrescribe::assets::playButtonLight_svg, lyrescribe::assets::playButtonLight_svgSize);
+        playBtnIconDown  = juce::Drawable::createFromImageData(lyrescribe::assets::playButtonDark_svg, lyrescribe::assets::playButtonDark_svgSize);
         
-        pauseBtnIcon      = juce::Drawable::createFromImageData(BinaryData::pauseButton_svg,BinaryData::pauseButton_svgSize);
-        pauseBtnIconHover = juce::Drawable::createFromImageData(BinaryData::pauseButtonLight_svg,BinaryData::pauseButtonLight_svgSize);
-        pauseBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::pauseButtonDark_svg,BinaryData::pauseButtonDark_svgSize);
+        pauseBtnIcon      = juce::Drawable::createFromImageData(lyrescribe::assets::pauseButton_svg,lyrescribe::assets::pauseButton_svgSize);
+        pauseBtnIconHover = juce::Drawable::createFromImageData(lyrescribe::assets::pauseButtonLight_svg,lyrescribe::assets::pauseButtonLight_svgSize);
+        pauseBtnIconDown  = juce::Drawable::createFromImageData(lyrescribe::assets::pauseButtonDark_svg,lyrescribe::assets::pauseButtonDark_svgSize);
         
     
-        stopBtnIcon      = juce::Drawable::createFromImageData(BinaryData::stopButton_svg,BinaryData::stopButton_svgSize);
-        stopBtnIconHover = juce::Drawable::createFromImageData(BinaryData::stopButtonLight_svg,BinaryData::stopButtonLight_svgSize);
-        stopBtnIconDown  = juce::Drawable::createFromImageData(BinaryData::stopButtonDark_svg,BinaryData::stopButtonDark_svgSize);
+        stopBtnIcon      = juce::Drawable::createFromImageData(lyrescribe::assets::stopButton_svg,lyrescribe::assets::stopButton_svgSize);
+        stopBtnIconHover = juce::Drawable::createFromImageData(lyrescribe::assets::stopButtonLight_svg,lyrescribe::assets::stopButtonLight_svgSize);
+        stopBtnIconDown  = juce::Drawable::createFromImageData(lyrescribe::assets::stopButtonDark_svg,lyrescribe::assets::stopButtonDark_svgSize);
         
 
         addAndMakeVisible(&playButton);
