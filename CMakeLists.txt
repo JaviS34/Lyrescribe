@@ -14,8 +14,12 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.11" CACHE STRING "" FORCE)
 # Builds a binary that works on Apple Silicon (arm64) and Intel-based Macs
 set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "" FORCE)
 
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+
+
 # Sets a few variables, like PROJECT_NAME.
-project(Lyrescribe)
+project(LYRESCRIBE_PROJECT)
 
 # Set the C++ standard only if this project is standalone;
 # otherwise, let clients decide.
@@ -36,24 +40,54 @@ endif()
 # either as an environment variable or pass it with -DCPM_SOURCE_CACHE=<path> when invoking cmake.
 set(LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libs)
 
-# Downloads CPM if not already downloaded. CPM is an easy-to-use package manager nicely integrated with CMake.
-include(cmake/cpm.cmake)
+# Downloads CPM (CMake Package Manager)
+set(CPM_DOWNLOAD_VERSION 0.42.1)
+set(CPM_DOWNLOAD_LOCATION "${CMAKE_BINARY_DIR}/cmake/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
+
+if (NOT EXISTS ${CPM_DOWNLOAD_LOCATION})
+  message(STATUS "Downloading CPM.cmake to ${CPM_DOWNLOAD_LOCATION}")
+  file(DOWNLOAD
+    https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_DOWNLOAD_VERSION}/CPM.cmake ${CPM_DOWNLOAD_LOCATION}
+)
+endif()
+
+#CPM is an easy-to-use package manager nicely integrated with CMake.
+include(${CPM_DOWNLOAD_LOCATION})
 
 # This commands downloads AND configures JUCE. It sets up some variables, like JUCE_SOURCE_DIR.
-cpmaddpackage(
+CPMAddPackage(
   NAME
     JUCE
   GIT_TAG
-    8.0.12
+    8.0.12 # specific version for reproducibility
   GITHUB_REPOSITORY
     juce-framework/JUCE
   SOURCE_DIR
     ${LIB_DIR}/juce
 )
 
-# Adds compiler warning utilities & other.
-include(cmake/CompilerWarnings.cmake)
-include(cmake/Util.cmake)
+#Including source files here
+set(SourceFiles
+  Source/Main.cpp
+  Source/MainComponent.cpp
+  Source/MainComponent.h
+
+  # TODO Potentially adding in the future
+
+  #Source/LyrescribeApp.cpp
+  #Source/LyrescribeApp.h
+  #Source/TransportComponent.cpp
+  #Source/TransportComponent.h
+  
+)
+
+
+
+
+# Adds compiler warning utilities & other. May use in the future, not using now.
+#include(cmake/CompilerWarnings.cmake)
+#include(cmake/Util.cmake)
+
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   # Sets the Windows VST3 installation location to one
@@ -62,16 +96,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
 endif()
 
 # Adds a plugin target.
-set(LYRESCRIBE_APP_NAME "Lyrescribe")
+set(APP_NAME "Lyrescribe")
 
-juce_add_plugin(
-  LyrescribeApp
+#for more info: https://github.com/juce-framework/JUCE/blob/master/docs/CMake%20API.md#juce_add_target
+juce_add_gui_app(
+  ${PROJECT_NAME}
   PRODUCT_NAME
-    ${LYRESCRIBE_APP_NAME}
+    ${APP_NAME}
   VERSION
     0.0.0 # 0 forces AU hosts to always refresh
   COMPANY_NAME
-    "Lyresoft"
+    "LyreAudio"
   PLUGIN_MANUFACTURER_CODE
     Lsft #check for availability
   PLUGIN_CODE
@@ -92,44 +127,40 @@ juce_add_plugin(
     FALSE
 )
 
-# Configures the JUCE sources included in the plugin target.
-target_compile_definitions(LyrescribeApp
-  PRIVATE
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-)
-
-juce_add_binary_data(lyrescribe_app_assets
+juce_add_binary_data(lyrescribe_assets
   HEADER_NAME
-    "LyrescribeAppAssets.h"
+    "LyrescribeAssets.h"
   NAMESPACE
     lyrescribe::assets
   SOURCES
-    graphics/pauseButton.png
-    graphics/stopButton.png
-    graphics/playButton.png
+    graphics/playButton.svg
+    graphics/playButtonLight.svg
+    graphics/playButtonDark.svg
+    graphics/pauseButton.svg
+    graphics/pauseButtonLight.svg
+    graphics/pauseButtonDark.svg
+    graphics/stopButton.svg
+    graphics/stopButtonLight.svg
+    graphics/stopButtonDark.svg
 )
-
-add_library(lyrescribe::lyrescribe_app_assets ALIAS lyrescribe_app_assets)
+# Creates an alias for easier linking to the previous binary data target.
+add_library(lyrescribe::lyrescribe_assets ALIAS lyrescribe_assets)
 
 #juce_add_module(lyrescribe_app ALIAS_NAMESPACE lyrescribe)
 
 # Additional definitions required by all users of this module.
 #target_compile_definitions(lyrescribe_app
 #  INTERFACE
-#    LYRESCRIBE_APP_NAME="${LYRESCRIBE_APP_NAME}"
+#    APP_NAME="${APP_NAME}"
 #)
 
 # Enables strict C++ warnings.
 #target_compile_options(lyrescribe_app INTERFACE "${PROJECT_WARNINGS_CXX}")
 
-#target_link_libraries(lyrescribe_app INTERFACE lyrescribe::lyrescribe_app_assets)
-
 target_link_libraries(
-  LyrescribeApp
+  ${PROJECT_NAME}
   PRIVATE
-    lyrescribe::lyrescribe_app
+    lyrescribe::lyrescribe_assets
   PUBLIC
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags
@@ -137,27 +168,63 @@ target_link_libraries(
 )
 
 # Zip the .vst3 bundle with the README.txt file
-get_target_property(VST3_BUNDLE_PATH LyrescribeApp_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
-cmake_path(GET VST3_BUNDLE_PATH PARENT_PATH VST3_BUNDLE_OUTPUT_DIR)
+#get_target_property(VST3_BUNDLE_PATH ${APP_NAME}_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
+#cmake_path(GET VST3_BUNDLE_PATH PARENT_PATH VST3_BUNDLE_OUTPUT_DIR)
 #add_custom_command(
-#  TARGET LyrescribeApp_VST3
+#  TARGET ${APP_NAME}_VST3
 #  POST_BUILD
 #  WORKING_DIRECTORY ${VST3_BUNDLE_OUTPUT_DIR}
 #)
 
 # In Visual Studio this command provides a nice grouping of source files in "filters".
-source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+# You can add all files or just the ones in SourceFiles. (if you do: TREE ${CMAKE_CURRENT_SOURCE_DIR}/.. )
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SourceFiles})
 
-option(BUILD_EXAMPLES "When on, the supplied example apps will be added as targets and built" OFF)
-if(BUILD_EXAMPLES)
-  add_subdirectory(examples)
-endif()
+#Specifies the source files to use when building a target.
+target_sources(${PROJECT_NAME}
+  PRIVATE
+    ${SourceFiles}
+)
 
-option(BUILD_TESTS "When on, will download the GoogleTest framework and add the automated tests project" OFF)
-if(BUILD_TESTS)
+# Configures the JUCE sources included in the plugin target.
+target_compile_definitions(${PROJECT_NAME}
+  PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:${PROJECT_NAME},JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:${PROJECT_NAME},JUCE_VERSION>"
+)
+
+#the juce modules we want to use
+target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+    juce::juce_audio_basics
+    juce::juce_audio_devices
+    juce::juce_audio_formats
+    juce::juce_audio_processors
+    juce::juce_audio_processors_headless
+    juce::juce_audio_utils
+    juce::juce_core
+    juce::juce_data_structures
+    juce::juce_events
+    juce::juce_graphics
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
+#don't need to build examples
+#option(BUILD_EXAMPLES "When on, the supplied example apps will be added as targets and built" OFF)
+#if(BUILD_EXAMPLES)
+#  add_subdirectory(examples)
+#endif()
+
+# Option to build tests
+#option(BUILD_TESTS "When on, will download the GoogleTest framework and add the automated tests project" OFF)
+#if(BUILD_TESTS)
   # This command allows running tests from the "build" folder (the one where CMake generates the project to).
-  enable_testing()
-
+#  enable_testing()
+#
   # Adds all the targets configured in the "test" folder.
-  add_subdirectory(test)
-endif()
+#  add_subdirectory(test)
+#endif()
