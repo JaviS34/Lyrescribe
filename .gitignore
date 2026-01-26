@@ -36,7 +36,8 @@
 **/JuceLibraryCode
 graphics/buttons/liberty.png
 /Builds
-/Builds/MacOSX
+/build
+
 
 # CMake generated files
 build/
@@ -45,3 +46,36 @@ CMakeFiles/
 Makefile
 cmake_install.cmake
 install_manifest.txt
+
+
+#MAC
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Windows ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.user
+*.suo
+*.ilk
+*.pdb
+*.obj
+*.pch
+*.ipch
+
+# --- Linux ---
+*~
+*.swp
+build/
+
+# --- IDEs ---
+#.vs/
+#.idea/
+#*.xcodeproj
+#*.xcworkspace
+#*.xcworkspace/
