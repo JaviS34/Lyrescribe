@@ -127,25 +127,7 @@ juce_add_gui_app(
     FALSE
 )
 
-message(STATUS "Binary data source dir: ${CMAKE_CURRENT_SOURCE_DIR}/graphics")
-juce_add_binary_data(lyrescribe_assets
-  HEADER_NAME
-    "LyrescribeAssets.h"
-  NAMESPACE
-    lyrescribe::assets
-  SOURCES
-    graphics/playButton.svg
-    graphics/playButtonLight.svg
-    graphics/playButtonDark.svg
-    graphics/pauseButton.svg
-    graphics/pauseButtonLight.svg
-    graphics/pauseButtonDark.svg
-    graphics/stopButton.svg
-    graphics/stopButtonLight.svg
-    graphics/stopButtonDark.svg
-)
-# Creates an alias for easier linking to the previous binary data target.
-add_library(lyrescribe::lyrescribe_assets ALIAS lyrescribe_assets)
+
 
 #juce_add_module(lyrescribe_app ALIAS_NAMESPACE lyrescribe)
 
@@ -189,10 +171,30 @@ target_compile_definitions(${PROJECT_NAME}
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:${PROJECT_NAME},JUCE_VERSION>"
 )
 
+
+juce_add_binary_data(LyrescribeBinaryData
+  HEADER_NAME
+    "LyrescribeBinaryData.h"
+  NAMESPACE
+    Lyrescribe::BinaryData
+  SOURCES
+    graphics/playButton.svg
+    graphics/playButtonLight.svg
+    graphics/playButtonDark.svg
+    graphics/pauseButton.svg
+    graphics/pauseButtonLight.svg
+    graphics/pauseButtonDark.svg
+    graphics/stopButton.svg
+    graphics/stopButtonLight.svg
+    graphics/stopButtonDark.svg
+)
+# Creates an alias for easier linking to the previous binary data target.
+add_library(Lyrescribe::BinaryData ALIAS LyrescribeBinaryData)
+
 #the juce modules we want to use
 target_link_libraries(${PROJECT_NAME}
   PRIVATE
-    lyrescribe::lyrescribe_assets
+    Lyrescribe::BinaryData
   PUBLIC
     
     juce::juce_audio_basics
