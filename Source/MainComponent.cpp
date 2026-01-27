@@ -3,11 +3,12 @@
 
 
 //==============================================================================
-MainComponent::MainComponent(): mainFileState(Stopped),
+MainComponent::MainComponent(): audioEngine(audioState),
                                 //this must be first since it's an argument to the following
                                 thumbnailCache (5),
                                 //this value governs the resolution of the low quality view
                                 thumbnail (1024, formatManager, thumbnailCache)
+                                
     {
         //initial main component size
         setSize(600,300);

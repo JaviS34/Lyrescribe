@@ -67,7 +67,27 @@ CPMAddPackage(
 )
 
 
+#Including source files here
+set(SourceFiles
+  Source/Main.cpp
+  Source/MainComponent.cpp
+  Source/MainComponent.h
+  Source/Audio/AudioEngine.cpp
+  Source/Audio/AudioEngine.h
 
+  Source/State/AudioState.cpp
+  Source/State/AudioState.h
+
+  Source/GUI/Components/PlaybackControls.cpp
+  Source/GUI/Components/PlaybackControls.h
+  # TODO Potentially adding in the future
+
+  #Source/LyrescribeApp.cpp
+  #Source/LyrescribeApp.h
+  #Source/TransportComponent.cpp
+  #Source/TransportComponent.h
+  
+)
 
 
 
@@ -202,22 +222,7 @@ target_link_libraries(${PROJECT_NAME}
     juce::juce_recommended_warning_flags
 )
 
-#Including source files here
-set(SourceFiles
-  Source/Main.cpp
-  Source/MainComponent.cpp
-  Source/MainComponent.h
-  Source/Audio/AudioEngine.cpp
-  Source/Audio/AudioEngine.h
 
-  # TODO Potentially adding in the future
-
-  #Source/LyrescribeApp.cpp
-  #Source/LyrescribeApp.h
-  #Source/TransportComponent.cpp
-  #Source/TransportComponent.h
-  
-)
 
 # IMPORTANT: Tell CMake where to look for headers
 target_include_directories(${PROJECT_NAME}
