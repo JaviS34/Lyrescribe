@@ -38,8 +38,8 @@ public:
 
      
     //==============================================================================
-    void paint (juce::Graphics&) override;
-    void resized() override;
+   // void paint (juce::Graphics&) override;
+    //void resized() override;
     
     
     void paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
@@ -113,38 +113,7 @@ private:
     
 
     
-    bool restartRequested = false;
     
-    void restartPlayback()
-    {
-        restartRequested = true;
-        
-        if(mainFileState == Playing)
-            changePlaybackState(Stopping);
-        else
-        {
-            //clearing flag since we may not service it afterwards.
-            restartRequested = false;
-            //need to start if we're not playing since this function handles both state transitions
-            changePlaybackState(Starting);
-        }
-            
-    }
-    
-    void pausePlayback()
-    {
-        changePlaybackState(Pausing);
-    }
-    
-    void stopPlayback()
-    {
-        changePlaybackState(Stopping);
-    }
-
-    void startPlayback()
-    {
-        changePlaybackState(Starting);
-    }
 
  
     
@@ -231,8 +200,7 @@ private:
     
     //initializing format manager. Allows reading different audio file types
     juce::AudioFormatManager formatManager;
-    //Creating the reader that will read from format manager
-    std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+    
     
     
     

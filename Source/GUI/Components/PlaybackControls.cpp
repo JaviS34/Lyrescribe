@@ -1,18 +1,25 @@
 #include "PlaybackControls.h"
 
-
-void PlaybackControls::timerCallback()
+void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
 {
-   // repaint();
+        if (currentPlaybackState == PlaybackState::Playing)
+        {
+            playButton.setEnabled(true);
+            stopButton.setEnabled(true);
+            pauseButton.setEnabled(true);
+        }
+        else if (currentPlaybackState == PlaybackState::Paused)
+        {
+            playButton.setEnabled(true);
+            stopButton.setEnabled(true);
+            pauseButton.setEnabled(false);
+        }
+        
+        else if (currentPlaybackState == PlaybackState::Stopped)
+        {
+            playButton.setEnabled(true);s
+            stopButton.setEnabled(true);
+            pauseButton.setEnabled(false);
+        }
 }
 
-void PlaybackControls::enableButton()
-{
-    
-}
-
-
-void PlaybackControls::disableButton()
-{
-    
-}

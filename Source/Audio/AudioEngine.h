@@ -3,7 +3,7 @@
 #include "State/AudioState.h"
 
 
-class AudioEngine : public juce::AudioAppComponent  {
+class AudioEngine :  public juce::AudioAppComponent, public juce::ChangeListener{
     
 public:
     //receving references from MainComponent
@@ -16,13 +16,29 @@ public:
     //! [releaseResources]
     void releaseResources() override;
     
-
+    void changeListenerCallback (juce::ChangeBroadcaster* source) override;
     
 
     
 private:
     //reference to audio state from our main component
     AudioState& audioState;
+    
+    //initializing our transport source object. Allows manipulating playback state.
+    /**
+     * Allows manipulating the playback state
+     */
+    juce::AudioTransportSource transportSource;
+    
+    //Creating the reader that will read from format manager
+    std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+    
+    void updatePlaybackState();
+    void updateTransportSourceState();
+    void changePlaybackState(PlaybackState newPlaybackState);
+    
+    
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 
 };

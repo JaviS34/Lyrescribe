@@ -1,5 +1,8 @@
 #include "AudioEngine.h"
 
+
+bool restartRequested = false;
+
 //! [prepareToPlay]
 void AudioEngine::prepareToPlay (int samplesPerBlockExpected, double sampleRate)
 {
@@ -45,14 +48,13 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source)
         {
             //update our state
             updateTransportSourceState();
-            std::cout << mainFileState;
             
-            if (restartRequested && mainFileState == Stopped)
+            if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped)
             {
 
                 restartRequested = false;
                 transportSource.setPosition(0.0);
-                changePlaybackState(Starting);
+                audioState.changePlaybackState(PlaybackState::Starting);
             }
         }
     
@@ -64,4 +66,96 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source)
             
 }
 
+//updating our transport source state
+void AudioEngine::updateTransportSourceState()
+{
+    if (transportSource.isPlaying())
+    {
+        audioState.changePlaybackState(PlaybackState::Playing);
+    }
+    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
+        audioState.changePlaybackState(PlaybackState::Paused);
+    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
+        audioState.changePlaybackState(PlaybackState::Stopped);
+}
 
+//mainFileState = audioState.getPlaybackState()
+//==============================Playback Functions=====================================
+
+
+void restartPlayback()
+{
+    restartRequested = true;
+    
+    if(mainFileState == PlaybackState::Playing)
+        changePlaybackState(PlaybackState::Stopping);
+    else
+    {
+        //clearing flag since we may not service it afterwards.
+        restartRequested = false;
+        //need to start if we're not playing since this function handles both state transitions
+        changePlaybackState(PlaybackState::Starting);
+    }
+        
+}
+
+void pausePlayback()
+{
+    changePlaybackState(PlaybackState::Pausing);
+}
+
+void stopPlayback()
+{
+    changePlaybackState(PlaybackState::Stopping);
+}
+
+void startPlayback()
+{
+    changePlaybackState(PlaybackState::Starting);
+}
+
+
+void AudioState::changePlaybackState(PlaybackState newPlaybackState)
+{
+    if (playbackState != newPlaybackState)
+    {
+        playbackState = newPlaybackState;
+        
+        switch (playbackState)
+        {
+            case PlaybackState::Stopped:
+
+                //playButton.setEnabled(true);
+               // pauseButton.setEnabled(false);
+                //new playback position in seconds
+                transportSource.setPosition(0.0);
+                break;
+                
+            case PlaybackState::Stopping:
+                //telling the transport source to stop
+                transportSource.stop();
+                break;
+                
+            case PlaybackState::Playing:
+               // playButton.setEnabled(true);
+               // pauseButton.setEnabled(true);
+               // stopButton.setEnabled(true);
+                break;
+                
+            case PlaybackState::Starting:
+                transportSource.start();
+                break;
+                
+            case PlaybackState::Pausing:
+                transportSource.stop();
+                break;
+            case PlaybackState::Paused:
+               // playButton.setEnabled(true);
+               // pauseButton.setEnabled(false);
+               // stopButton.setEnabled(true);
+                break;
+        }
+        
+        
+    }
+}
