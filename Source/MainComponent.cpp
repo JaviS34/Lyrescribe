@@ -10,7 +10,7 @@ MainComponent::MainComponent(): mainFileState(Stopped),
                                 thumbnail (1024, formatManager, thumbnailCache)
     {
         //initial main component size
-        setSize(720,480);
+        setSize(600,300);
     
         //waveform setup
         
@@ -97,7 +97,7 @@ MainComponent::MainComponent(): mainFileState(Stopped),
         
         
         
-        
+        //TODO move this to fileManager
         //adding wav and aiff as well as the ones in projucer setup
         formatManager.registerBasicFormats();
         

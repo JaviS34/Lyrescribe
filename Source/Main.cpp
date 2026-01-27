@@ -74,6 +74,10 @@ public:
             setFullScreen (true);
            #else
             setResizable (true, true);
+            setResizeLimits(600,//min width
+                            300,//min height
+                            INT_MAX,//max width
+                            INT_MAX);//max height
             centreWithSize (getWidth(), getHeight());
            #endif
 

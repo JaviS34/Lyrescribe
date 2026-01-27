@@ -66,20 +66,7 @@ CPMAddPackage(
     ${LIB_DIR}/juce
 )
 
-#Including source files here
-set(SourceFiles
-  Source/Main.cpp
-  Source/MainComponent.cpp
-  Source/MainComponent.h
 
-  # TODO Potentially adding in the future
-
-  #Source/LyrescribeApp.cpp
-  #Source/LyrescribeApp.h
-  #Source/TransportComponent.cpp
-  #Source/TransportComponent.h
-  
-)
 
 
 
@@ -215,6 +202,28 @@ target_link_libraries(${PROJECT_NAME}
     juce::juce_recommended_warning_flags
 )
 
+#Including source files here
+set(SourceFiles
+  Source/Main.cpp
+  Source/MainComponent.cpp
+  Source/MainComponent.h
+  Source/Audio/AudioEngine.cpp
+  Source/Audio/AudioEngine.h
+
+  # TODO Potentially adding in the future
+
+  #Source/LyrescribeApp.cpp
+  #Source/LyrescribeApp.h
+  #Source/TransportComponent.cpp
+  #Source/TransportComponent.h
+  
+)
+
+# IMPORTANT: Tell CMake where to look for headers
+target_include_directories(${PROJECT_NAME}
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Source
+)
 
 #don't need to build examples
 #option(BUILD_EXAMPLES "When on, the supplied example apps will be added as targets and built" OFF)
