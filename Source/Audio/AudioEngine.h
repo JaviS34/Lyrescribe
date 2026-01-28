@@ -17,6 +17,19 @@ public:
     void releaseResources() override;
     
     void changeListenerCallback (juce::ChangeBroadcaster* source) override;
+
+    double getCurrentPosition();
+
+
+    void   setSource(juce::PositionableAudioSource * newSource,
+                     int readAheadBufferSize,
+                     juce::TimeSliceThread * readAheadThread,
+                     double sourceSampleRateToCorrectFor,
+                     int maxNumChannels);
+    void requestRestart();
+    void requestStart();
+    void requestPause();
+    void requestStop();
     
 
     
@@ -33,10 +46,16 @@ private:
     //Creating the reader that will read from format manager
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
     
-    void updatePlaybackState();
+    //the updating of the actual state
     void updateTransportSourceState();
     void changePlaybackState(PlaybackState newPlaybackState);
-    
+
+
+    //Playback operations
+    void restartPlayback();
+    void pausePlayback();
+    void stopPlayback();
+    void startPlayback();
     
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)

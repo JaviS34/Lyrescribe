@@ -17,13 +17,13 @@ enum class PlaybackState {
 };
 
 
-class AudioState: public juce::ChangeListener
+class AudioState: public juce::ChangeBroadcaster, public juce::ChangeListener
 {
 public:
-    AudioState();
+    //AudioState(){};
     
     //handling callbacks
-    void changeListenerCallback (juce::ChangeBroadcaster* source) override;
+  //  void changeListenerCallback (juce::ChangeBroadcaster* source) override;
     
     
     //Audio Transport Wrapper Functions
@@ -33,15 +33,14 @@ public:
     bool   isPlaying() const;
     
     
-    void   setSource(juce::PositionableAudioSource * newSource,
-                     int readAheadBufferSize,
-                     juce::TimeSliceThread * readAheadThread,
-                     double sourceSampleRateToCorrectFor,
-                     int maxNumChannels);
+
     
     
     PlaybackState getPlaybackState();
-    
+    //
+    void changePlaybackState(PlaybackState newPlaybackState);
+
+
 private:
     void updateTransportSourceState();
     
@@ -53,4 +52,4 @@ private:
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioState)
     
-}
+};

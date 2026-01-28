@@ -40,8 +40,19 @@ public:
     //==============================================================================
    // void paint (juce::Graphics&) override;
     //void resized() override;
-    
-    
+
+    //void changeListenerCallback (juce::ChangeBroadcaster* source) override;
+
+    void changeListenerCallback (juce::ChangeBroadcaster* source) override{
+        //thumbnail
+        if (source == &thumbnail)
+        {
+            thumbnailChanged();
+        }
+
+    }
+
+
     void paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
     {
         g.setColour(juce::Colour::fromString("0xff4C96DB"));
@@ -100,7 +111,7 @@ public:
     
 
     void thumbnailChanged()
-    {//todo move this to 
+    {//todo move this to
         repaint();
     }
     
@@ -118,48 +129,7 @@ private:
  
     
     
-    //=================Button Functions=====================================
-    void playPauseBtnClicked(){
-        
-        if (audioState.getPlaybackState() == audioState.PlaybackState::Stopped || audioState.getPlaybackState() == udioState.PlaybackState::Paused)
-        {
-            //if we're stopped or paused, restart playback
-            
-            changePlaybackState(Starting);
-        }
-        else if (mainFileState == Playing)
-            //if we're playing, change state to pausing
-            restartPlayback();
-    }
-    
-    void playBtnClicked(){
-        std::cout << mainFileState;
-        if (mainFileState == Stopped || mainFileState == Paused)
-        {
-            //if we're stopped or paused, restart playback
-            startPlayback();
-        }
-        else if (mainFileState == Playing)
-            //if we're playing, request restart
-        
-            restartPlayback();
-    }
-    
-    void stopBtnClicked()
-    {
-        if (mainFileState == Playing)
-            pausePlayback();
-        else if (mainFileState == Paused)
-            //don't like this implementation!! I want all logic to live inside the state machine!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            changePlaybackState(Stopped);
-    }
-    
-    void pauseBtnClicked()
-    {
-        if (mainFileState == Playing)
-            pausePlayback();
-        
-    }
+
     
     void openButtonClicked()
         {
@@ -200,9 +170,6 @@ private:
     
     //initializing format manager. Allows reading different audio file types
     juce::AudioFormatManager formatManager;
-    
-    
-    
     
     //file chooser
     std::unique_ptr<juce::FileChooser> chooser;

@@ -90,17 +90,41 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="4jHfwNZfAAhn_RLXZUGg-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="State" vertex="1">
-          <mxGeometry height="40" width="120" x="200" y="120" as="geometry" />
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Audio State" vertex="1">
+          <mxGeometry height="40" width="120" x="290" y="160" as="geometry" />
         </mxCell>
-        <mxCell id="4jHfwNZfAAhn_RLXZUGg-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Callback" vertex="1">
-          <mxGeometry height="40" width="120" x="200" y="200" as="geometry" />
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-16" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-5">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="4jHfwNZfAAhn_RLXZUGg-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="AudioEngine" vertex="1">
-          <mxGeometry height="40" width="120" x="400" y="120" as="geometry" />
+          <mxGeometry height="40" width="120" x="460" y="120" as="geometry" />
         </mxCell>
         <mxCell id="4jHfwNZfAAhn_RLXZUGg-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Transport State" vertex="1">
-          <mxGeometry height="40" width="120" x="400" y="200" as="geometry" />
+          <mxGeometry height="40" width="120" x="510" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-9" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-10" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-11" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Main Component" vertex="1">
+          <mxGeometry height="40" width="120" x="290" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-13" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-15" edge="1" parent="1" source="4jHfwNZfAAhn_RLXZUGg-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="4jHfwNZfAAhn_RLXZUGg-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Playback Controls" vertex="1">
+          <mxGeometry height="40" width="120" x="40" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="4jHfwNZfAAhn_RLXZUGg-8" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="Broadcast Change" vertex="1">
+          <mxGeometry height="30" width="120" x="50" y="170" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

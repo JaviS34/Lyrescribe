@@ -4,6 +4,7 @@
 
 //==============================================================================
 MainComponent::MainComponent(): audioEngine(audioState),
+                                playbackControls(audioState,audioEngine),
                                 //this must be first since it's an argument to the following
                                 thumbnailCache (5),
                                 //this value governs the resolution of the low quality view
@@ -129,6 +130,9 @@ MainComponent::~MainComponent()
     //need to shutdown our references
     shutdownAudio();
 }
+
+
+
 
 //==============================================================================
 void MainComponent::paint (juce::Graphics& g)

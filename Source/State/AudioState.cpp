@@ -23,19 +23,7 @@ double AudioState::getTotalLength() const
     return transportSource.getTotalLength();
 }
 
-//simply wrapping function again
-void AudioState::setSource(  juce::PositionableAudioSource * newSource,
-                              int readAheadBufferSize,
-                              juce::TimeSliceThread * readAheadThread,
-                              double sourceSampleRateToCorrectFor,
-                              int maxNumChannels)
-{
-    setSource(newSource,
-              readAheadBufferSize,
-              readAheadThread,
-              sourceSampleRateToCorrectFor,
-              maxNumChannels);
-}
+
 
 
 
@@ -58,4 +46,9 @@ void AudioState::updateTransportSourceState()
 PlaybackState AudioState::getPlaybackState()
 {
     return playbackState;
+}
+
+void AudioState::changePlaybackState(PlaybackState newPlaybackState)
+{
+    playbackState = newPlaybackState;
 }

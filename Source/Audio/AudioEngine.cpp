@@ -29,6 +29,10 @@ void AudioEngine::releaseResources()
     transportSource.releaseResources();
 }
 
+double AudioEngine::getCurrentPosition()
+{
+    return transportSource.getCurrentPosition();
+}
 
 //=============================================================
 
@@ -41,53 +45,39 @@ void AudioEngine::releaseResources()
  however, until JUCE begins actual playback we won't see that in this overriden function.
  Once we do, isPlaying will be true and then we set the state to the correct thing.
  */
-void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source)
-{
-        //input argument points to our transportSource
-        if (source == &transportSource)
-        {
-            //update our state
-            updateTransportSourceState();
-            
-            if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped)
-            {
 
-                restartRequested = false;
-                transportSource.setPosition(0.0);
-                audioState.changePlaybackState(PlaybackState::Starting);
-            }
-        }
-    
-        //thumbnail
-        if (source == &thumbnail)
-        {
-            thumbnailChanged();
-        }
-            
-}
 
-//updating our transport source state
-void AudioEngine::updateTransportSourceState()
-{
-    if (transportSource.isPlaying())
-    {
-        audioState.changePlaybackState(PlaybackState::Playing);
-    }
-    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
-        audioState.changePlaybackState(PlaybackState::Paused);
-    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
-        audioState.changePlaybackState(PlaybackState::Stopped);
-}
+
 
 //mainFileState = audioState.getPlaybackState()
 //==============================Playback Functions=====================================
 
+//Playback Functions ======== Requests
 
-void restartPlayback()
+//Public functions===========================
+void AudioEngine::requestRestart()
+{
+    restartPlayback();
+}
+void AudioEngine::requestStart()
+{
+    startPlayback();
+}
+void AudioEngine::requestPause()
+{
+    pausePlayback();
+}
+void AudioEngine::requestStop(){
+    stopPlayback();
+}
+//===========================================
+
+//Private functions==========================
+void AudioEngine::restartPlayback()
 {
     restartRequested = true;
     
-    if(mainFileState == PlaybackState::Playing)
+    if(audioState.getPlaybackState() == PlaybackState::Playing)
         changePlaybackState(PlaybackState::Stopping);
     else
     {
@@ -99,29 +89,58 @@ void restartPlayback()
         
 }
 
-void pausePlayback()
+void AudioEngine::pausePlayback()
 {
     changePlaybackState(PlaybackState::Pausing);
 }
 
-void stopPlayback()
+void AudioEngine::stopPlayback()
 {
     changePlaybackState(PlaybackState::Stopping);
 }
 
-void startPlayback()
+void AudioEngine::startPlayback()
 {
     changePlaybackState(PlaybackState::Starting);
 }
 
+void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
+    //input argument points to our transportSource
+    if (source == &transportSource) {
+        //update our state
+        updateTransportSourceState();
 
-void AudioState::changePlaybackState(PlaybackState newPlaybackState)
-{
-    if (playbackState != newPlaybackState)
+        if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped) {
+
+            restartRequested = false;
+            transportSource.setPosition(0.0);
+            changePlaybackState(PlaybackState::Starting);
+        }
+    }
+}
+
+//updating our transport source state after the request has been executed
+    void AudioEngine::updateTransportSourceState()
     {
-        playbackState = newPlaybackState;
-        
-        switch (playbackState)
+        if (transportSource.isPlaying())
+        {
+            changePlaybackState(PlaybackState::Playing);
+        }
+        else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
+            changePlaybackState(PlaybackState::Paused);
+        else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
+            changePlaybackState(PlaybackState::Stopped);
+    }
+
+
+
+void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
+{
+    if (audioState.getPlaybackState() != newPlaybackState)
+    {
+        audioState.setPlaybackState(newPlaybackState);
+        //switching our different play states
+        switch (audioState.getPlaybackState())
         {
             case PlaybackState::Stopped:
 
@@ -158,4 +177,19 @@ void AudioState::changePlaybackState(PlaybackState newPlaybackState)
         
         
     }
+}
+
+
+//simply wrapping function again
+void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
+                             int readAheadBufferSize,
+                             juce::TimeSliceThread * readAheadThread,
+                             double sourceSampleRateToCorrectFor,
+                             int maxNumChannels)
+{
+    transportSource.setSource(newSource,
+              readAheadBufferSize,
+              readAheadThread,
+              sourceSampleRateToCorrectFor,
+              maxNumChannels);
 }
