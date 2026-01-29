@@ -2,6 +2,7 @@
 
 void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
 {
+        
         if (currentPlaybackState == PlaybackState::Playing)
         {
             playButton.setEnabled(true);
@@ -23,7 +24,6 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
         }
 }
 
-
 //=================Button Functions=====================================
 void PlaybackControls::playPauseBtnClicked(){
 
@@ -34,32 +34,58 @@ void PlaybackControls::playPauseBtnClicked(){
     }
     else if (audioState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, change state to pausing
-        audioEngine.requestRestart();//================+TODO possible issue in this logic
+        audioState.setRestartPlaybackFlag(true);
+        //audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
 
 void PlaybackControls::playBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused)
     {
         //if we're stopped or paused, restart playback
-        audioEngine.requestStart();
+        //audioEngine.requestStart();
+        audioState.changePlaybackState(PlaybackState::Starting);
     }
     else if (audioState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, request restart
-        audioEngine.requestStart();
+        audioState.changePlaybackState(PlaybackState::Starting);
 }
 
 void PlaybackControls::stopBtnClicked()
 {
     if (audioState.getPlaybackState() == PlaybackState::Playing)
-        audioEngine.requestPause();
+        audioState.changePlaybackState(PlaybackState::Pausing);
     else if (audioState.getPlaybackState() == PlaybackState::Paused)
-        //don't like this implementation!! I want all logic to live inside the state machine!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         audioState.changePlaybackState(PlaybackState::Stopped);
 }
 
 void PlaybackControls::pauseBtnClicked()
 {
     if (audioState.getPlaybackState() == PlaybackState::Playing)
-        audioEngine.requestPause();
+        //audioEngine.requestPause();
+        audioState.changePlaybackState(PlaybackState::Pausing);
 
+}
+
+//Get rid of this one
+
+
+
+void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster*)
+{
+    updateFromState(audioState.getPlaybackState());
+}
+
+
+void PlaybackControls::paint(juce::Graphics& g)
+{
+    g.fillAll(juce::Colours::grey);
+}
+
+void PlaybackControls::resized()
+{
+    auto bounds = getLocalBounds().reduced(10);
+    bounds.removeFromLeft(10);
+    playButton.setBounds(bounds.removeFromLeft(100));
+    bounds.removeFromLeft(10);
+    stopButton.setBounds(bounds.removeFromLeft(100));
 }

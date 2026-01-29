@@ -1,6 +1,7 @@
 #include "AudioEngine.h"
 
-
+//local variable for restartRequested
+// TODO address this later in a better spot
 bool restartRequested = false;
 
 //! [prepareToPlay]
@@ -45,9 +46,6 @@ double AudioEngine::getCurrentPosition()
  however, until JUCE begins actual playback we won't see that in this overriden function.
  Once we do, isPlaying will be true and then we set the state to the correct thing.
  */
-
-
-
 
 //mainFileState = audioState.getPlaybackState()
 //==============================Playback Functions=====================================
@@ -105,40 +103,49 @@ void AudioEngine::startPlayback()
 }
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
-    //input argument points to our transportSource
+    //input argument points to a change in our audioState
     if (source == &transportSource) {
         //update our state
         updateTransportSourceState();
 
         if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped) {
-
             restartRequested = false;
             transportSource.setPosition(0.0);
             changePlaybackState(PlaybackState::Starting);
         }
     }
+    
+    /*if (source == &thumbnail)
+    {
+        thumbnailChanged();
+    }*/
 }
+/*
+void AudioEngine::thumbnailChanged()
+{
+    repaint();
+}
+*/
+
 
 //updating our transport source state after the request has been executed
-    void AudioEngine::updateTransportSourceState()
+void AudioEngine::updateTransportSourceState()
+{
+    if (transportSource.isPlaying())
     {
-        if (transportSource.isPlaying())
-        {
-            changePlaybackState(PlaybackState::Playing);
-        }
-        else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
-            changePlaybackState(PlaybackState::Paused);
-        else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
-            changePlaybackState(PlaybackState::Stopped);
+        changePlaybackState(PlaybackState::Playing);
     }
-
-
+    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
+        changePlaybackState(PlaybackState::Paused);
+    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
+        changePlaybackState(PlaybackState::Stopped);
+}
 
 void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
 {
     if (audioState.getPlaybackState() != newPlaybackState)
     {
-        audioState.setPlaybackState(newPlaybackState);
+        audioState.changePlaybackState(newPlaybackState);
         //switching our different play states
         switch (audioState.getPlaybackState())
         {
@@ -179,8 +186,24 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
     }
 }
 
+void AudioEngine::timerCallback()
+{
+    // Update playhead position while playing
+    if (transportSource.isPlaying())
+    {
+        auto currentPos = transportSource.getCurrentPosition();
+        transportSource.setPosition(currentPos);
+        
+        // Auto-stop at end of file
+        if (currentPos >= transportSource.getTotalLength() - 0.01)
+        {
+            stopPlayback();
+        }
+    }
+}
 
 //simply wrapping function again
+/*
 void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
                              int readAheadBufferSize,
                              juce::TimeSliceThread * readAheadThread,
@@ -192,4 +215,22 @@ void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
               readAheadThread,
               sourceSampleRateToCorrectFor,
               maxNumChannels);
+}
+ */
+
+void AudioEngine::loadFile(const juce::File &file)
+{
+    stopPlayback();
+    auto* reader = formatManager.createReaderFor (file);                 // [10]
+
+    if (reader != nullptr)
+    {
+        auto newSource = std::make_unique<juce::AudioFormatReaderSource> (reader, true);   // [11]
+
+        transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
+        //TODO investigate release vs reset                                                     // [13]
+        readerSource.reset (newSource.release());                                          // [14]
+        //also need to pass to the thumbnail
+        thumbnail.setSource(new juce::FileInputSource(file));
+    }
 }

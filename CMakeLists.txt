@@ -80,6 +80,8 @@ set(SourceFiles
 
   Source/GUI/Components/PlaybackControls.cpp
   Source/GUI/Components/PlaybackControls.h
+  Source/GUI/Components/WaveformDisplay.cpp
+  Source/GUI/Components/WaveformDisplay.h
   # TODO Potentially adding in the future
 
   #Source/LyrescribeApp.cpp

@@ -1,14 +1,88 @@
 #pragma once
-#include "MainComponent.h"
+#include <juce_core/juce_core.h>
+#include <juce_data_structures/juce_data_structures.h>
+#include <juce_events/juce_events.h>
+#include <juce_graphics/juce_graphics.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_gui_extra/juce_gui_extra.h>
+
 #include "State/AudioState.h"
 #include "Audio/AudioEngine.h"
+#include "LyrescribeBinaryData.h"
 
-
-class PlaybackControls: private juce::Timer, public juce::Component, private juce::ChangeListener {
+//does this need a timer?
+class PlaybackControls: public juce::Component, private juce::ChangeListener {
     
 public:
+
+
     PlaybackControls(AudioState& state, AudioEngine& engine): audioState(state), audioEngine(engine){
         audioState.addChangeListener(this);
+        //adding out buttons to the Component
+
+        playBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButton_svg, Lyrescribe::BinaryData::playButton_svgSize);
+        playBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonLight_svg, Lyrescribe::BinaryData::playButtonLight_svgSize);
+        playBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonDark_svg, Lyrescribe::BinaryData::playButtonDark_svgSize);
+
+        pauseBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButton_svg,Lyrescribe::BinaryData::pauseButton_svgSize);
+        pauseBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButtonLight_svg,Lyrescribe::BinaryData::pauseButtonLight_svgSize);
+        pauseBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButtonDark_svg,Lyrescribe::BinaryData::pauseButtonDark_svgSize);
+
+
+        stopBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButton_svg,Lyrescribe::BinaryData::stopButton_svgSize);
+        stopBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonLight_svg,Lyrescribe::BinaryData::stopButtonLight_svgSize);
+        stopBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonDark_svg,Lyrescribe::BinaryData::stopButtonDark_svgSize);
+
+        playButton.setImages (
+                playBtnIcon.get(),        // normal
+                playBtnIconHover.get(),   // hover
+                playBtnIconDown.get(),    // down
+                nullptr,               // disabled
+                nullptr
+
+        );
+
+        pauseButton.setImages (
+                pauseBtnIcon.get(),        // normal
+                pauseBtnIconHover.get(),   // hover
+                pauseBtnIconDown.get(),    // down
+                nullptr,               // disabled
+                nullptr
+
+        );
+
+        stopButton.setImages(
+                stopBtnIcon.get(),        // normal
+                stopBtnIconHover.get(),   // hover
+                stopBtnIconDown.get(),    // down
+                nullptr,               // disabled
+                nullptr
+        );
+
+        addAndMakeVisible(&playButton);
+        /*Binding our button to the function upon click
+        accessible now that we've added the reference in add and make visible
+        Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
+        onClick belongs to the button and will be overwritten with the lambda.
+        Only one callback can exist at a time.
+        [this] is a lambda capture list, it defines what the function can access.
+        We make playBtnClicked function to be what happens when
+        whoever "this" points to executes onClick.
+        "this" being our button in this case
+         */
+        playButton.onClick = [this] {playBtnClicked();};
+        playButton.setEnabled(false);
+
+        //same process for stop button
+        addAndMakeVisible(&stopButton);
+        stopButton.onClick = [this] {stopBtnClicked();};
+        stopButton.setEnabled(false);
+
+        addAndMakeVisible(&pauseButton);
+        pauseButton.onClick = [this] {pauseBtnClicked();};
+        pauseButton.setEnabled(false);
+
+        
     }
     ~PlaybackControls() override
     {
@@ -18,6 +92,7 @@ public:
     //updating based on the state that we will receive from AudioEngine
     void updateFromState(PlaybackState currentPlaybackState);
 
+
     //=================Button Functions=====================================
     void playPauseBtnClicked();
 
@@ -26,6 +101,8 @@ public:
     void stopBtnClicked();
 
     void pauseBtnClicked();
+
+   // void openBtnClicked();
     
     
 private:
@@ -46,11 +123,12 @@ private:
     std::unique_ptr<juce::Drawable> pauseBtnIconHover;
     std::unique_ptr<juce::Drawable> pauseBtnIconDown;
     
-    juce::TextButton     openFileButton;
+    
     
     juce::Rectangle<int> playbackButtons;
     
-    void timerCallback() override;
+    
+    void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
     //must override these
     void paint (juce::Graphics&) override;
@@ -59,6 +137,7 @@ private:
     //our audioState
     AudioState& audioState;
     AudioEngine& audioEngine;
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };
 
