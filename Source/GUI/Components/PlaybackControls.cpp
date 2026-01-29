@@ -16,7 +16,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
             pauseButton.setEnabled(false);
         }
         
-        else if (currentPlaybackState == PlaybackState::Stopped)
+        else if (currentPlaybackState == PlaybackState::Stopped | currentPlaybackState == PlaybackState::Stopping)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
@@ -42,27 +42,24 @@ void PlaybackControls::playBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused)
     {
         //if we're stopped or paused, restart playback
-        //audioEngine.requestStart();
-        audioState.changePlaybackState(PlaybackState::Starting);
+        audioEngine.requestStart();
     }
     else if (audioState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, request restart
-        audioState.changePlaybackState(PlaybackState::Starting);
+        audioEngine.requestRestart();
 }
 
 void PlaybackControls::stopBtnClicked()
 {
-    if (audioState.getPlaybackState() == PlaybackState::Playing)
-        audioState.changePlaybackState(PlaybackState::Pausing);
-    else if (audioState.getPlaybackState() == PlaybackState::Paused)
-        audioState.changePlaybackState(PlaybackState::Stopped);
+    if (audioState.getPlaybackState() == PlaybackState::Playing || audioState.getPlaybackState() == PlaybackState::Paused)
+        audioEngine.requestStop();
 }
 
 void PlaybackControls::pauseBtnClicked()
 {
     if (audioState.getPlaybackState() == PlaybackState::Playing)
-        //audioEngine.requestPause();
-        audioState.changePlaybackState(PlaybackState::Pausing);
+        audioEngine.requestPause();
+
 
 }
 
@@ -70,8 +67,9 @@ void PlaybackControls::pauseBtnClicked()
 
 
 
-void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster*)
+void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
 {
+    if (source == &audioState)
     updateFromState(audioState.getPlaybackState());
 }
 
@@ -83,9 +81,45 @@ void PlaybackControls::paint(juce::Graphics& g)
 
 void PlaybackControls::resized()
 {
-    auto bounds = getLocalBounds().reduced(10);
-    bounds.removeFromLeft(10);
-    playButton.setBounds(bounds.removeFromLeft(100));
-    bounds.removeFromLeft(10);
-    stopButton.setBounds(bounds.removeFromLeft(100));
+    int playBtnSize  = 50;
+    int sideBtnSize  = playBtnSize - 10;
+    int spacing      = 12;
+/*
+    // 1️⃣ Center play button
+    playButton.centreWithSize(playBtnSize, playBtnSize);
+
+    auto playBounds = playButton.getBounds();
+
+    // 2️⃣ Left button
+    pauseButton.setBounds(
+            playBounds.getX() - spacing - sideBtnSize,
+            playBounds.getCentreY() - sideBtnSize / 2,
+            sideBtnSize,
+            sideBtnSize
+    );
+
+    // 3️⃣ Right button
+    stopButton.setBounds(
+            playBounds.getRight() + spacing,
+            playBounds.getCentreY() - sideBtnSize / 2,
+            sideBtnSize,
+            sideBtnSize
+    );
+    */
+
+    playButton.setBounds(getWidth()/2-playBtnSize/2,       //x
+                         (getHeight()/5)*4 - playBtnSize/2,  //y
+                         playBtnSize,        //width
+                         playBtnSize);       //height
+
+    pauseButton.setBounds(playButton.getBounds().
+            withSizeKeepingCentre(sideBtnSize, sideBtnSize).
+            //need to account for pauseBtn width when calculating next x position with respect to right edge
+            withX(playButton.getX() - (sideBtnSize + spacing) ));
+
+    stopButton.setBounds(playButton.getBounds().
+            withSizeKeepingCentre(sideBtnSize, sideBtnSize).
+            withX(playButton.getX() + (playBtnSize + spacing))); //notice "+"
+
 }
+

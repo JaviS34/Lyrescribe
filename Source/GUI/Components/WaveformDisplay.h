@@ -10,24 +10,29 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-                        private juce::ChangeListener
+                        private juce::ChangeListener,
+                        public juce::Timer
 {
 public:
-    WaveformDisplay(AudioState& state, AudioEngine& engine)
-            : audioState(state), audioEngine(engine)
+    WaveformDisplay(AudioState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
+            : audioState(state), audioEngine(engine),thumbnail(thumbnailIn)
     {
         audioState.addChangeListener(this);
-        audioEngine.getThumbnail().addChangeListener(this);
+        thumbnail.addChangeListener(this);
         //starting our playhead. updates every 40ms
-        //startTimerHz(165);
+        startTimerHz(165);
+
     }
 
     ~WaveformDisplay() override
     {
         audioState.removeChangeListener(this);
-        audioEngine.getThumbnail().removeChangeListener(this);
+        thumbnail.removeChangeListener(this);
     }
 
+    void timerCallback() override{
+        repaint();
+    }
     void paint(juce::Graphics& g) override
     {//TODO what sets this size????
         auto thumbnailBounds = getLocalBounds();
@@ -35,7 +40,7 @@ public:
 
         //=========playhead================
         //length in seconds
-        auto audioLength = (float) audioEngine.getThumbnail().getTotalLength();
+        auto audioLength = (float) thumbnail.getTotalLength();
         auto audioPosition = (float) audioEngine.getCurrentPosition();
         //percentage of file in seconds in scaled by our width, offset by out x coordinate
         auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
@@ -47,10 +52,10 @@ public:
         g.fillRoundedRectangle(thumbnailBounds.getIntersection(playHeadAread).toFloat(), cornerRoundness);
 
         //need to restore the original clip region
-        g.restoreState();
+        //g.restoreState();
 
         // Check if file is loaded via the thumbnail
-        if (audioEngine.getThumbnail().getNumChannels() == 0)
+        if (thumbnail.getNumChannels() == 0)
             paintIfNoFileLoaded(g, thumbnailBounds);
         else
             paintIfFileLoaded(g, thumbnailBounds);
@@ -68,4 +73,5 @@ private:
 
     AudioState& audioState;
     AudioEngine& audioEngine;
+    juce::AudioThumbnail& thumbnail;
 };

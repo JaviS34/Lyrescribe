@@ -18,20 +18,13 @@ class AudioEngine :  public  juce::AudioAppComponent,
 public:
     //receiving references from MainComponent
     //this method gets called, takes a reference to the audio state
-    AudioEngine(AudioState& state):
+    explicit AudioEngine(AudioState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
             audioState(state),
-            //this must be first since it's an argument to the following
-            thumbnailCache(5),
-            //this value governs the resolution of the low quality view
-            thumbnail(1024,formatManager,thumbnailCache)
+            thumbnail(thumbnailIn),
+            formatManager(formatManagerIn)
             {
-        /**
-         The AudioThumbnail class is also a type of ChangeBroadcaster class.
-         We can register as a listener for changes [6](in our MainContentComponent constructor).
-         These changes will be when the AudioThumbnail object has changed such that we need to update our drawing of the waveform.
-         */
-                //TODO CHECK THAT THESE ACTUALLY ARE NOT NEEDED
-      //  thumbnail.addChangeListener(this);
+        //TODO CHECK THAT THESE ACTUALLY ARE NOT NEEDED
+        //  thumbnail.addChangeListener(this);
        // audioState.addChangeListener(this);
         //0 audio inputs, 2 audio outputs
         setAudioChannels(0,2);
@@ -39,8 +32,7 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
-            //adding wav and aiff as well as the ones in projucer setup
-        formatManager.registerBasicFormats();
+
 //TODO THIS TIMER MAY NOT BE NEEDED
         startTimer(40);
     }
@@ -75,9 +67,9 @@ public:
     void requestPause();
     void requestStop();
 
-    //return
-    juce::AudioThumbnail& getThumbnail() { return thumbnail; }
-    const juce::AudioThumbnail& getThumbnail() const { return thumbnail; }
+    //retur TODO remove or relocate!!!!!!1
+    //juce::AudioFormatManager& getFormatManager() { return formatManager; }
+    //const juce::AudioThumbnail& getThumbnail() const { return thumbnail; }
 
     
 private:
@@ -86,7 +78,7 @@ private:
     
     void updateTransportSourceState();
     void changePlaybackState(PlaybackState newPlaybackState);
-    void thumbnailChanged();
+    //void thumbnailChanged();
 
     //Playback operations
     void restartPlayback();
@@ -96,16 +88,11 @@ private:
     
     //reference to audio state from our main component
     AudioState& audioState;
-    //initializing format manager. Allows reading different audio file types
-    juce::AudioFormatManager formatManager;
-    //audio visuals
-    /**
-     If statically allocated objects like this are used, it is important that the AudioThumbnailCache object
-     is listed before the AudioThumbnail object since it is passed as an argument to the AudioThumbnail constructor.
-     It is also important that the AudioFormatManager object [3] is listed before the AudioThumbnail object for the same reason.
-     */
-    juce::AudioThumbnailCache thumbnailCache;
-    juce::AudioThumbnail thumbnail;
+    juce::AudioThumbnail& thumbnail;
+    juce::AudioFormatManager& formatManager;
+
+
+
     
     //Creating the reader that will read from format manager
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
@@ -115,8 +102,13 @@ private:
      * Allows manipulating the playback state
      */
     juce::AudioTransportSource transportSource;
+
     
     //the updating of the actual state
+
+    //local variable for restartRequested
+    // TODO address this later in a better spot
+    bool restartRequested = false;
    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 

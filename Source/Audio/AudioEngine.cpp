@@ -1,8 +1,6 @@
 #include "AudioEngine.h"
 
-//local variable for restartRequested
-// TODO address this later in a better spot
-bool restartRequested = false;
+
 
 //! [prepareToPlay]
 void AudioEngine::prepareToPlay (int samplesPerBlockExpected, double sampleRate)
@@ -59,14 +57,14 @@ void AudioEngine::requestRestart()
 }
 void AudioEngine::requestStart()
 {
-    startPlayback();
+    changePlaybackState(PlaybackState::Starting);
 }
 void AudioEngine::requestPause()
 {
-    pausePlayback();
+    changePlaybackState(PlaybackState::Pausing);
 }
 void AudioEngine::requestStop(){
-    stopPlayback();
+    changePlaybackState(PlaybackState::Stopping);
 }
 //===========================================
 
@@ -76,12 +74,16 @@ void AudioEngine::restartPlayback()
     restartRequested = true;
     
     if(audioState.getPlaybackState() == PlaybackState::Playing)
+    {
         changePlaybackState(PlaybackState::Stopping);
+    }
+
     else
     {
         //clearing flag since we may not service it afterwards.
         restartRequested = false;
         //need to start if we're not playing since this function handles both state transitions
+        //transportSource.start();
         changePlaybackState(PlaybackState::Starting);
     }
         
@@ -89,17 +91,30 @@ void AudioEngine::restartPlayback()
 
 void AudioEngine::pausePlayback()
 {
-    changePlaybackState(PlaybackState::Pausing);
+    if(audioState.getPlaybackState() == PlaybackState::Pausing)
+    {
+        transportSource.stop();
+    }
+
 }
 
 void AudioEngine::stopPlayback()
 {
-    changePlaybackState(PlaybackState::Stopping);
+    if(audioState.getPlaybackState() == PlaybackState::Stopping)
+    {
+        transportSource.stop();
+
+    }
+    else if (audioState.getPlaybackState() == PlaybackState::Stopped)
+        changePlaybackState(PlaybackState::Stopped);
+
 }
 
-void AudioEngine::startPlayback()
-{
-    changePlaybackState(PlaybackState::Starting);
+void AudioEngine::startPlayback() {
+    if (audioState.getPlaybackState() == PlaybackState::Starting)
+    {
+        transportSource.start();
+    }
 }
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
@@ -118,7 +133,8 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
     /*if (source == &thumbnail)
     {
         thumbnailChanged();
-    }*/
+    }
+     */
 }
 /*
 void AudioEngine::thumbnailChanged()
@@ -126,7 +142,6 @@ void AudioEngine::thumbnailChanged()
     repaint();
 }
 */
-
 
 //updating our transport source state after the request has been executed
 void AudioEngine::updateTransportSourceState()
@@ -159,7 +174,7 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
                 
             case PlaybackState::Stopping:
                 //telling the transport source to stop
-                transportSource.stop();
+                stopPlayback();
                 break;
                 
             case PlaybackState::Playing:
@@ -169,11 +184,11 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
                 break;
                 
             case PlaybackState::Starting:
-                transportSource.start();
+                startPlayback();
                 break;
                 
             case PlaybackState::Pausing:
-                transportSource.stop();
+                pausePlayback();
                 break;
             case PlaybackState::Paused:
                // playButton.setEnabled(true);
@@ -232,5 +247,7 @@ void AudioEngine::loadFile(const juce::File &file)
         readerSource.reset (newSource.release());                                          // [14]
         //also need to pass to the thumbnail
         thumbnail.setSource(new juce::FileInputSource(file));
+        std::cout << "Loaded!";
+        audioState.setFileLoadedFlag(true);
     }
 }

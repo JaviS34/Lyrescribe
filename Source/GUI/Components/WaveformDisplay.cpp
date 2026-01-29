@@ -24,10 +24,10 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
     g.reduceClipRegion(clipPath);
 
     g.setColour (juce::Colours::white);
-    audioEngine.getThumbnail().drawChannels (g,
+    thumbnail.drawChannels (g,
                             thumbnailBounds,
                             0.0, // start time
-                            audioEngine.getThumbnail().getTotalLength(), // end time
+                            thumbnail.getTotalLength(), // end time
                             0.95f); // vertical zoom, leaving some padding
 
 
@@ -35,7 +35,7 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
 
     //=========playhead================
     //length in seconds
-    auto audioLength = (float) audioEngine.getThumbnail().getTotalLength();
+    auto audioLength = (float) thumbnail.getTotalLength();
     auto audioPosition = (float) audioEngine.getCurrentPosition();
     //percentage of file in seconds in scaled by our width, offset by out x coordinate
     auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
