@@ -52,6 +52,7 @@ public:
     void releaseResources() override;
 
     double getCurrentPosition();
+    bool requestPlaybackPosition(double time);
 
     /*
     void   setSource(juce::PositionableAudioSource * newSource,
@@ -77,7 +78,7 @@ private:
     //void timerCallback() override;
     
     void updateTransportSourceState();
-    void changePlaybackState(PlaybackState newPlaybackState);
+    void requestPlaybackState(PlaybackState newPlaybackState);
     //void thumbnailChanged();
 
     //Playback operations

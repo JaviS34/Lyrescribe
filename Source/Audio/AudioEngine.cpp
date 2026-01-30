@@ -33,6 +33,11 @@ double AudioEngine::getCurrentPosition()
     return transportSource.getCurrentPosition();
 }
 
+bool AudioEngine::requestPlaybackPosition(double time) {
+    transportSource.setPosition(time);
+    return true;
+}
+
 //=============================================================
 
 //pass pointer variable called source to the function
@@ -57,14 +62,14 @@ void AudioEngine::requestRestart()
 }
 void AudioEngine::requestStart()
 {
-    changePlaybackState(PlaybackState::Starting);
+    requestPlaybackState(PlaybackState::Starting);
 }
 void AudioEngine::requestPause()
 {
-    changePlaybackState(PlaybackState::Pausing);
+    requestPlaybackState(PlaybackState::Pausing);
 }
 void AudioEngine::requestStop(){
-    changePlaybackState(PlaybackState::Stopping);
+    requestPlaybackState(PlaybackState::Stopping);
 }
 //===========================================
 
@@ -75,7 +80,7 @@ void AudioEngine::restartPlayback()
     
     if(audioState.getPlaybackState() == PlaybackState::Playing)
     {
-        changePlaybackState(PlaybackState::Stopping);
+        requestPlaybackState(PlaybackState::Stopping);
     }
 
     else
@@ -84,7 +89,7 @@ void AudioEngine::restartPlayback()
         restartRequested = false;
         //need to start if we're not playing since this function handles both state transitions
         //transportSource.start();
-        changePlaybackState(PlaybackState::Starting);
+        requestPlaybackState(PlaybackState::Starting);
     }
         
 }
@@ -104,7 +109,7 @@ void AudioEngine::stopPlayback()
 
     }
     else if (audioState.getPlaybackState() == PlaybackState::Stopped)
-        changePlaybackState(PlaybackState::Stopped);
+        requestPlaybackState(PlaybackState::Stopped);
 
 }
 void AudioEngine::startPlayback() {
@@ -123,7 +128,7 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
         if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped) {
             restartRequested = false;
             transportSource.setPosition(0.0);
-            changePlaybackState(PlaybackState::Starting);
+            requestPlaybackState(PlaybackState::Starting);
         }
     }
     
@@ -145,26 +150,24 @@ void AudioEngine::updateTransportSourceState()
 {
     if (transportSource.isPlaying())
     {
-        changePlaybackState(PlaybackState::Playing);
+        requestPlaybackState(PlaybackState::Playing);
     }
     else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
-        changePlaybackState(PlaybackState::Paused);
+        requestPlaybackState(PlaybackState::Paused);
     else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
-        changePlaybackState(PlaybackState::Stopped);
+        requestPlaybackState(PlaybackState::Stopped);
 }
 
-void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
+void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
 {
     if (audioState.getPlaybackState() != newPlaybackState)
     {
+        //different function that our outer one. Need to rename!
         audioState.changePlaybackState(newPlaybackState);
         //switching our different play states
         switch (audioState.getPlaybackState())
         {
             case PlaybackState::Stopped:
-
-                //playButton.setEnabled(true);
-               // pauseButton.setEnabled(false);
                 //new playback position in seconds
                 transportSource.setPosition(0.0);
                 break;
@@ -175,9 +178,7 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
                 break;
                 
             case PlaybackState::Playing:
-               // playButton.setEnabled(true);
-               // pauseButton.setEnabled(true);
-               // stopButton.setEnabled(true);
+                //nothing at the moment
                 break;
                 
             case PlaybackState::Starting:
@@ -188,9 +189,7 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
                 pausePlayback();
                 break;
             case PlaybackState::Paused:
-               // playButton.setEnabled(true);
-               // pauseButton.setEnabled(false);
-               // stopButton.setEnabled(true);
+                //nothing currently
                 break;
         }
         
@@ -248,3 +247,5 @@ void AudioEngine::loadFile(const juce::File &file)
         audioState.setFileLoadedFlag(true);
     }
 }
+
+

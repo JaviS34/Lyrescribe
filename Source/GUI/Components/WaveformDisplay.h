@@ -30,11 +30,9 @@ public:
         thumbnail.removeChangeListener(this);
     }
 
-    void timerCallback() override{
-        repaint();
-    }
+    void timerCallback() override;
     void paint(juce::Graphics& g) override
-    {//TODO what sets this size????
+    {
         //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
 
@@ -45,6 +43,11 @@ public:
             paintIfFileLoaded(g, thumbnailBounds);
     }
 
+
+    void mouseDown (const juce::MouseEvent& e) override;
+    void mouseDrag (const juce::MouseEvent& e) override;
+    void mouseUp   (const juce::MouseEvent& e) override;
+
 private:
     static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 
@@ -52,10 +55,30 @@ private:
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override
     {
+        if (audioState.getPlaybackState()==PlaybackState::Playing)
+        {
+            seekProgress = 1.0;
+            displayedTime = audioEngine.getCurrentPosition();
+        }
             repaint();
     }
+
+
 
     AudioState& audioState;
     AudioEngine& audioEngine;
     juce::AudioThumbnail& thumbnail;
+
+    //Scrubbing functions
+    bool isScrubbing = false;
+    bool wasPlaying = false;
+    bool isAnimatingSeek = false;
+    double lastPlayheadPos = 0.0f;
+    double displayedTime = 0.0;
+    double targetTime = 0.0;
+    double startTime = 0.0;
+
+    double seekProgress = 1.0; // 1 = not animating
+
+    double xToTime (float mouseX) const;
 };

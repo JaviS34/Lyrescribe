@@ -45,7 +45,6 @@ void PlaybackControls::playPauseBtnClicked(){
         audioState.setRestartPlaybackFlag(true);
         //audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
-
 void PlaybackControls::playBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused)
     {
@@ -56,13 +55,11 @@ void PlaybackControls::playBtnClicked(){
         //if we're playing, request restart
         audioEngine.requestRestart();
 }
-
 void PlaybackControls::stopBtnClicked()
 {
     if (audioState.getPlaybackState() == PlaybackState::Playing || audioState.getPlaybackState() == PlaybackState::Paused)
         audioEngine.requestStop();
 }
-
 void PlaybackControls::pauseBtnClicked()
 {
     if (audioState.getPlaybackState() == PlaybackState::Playing)
@@ -71,20 +68,24 @@ void PlaybackControls::pauseBtnClicked()
 
 }
 
-//Get rid of this one
-
-
-
 void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
 {
     if (source == &audioState)
     updateFromState(audioState.getPlaybackState());
 }
 
-
 void PlaybackControls::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colours::grey);
+    float const cornerRoundness =  10.0f;
+    g.setColour(juce::Colours::transparentBlack);
+    g.setOpacity(0.1f);
+    juce::Path clipPath;
+    clipPath.addRoundedRectangle(getLocalBounds(), cornerRoundness);
+    g.saveState();
+    g.reduceClipRegion(clipPath);
+    g.fillAll();
+    g.restoreState();
+
 }
 
 void PlaybackControls::resized()
@@ -115,10 +116,7 @@ void PlaybackControls::resized()
     );
     */
 
-    playButton.setBounds(getWidth()/2-playBtnSize/2,       //x
-                         (getHeight()/5)*4 - playBtnSize/2,  //y
-                         playBtnSize,        //width
-                         playBtnSize);       //height
+    playButton.centreWithSize(playBtnSize,playBtnSize);       //height
 
     pauseButton.setBounds(playButton.getBounds().
             withSizeKeepingCentre(sideBtnSize, sideBtnSize).

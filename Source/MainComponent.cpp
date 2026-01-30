@@ -48,6 +48,10 @@ void MainComponent::resized()
     // update their positions.
 
     auto bounds = getLocalBounds().reduced(10);
+    auto controlsArea  = bounds.removeFromBottom(80);
+    openFileButton.setBounds(controlsArea.removeFromLeft(120).reduced(10));
+    playbackControls.setBounds(controlsArea.reduced(10));
+    waveformDisplay.setBounds(bounds.reduced(10));
     //weird color change
     //colorAsSize = 0xff000000 | ((int(float(getWidth())/(float(getParentWidth())/float(0x111))) << 3) | (int(float(getHeight())/(float(getParentWidth())/float(0x111))))<<6);
     //colorAsSize = 0xff000011;
@@ -65,11 +69,11 @@ void MainComponent::resized()
     uint32_t rgb = (r << 16) | (g << 8) | b;
 
     
-    openFileButton.setBounds(bounds.removeFromLeft(100));
-    juce::Rectangle<int> playbackBounds(openFileButton.getRight()+5,0,getWidth()-openFileButton.getWidth(),getHeight()/2);
-    playbackControls.setBounds(playbackBounds);
-    juce::Rectangle<int> waveformBounds(openFileButton.getRight()+5,getHeight()/2,getWidth()-openFileButton.getWidth(),getHeight()/2);
-    waveformDisplay.setBounds(waveformBounds);
+    //openFileButton.setBounds(bounds.removeFromLeft(100));
+    //juce::Rectangle<int> playbackBounds(openFileButton.getRight()+5,0,getWidth()-openFileButton.getWidth(),getHeight()/2);
+    //playbackControls.setBounds(playbackBounds);
+    //juce::Rectangle<int> waveformBounds(openFileButton.getRight()+5,getHeight()/2,getWidth()-openFileButton.getWidth(),getHeight()/2);
+    //waveformDisplay.setBounds(waveformBounds);
 
 
 

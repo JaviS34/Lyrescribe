@@ -105,7 +105,7 @@ public:
 
     void pauseBtnClicked();
 
-   // void openBtnClicked();
+
     
     
 private:
@@ -125,12 +125,9 @@ private:
     std::unique_ptr<juce::Drawable> pauseBtnIcon;
     std::unique_ptr<juce::Drawable> pauseBtnIconHover;
     std::unique_ptr<juce::Drawable> pauseBtnIconDown;
-    
-    
-    
+
     juce::Rectangle<int> playbackButtons;
-    
-    
+
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
     //must override these
