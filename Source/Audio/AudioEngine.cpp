@@ -88,7 +88,6 @@ void AudioEngine::restartPlayback()
     }
         
 }
-
 void AudioEngine::pausePlayback()
 {
     if(audioState.getPlaybackState() == PlaybackState::Pausing)
@@ -97,7 +96,6 @@ void AudioEngine::pausePlayback()
     }
 
 }
-
 void AudioEngine::stopPlayback()
 {
     if(audioState.getPlaybackState() == PlaybackState::Stopping)
@@ -109,7 +107,6 @@ void AudioEngine::stopPlayback()
         changePlaybackState(PlaybackState::Stopped);
 
 }
-
 void AudioEngine::startPlayback() {
     if (audioState.getPlaybackState() == PlaybackState::Starting)
     {
@@ -201,21 +198,21 @@ void AudioEngine::changePlaybackState(PlaybackState newPlaybackState)
     }
 }
 
+/*
 void AudioEngine::timerCallback()
 {
+    //This may just be unnecessary
     // Update playhead position while playing
     if (transportSource.isPlaying())
     {
-        auto currentPos = transportSource.getCurrentPosition();
-        transportSource.setPosition(currentPos);
-        
         // Auto-stop at end of file
-        if (currentPos >= transportSource.getTotalLength() - 0.01)
+        if (transportSource.getCurrentPosition() >= double(transportSource.getTotalLength()) - 0.01)
         {
             stopPlayback();
         }
     }
 }
+ */
 
 //simply wrapping function again
 /*

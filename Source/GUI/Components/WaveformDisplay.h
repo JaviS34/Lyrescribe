@@ -35,27 +35,11 @@ public:
     }
     void paint(juce::Graphics& g) override
     {//TODO what sets this size????
+        //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
-        constexpr float cornerRoundness = 5.0f;
 
-        //=========playhead================
-        //length in seconds
-        auto audioLength = (float) thumbnail.getTotalLength();
-        auto audioPosition = (float) audioEngine.getCurrentPosition();
-        //percentage of file in seconds in scaled by our width, offset by out x coordinate
-        auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
-                            + (float) thumbnailBounds.getX();
-
-        //g.drawLine(drawPosition, (float) thumbnailBounds.getY(), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
-        juce::Rectangle<int> playHeadAread (drawPosition,thumbnailBounds.getY(),2.0f,thumbnailBounds.getHeight());
-        g.setColour(juce::Colours::darkorange);
-        g.fillRoundedRectangle(thumbnailBounds.getIntersection(playHeadAread).toFloat(), cornerRoundness);
-
-        //need to restore the original clip region
-        //g.restoreState();
-
-        // Check if file is loaded via the thumbnail
-        if (thumbnail.getNumChannels() == 0)
+        // Check if file is loaded via our audioState (can also use thumbnail.getNumChannels() == 0)
+        if (!audioState.getFileLoadedFlag())
             paintIfNoFileLoaded(g, thumbnailBounds);
         else
             paintIfFileLoaded(g, thumbnailBounds);

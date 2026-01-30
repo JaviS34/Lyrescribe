@@ -17,9 +17,11 @@ public:
 
 
     PlaybackControls(AudioState& state, AudioEngine& engine): audioState(state), audioEngine(engine){
-        audioState.addChangeListener(this);
-        //adding out buttons to the Component
 
+        //listening to audio state so we can update
+        audioState.addChangeListener(this);
+
+        //adding out buttons to the Component
         playBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButton_svg, Lyrescribe::BinaryData::playButton_svgSize);
         playBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonLight_svg, Lyrescribe::BinaryData::playButtonLight_svgSize);
         playBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonDark_svg, Lyrescribe::BinaryData::playButtonDark_svgSize);
@@ -33,6 +35,7 @@ public:
         stopBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonLight_svg,Lyrescribe::BinaryData::stopButtonLight_svgSize);
         stopBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonDark_svg,Lyrescribe::BinaryData::stopButtonDark_svgSize);
 
+        //setting our buttons images=================================
         playButton.setImages (
                 playBtnIcon.get(),        // normal
                 playBtnIconHover.get(),   // hover

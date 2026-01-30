@@ -11,7 +11,7 @@
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
 class AudioEngine :  public  juce::AudioAppComponent,
-                     private juce::Timer,
+                     //private juce::Timer,
                      private juce::ChangeListener
 {
     
@@ -33,8 +33,8 @@ public:
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
 
-//TODO THIS TIMER MAY NOT BE NEEDED
-        startTimer(40);
+        //TODO THIS TIMER MAY NOT BE NEEDED
+        //startTimer(40);
     }
 
     //destructor for removing listener
@@ -74,7 +74,7 @@ public:
     
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
-    void timerCallback() override;
+    //void timerCallback() override;
     
     void updateTransportSourceState();
     void changePlaybackState(PlaybackState newPlaybackState);

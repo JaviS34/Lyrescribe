@@ -19,19 +19,14 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
     //creating clipping path for the playhead to work with the rounded corners
     juce::Path clipPath;
     clipPath.addRoundedRectangle(bounds, cornerRoundness);
-
     g.saveState();
     g.reduceClipRegion(clipPath);
-
     g.setColour (juce::Colours::white);
     thumbnail.drawChannels (g,
                             thumbnailBounds,
                             0.0, // start time
                             thumbnail.getTotalLength(), // end time
                             0.95f); // vertical zoom, leaving some padding
-
-
-
 
     //=========playhead================
     //length in seconds
@@ -42,9 +37,9 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
                         + (float) thumbnailBounds.getX();
 
     //g.drawLine(drawPosition, (float) thumbnailBounds.getY(), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
-    juce::Rectangle<int> playHeadAread (drawPosition,thumbnailBounds.getY(),2.0f,thumbnailBounds.getHeight());
+    juce::Rectangle<int> playHeadArea (int(drawPosition), thumbnailBounds.getY(), 2.0f, thumbnailBounds.getHeight());
     g.setColour(juce::Colours::darkorange);
-    g.fillRoundedRectangle(thumbnailBounds.getIntersection(playHeadAread).toFloat(), cornerRoundness);
+    g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
 
     //need to restore the original clip region
     g.restoreState();

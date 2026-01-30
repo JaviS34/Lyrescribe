@@ -2,26 +2,34 @@
 
 void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
 {
-        
+    //Only evaluate if we've loaded a file
+    if(audioState.getFileLoadedFlag()) {
+
         if (currentPlaybackState == PlaybackState::Playing)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(true);
         }
-        else if (currentPlaybackState == PlaybackState::Paused)
+        if (currentPlaybackState == PlaybackState::Paused)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(false);
         }
-        
-        else if (currentPlaybackState == PlaybackState::Stopped | currentPlaybackState == PlaybackState::Stopping)
+        if (currentPlaybackState == PlaybackState::Stopped | currentPlaybackState == PlaybackState::Stopping)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(false);
         }
+    }
+    else
+    {
+        playButton.setEnabled(false);
+        stopButton.setEnabled(false);
+        pauseButton.setEnabled(false);
+    }
 }
 
 //=================Button Functions=====================================
