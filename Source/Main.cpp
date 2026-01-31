@@ -66,6 +66,7 @@ public:
                                                           .findColour (juce::ResizableWindow::backgroundColourId),
                               DocumentWindow::allButtons)
         {
+
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
             centreWithSize(getWidth(), getHeight());

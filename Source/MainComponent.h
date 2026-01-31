@@ -17,6 +17,7 @@
 #include "State/AudioState.h"
 #include "GUI/Components/PlaybackControls.h"
 #include "GUI/Components/WaveformDisplay.h"
+#include "GUI/CustomLookAndFeel.h"
 
 
 //must make our class definition inherit from the components we have
@@ -36,6 +37,9 @@ public:
                         waveformDisplay(audioState,audioEngine,thumbnail)
                         {
 
+        //setting our custom look and feel
+        juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
+
         //file chooser
         addAndMakeVisible (&openFileButton);
         openFileButton.setButtonText ("Open Sound File...");
@@ -44,7 +48,7 @@ public:
         openFileButton.setOpaque(false);
         openFileButton.setEnabled(true);
 
-        //adding wav and aiff as well as the ones in projucer setup
+        //adding wav and aiff as well as the ones in Projucer setup
         formatManager.registerBasicFormats();
 
         addAndMakeVisible(&playbackControls);
@@ -85,12 +89,13 @@ private:
     WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
 
     //OpenFile Button
-    juce::TextButton     openFileButton;
+    juce::TextButton openFileButton;
     //Open file Operation
     void openBtnClicked();
     
     //file chooser
     std::unique_ptr<juce::FileChooser> chooser;
+    CustomLookAndFeel customLookAndFeel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 

@@ -39,9 +39,11 @@ void PlaybackControls::playPauseBtnClicked(){
     {
         //if we're stopped or paused, restart playback
         audioState.changePlaybackState(PlaybackState::Starting);
+        return;
     }
-    else if (audioState.getPlaybackState() == PlaybackState::Playing)
+    if (audioState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, change state to pausing
+        //this flag will trigger a change update.
         audioState.setRestartPlaybackFlag(true);
         //audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
@@ -50,15 +52,25 @@ void PlaybackControls::playBtnClicked(){
     {
         //if we're stopped or paused, restart playback
         audioEngine.requestStart();
+        return;
     }
-    else if (audioState.getPlaybackState() == PlaybackState::Playing)
+    if (audioState.getPlaybackState() == PlaybackState::Playing){
         //if we're playing, request restart
         audioEngine.requestRestart();
+        return;
+    }
 }
 void PlaybackControls::stopBtnClicked()
 {
-    if (audioState.getPlaybackState() == PlaybackState::Playing || audioState.getPlaybackState() == PlaybackState::Paused)
+    if (audioState.getPlaybackState() == PlaybackState::Playing){
+        audioEngine.requestPause();
+        return;
+    }
+    if(audioState.getPlaybackState() == PlaybackState::Paused){
         audioEngine.requestStop();
+        return;
+    }
+
 }
 void PlaybackControls::pauseBtnClicked()
 {

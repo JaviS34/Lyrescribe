@@ -82,6 +82,11 @@ set(SourceFiles
   Source/GUI/Components/PlaybackControls.h
   Source/GUI/Components/WaveformDisplay.cpp
   Source/GUI/Components/WaveformDisplay.h
+  Source/GUI/CustomLookAndFeel.cpp
+  Source/GUI/CustomLookAndFeel.h
+
+  #our own definitions for constants;
+  Source/GLOBAL_CONSTANTS.h
   # TODO Potentially adding in the future
 
   #Source/LyrescribeApp.cpp

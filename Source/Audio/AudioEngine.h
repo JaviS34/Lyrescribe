@@ -52,6 +52,7 @@ public:
     void releaseResources() override;
 
     double getCurrentPosition();
+
     bool requestPlaybackPosition(double time);
 
     /*

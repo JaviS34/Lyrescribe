@@ -4,9 +4,9 @@ juce::Rectangle<int> playHeadArea;
 
 void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
-    g.setColour(juce::Colour::fromString("0xff4C96DB"));
+    g.setColour(juce::Colour::fromString(WFM_BCK_COLOR));
     //need to convert to float for the other bounds to work since they're ints.
-    g.fillRoundedRectangle(thumbnailBounds.toFloat(), 25.0f);
+    g.fillRoundedRectangle(thumbnailBounds.toFloat(), WFM_CORNER_ROUNDNESS);
     g.setColour(juce::Colours::white);
     g.setFont (juce::FontOptions (15.0f));
     g.drawFittedText("No File Loaded", thumbnailBounds, juce::Justification::centred, 1);
@@ -14,26 +14,36 @@ void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectan
 void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
     auto bounds = thumbnailBounds.toFloat();
-    float cornerRoundness = 25.0f;
-    g.setColour(juce::Colour::fromString("0xff4C96DB"));
-    g.fillRoundedRectangle (bounds,cornerRoundness);
+
+    g.setColour(juce::Colour::fromString(WFM_BCK_COLOR));
+    g.fillRoundedRectangle (bounds,WFM_CORNER_ROUNDNESS);
+
+    g.setColour (juce::Colours::white);
+    int numWfms = thumbnail.getNumChannels();
+    int areaPerWfm = (getLocalBounds().getHeight())/(numWfms);
+
+    for (int i=0;i<numWfms;i++){
+        thumbnail.drawChannel (g,
+                                bounds.toNearestInt().
+                                    withHeight(areaPerWfm).
+                                    withY(areaPerWfm*(i)),
+                                0.0, // start time
+                                thumbnail.getTotalLength(), // end time
+                                0,  //channel num
+                                0.95f); // vertical zoom, leaving some padding
+
+    }
 
     //creating clipping path for the playhead to work with the rounded corners
     juce::Path clipPath;
-    clipPath.addRoundedRectangle(bounds, cornerRoundness);
+    clipPath.addRoundedRectangle(bounds, WFM_CORNER_ROUNDNESS);
     g.saveState();
     g.reduceClipRegion(clipPath);
-    g.setColour (juce::Colours::white);
-    thumbnail.drawChannels (g,
-                            thumbnailBounds,
-                            0.0, // start time
-                            thumbnail.getTotalLength(), // end time
-                            0.95f); // vertical zoom, leaving some padding
 
     //=========playhead================
     //length in seconds
     auto audioLength = (float) thumbnail.getTotalLength();
-    auto audioPosition = (float) audioEngine.getCurrentPosition();
+    auto audioPosition = (float) displayedTime;
     //percentage of file in seconds in scaled by our width, offset by out x coordinate
     auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
                         + (float) thumbnailBounds.getX();
@@ -62,50 +72,47 @@ double WaveformDisplay::xToTime(float mouseX) const
 }
 
 
+
+
 void WaveformDisplay::mouseDown (const juce::MouseEvent& e)
 {
     startTime  = displayedTime;
     targetTime = xToTime ((float) e.position.x);
     seekProgress = 0.0;
 
-    // Audio jumps immediately
-    audioEngine.requestPlaybackPosition(targetTime);
+    playheadMode = PlayheadMode::AnimatingSeek;
 
-    if(audioState.getPlaybackState() == PlaybackState::Playing)
-    {
+    wasPlaying = audioState.getPlaybackState() == PlaybackState::Playing;
+    if (wasPlaying)
         audioEngine.requestPause();
-        wasPlaying = true;
-    }
-    audioEngine.requestPlaybackPosition (targetTime);
 
-    repaint();
+    audioEngine.requestPlaybackPosition (targetTime);
 }
 void WaveformDisplay::mouseDrag (const juce::MouseEvent& e)
 {
-    if (! isScrubbing)
-        return;
+    playheadMode = PlayheadMode::Scrubbing;
 
-    audioEngine.requestPlaybackPosition(xToTime ((float) e.position.x));
-    repaint();
+    displayedTime = xToTime ((float) e.position.x);
+    audioEngine.requestPlaybackPosition (displayedTime);
 }
 void WaveformDisplay::mouseUp   (const juce::MouseEvent& e)
 {
-    isScrubbing = false;
-    if(wasPlaying)
-    {
+
+
+    if (wasPlaying){
         audioEngine.requestStart();
-        wasPlaying=false;
+        playheadMode = PlayheadMode::FollowingTransport;
     }
 
 
-    lastPlayheadPos = xToTime(e.position.x);
+    wasPlaying = false;
 }
 void WaveformDisplay::timerCallback()
 {
-    constexpr double seekDuration = 0.5; // seconds
-    constexpr double frameTime = 1.0 / 60.0;
+    constexpr double seekDuration = 0.2;
+    constexpr double frameTime = 1.0 / 165.0;
 
-    if (seekProgress < 1.0)
+    if (playheadMode == PlayheadMode::AnimatingSeek)
     {
         seekProgress += frameTime / seekDuration;
         seekProgress = juce::jmin (seekProgress, 1.0);
@@ -115,11 +122,15 @@ void WaveformDisplay::timerCallback()
                 startTime,
                 targetTime
         );
+
+
+        if (seekProgress >= 1.0)
+            playheadMode = PlayheadMode::FollowingTransport;
     }
-    else
+    else if (playheadMode == PlayheadMode::FollowingTransport)
     {
-        // Normal behavior: follow transport
         displayedTime = audioEngine.getCurrentPosition();
     }
+
     repaint();
 }

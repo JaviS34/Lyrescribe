@@ -7,6 +7,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "Audio/AudioEngine.h"
 #include "State/AudioState.h"
+#include "GLOBAL_CONSTANTS.h"
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
@@ -55,12 +56,14 @@ private:
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override
     {
+        /*
         if (audioState.getPlaybackState()==PlaybackState::Playing)
         {
             seekProgress = 1.0;
             displayedTime = audioEngine.getCurrentPosition();
         }
             repaint();
+            */
     }
 
 
@@ -79,6 +82,14 @@ private:
     double startTime = 0.0;
 
     double seekProgress = 1.0; // 1 = not animating
+
+    enum class PlayheadMode
+    {
+        FollowingTransport,
+        AnimatingSeek,
+        Scrubbing
+    };
+    PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
     double xToTime (float mouseX) const;
 };
