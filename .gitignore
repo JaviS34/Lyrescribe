@@ -80,3 +80,4 @@ build/
 #*.xcworkspace
 #*.xcworkspace/
 docs/Flowcharts/.$Transcription App.drawio.bkp
+/.idea

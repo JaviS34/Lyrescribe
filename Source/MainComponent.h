@@ -42,6 +42,7 @@ public:
 
         //file chooser
         addAndMakeVisible (&openFileButton);
+        openFileButton.setLookAndFeel(&customLookAndFeel);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openBtnClicked(); };
         openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));

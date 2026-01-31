@@ -69,6 +69,10 @@ void AudioEngine::requestPause()
     requestPlaybackState(PlaybackState::Pausing);
 }
 void AudioEngine::requestStop(){
+    if (audioState.getPlaybackState() == PlaybackState::Paused){
+        requestPlaybackState(PlaybackState::Stopped);
+        return;
+    }
     requestPlaybackState(PlaybackState::Stopping);
 }
 //===========================================
@@ -91,32 +95,16 @@ void AudioEngine::restartPlayback()
         //transportSource.start();
         requestPlaybackState(PlaybackState::Starting);
     }
-        
 }
-void AudioEngine::pausePlayback()
-{
-    if(audioState.getPlaybackState() == PlaybackState::Pausing)
-    {
-        transportSource.stop();
-    }
 
+void AudioEngine::pausePlayback(){
+        transportSource.stop();
 }
-void AudioEngine::stopPlayback()
-{
-    if(audioState.getPlaybackState() == PlaybackState::Stopping)
-    {
+void AudioEngine::stopPlayback(){
         transportSource.stop();
-
-    }
-    else if (audioState.getPlaybackState() == PlaybackState::Stopped)
-        requestPlaybackState(PlaybackState::Stopped);
-
 }
 void AudioEngine::startPlayback() {
-    if (audioState.getPlaybackState() == PlaybackState::Starting)
-    {
         transportSource.start();
-    }
 }
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
@@ -152,8 +140,10 @@ void AudioEngine::updateTransportSourceState()
     {
         requestPlaybackState(PlaybackState::Playing);
     }
+    //If NOT playing and Pausing was our previous state:
     else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
         requestPlaybackState(PlaybackState::Paused);
+    //If NOT playing and Stopping was our previous state:
     else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
         requestPlaybackState(PlaybackState::Stopped);
 }
@@ -174,7 +164,15 @@ void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
                 
             case PlaybackState::Stopping:
                 //telling the transport source to stop
-                stopPlayback();
+                if (!transportSource.isPlaying())
+                {
+                    // Already stopped → finalize immediately
+                    audioState.changePlaybackState(PlaybackState::Stopped);
+                }
+                else
+                {
+                    stopPlayback();
+                }
                 break;
                 
             case PlaybackState::Playing:

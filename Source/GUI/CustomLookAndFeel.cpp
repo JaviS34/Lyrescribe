@@ -5,10 +5,10 @@
 #include <GLOBAL_CONSTANTS.h>
 
 //overriding the default way to draw buttons
-void CustomLookAndFeel::drawButtonBackground(juce::Graphics &g, juce::Button &button,
-                          const juce::Colour &backgroundColour,
-                          bool shouldDrawButtonAsHighlighted,
-                          bool shouldDrawButtonAsDown) {
+void CustomLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                                             const juce::Colour& backgroundColour,
+                                             bool shouldDrawButtonAsHighlighted,
+                                             bool shouldDrawButtonAsDown) {
     auto cornerSize = CORNER_ROUNDNESS; // Set your desired corner radius
     auto bounds = button.getLocalBounds().toFloat().reduced(0.5f, 0.5f);
 
@@ -29,3 +29,11 @@ void CustomLookAndFeel::drawButtonBackground(juce::Graphics &g, juce::Button &bu
     g.drawRoundedRectangle(bounds, cornerSize, 1.0f);
 }
 
+CustomLookAndFeel::CustomLookAndFeel()
+{
+    setColour(juce::TextButton::buttonColourId,
+              juce::Colour(0xff2d6cdf));
+
+    setColour(juce::ComboBox::outlineColourId,
+              juce::Colours::black.withAlpha(0.4f));
+}
