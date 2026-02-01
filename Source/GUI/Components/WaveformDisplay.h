@@ -8,6 +8,7 @@
 #include "Audio/AudioEngine.h"
 #include "State/AudioState.h"
 #include "GLOBAL_CONSTANTS.h"
+#include "Haptics/Haptics.h"
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
@@ -66,7 +67,9 @@ private:
             */
     }
 
-
+    //peak detection for haptics
+    void checkForPeakCrossing(double lastTime, double currentTime);
+    void tryTriggerHaptic();
 
     AudioState& audioState;
     AudioEngine& audioEngine;
@@ -76,7 +79,12 @@ private:
     bool isScrubbing = false;
     bool wasPlaying = false;
     bool isAnimatingSeek = false;
-    double lastPlayheadPos = 0.0f;
+
+    double lastPlayHeadTime = 0.0f;
+    double currentPlayHeadTime = 0.0f;
+    double lastDragTime = -1.0;
+    juce::uint32 lastHapticTime = 0;
+
     double displayedTime = 0.0;
     double targetTime = 0.0;
     double startTime = 0.0;

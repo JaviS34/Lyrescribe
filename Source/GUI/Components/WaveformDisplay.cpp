@@ -85,13 +85,15 @@ double WaveformDisplay::xToTime(float mouseX) const
 
 
 
-void WaveformDisplay::mouseDown (const juce::MouseEvent& e)
-{
-    startTime  = displayedTime;
-    targetTime = xToTime ((float) e.position.x);
-    seekProgress = 0.0;
+void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
 
-    playheadMode = PlayheadMode::AnimatingSeek;
+    //startTime  = displayedTime;
+    targetTime = xToTime ((float) e.position.x);
+    //seekProgress = 0.0;
+    lastDragTime = xToTime((float)e.position.x);
+
+    //playheadMode = PlayheadMode::AnimatingSeek;
+    playheadMode = PlayheadMode::FollowingTransport;
 
     wasPlaying = audioState.getPlaybackState() == PlaybackState::Playing;
     if (wasPlaying)
@@ -99,36 +101,38 @@ void WaveformDisplay::mouseDown (const juce::MouseEvent& e)
 
     audioEngine.requestPlaybackPosition (targetTime);
 }
-void WaveformDisplay::mouseDrag (const juce::MouseEvent& e)
-{
+void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
+
+    auto currentTime = xToTime((float)e.position.x);
+
+    if (lastDragTime >= 0.0)
+        checkForPeakCrossing(lastDragTime, currentTime);
+    lastDragTime = currentTime;
+
     playheadMode = PlayheadMode::Scrubbing;
-
     displayedTime = xToTime ((float) e.position.x);
-    audioEngine.requestPlaybackPosition (displayedTime);
+
+
 }
-void WaveformDisplay::mouseUp   (const juce::MouseEvent& e)
-{
-
-
+void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
+    audioEngine.requestPlaybackPosition (displayedTime);
     if (wasPlaying){
         audioEngine.requestStart();
         playheadMode = PlayheadMode::FollowingTransport;
     }
-
-
     wasPlaying = false;
 }
-void WaveformDisplay::timerCallback()
-{
+void WaveformDisplay::timerCallback(){
     constexpr double seekDuration = 0.2;
-    constexpr double frameTime = 1.0 / 165.0;
+    constexpr double frameTime = 1.0 / 60;
 
+    //won't execute, disabled
     if (playheadMode == PlayheadMode::AnimatingSeek)
     {
         seekProgress += frameTime / seekDuration;
         seekProgress = juce::jmin (seekProgress, 1.0);
 
-        displayedTime = juce::jmap (
+        displayedTime = juce::jmap(
                 seekProgress,
                 startTime,
                 targetTime
@@ -144,4 +148,38 @@ void WaveformDisplay::timerCallback()
     }
 
     repaint();
+}
+
+//TODO REVIEW HAPTIC LOGIC, EVERYTHING IS PRETTY MUCH VIBE CODED!!!!!!
+void WaveformDisplay::checkForPeakCrossing(double lastTime, double currentTime) {
+    if (currentTime <= lastTime)
+        return;
+    constexpr float peakThreshold = 0.7f; // tweak
+    constexpr int channel = 0;
+
+    float minAmp = 0.0f, maxAmp = 0.0f;
+
+    thumbnail.getApproximateMinMax(
+            lastTime,
+            currentTime,
+            channel,
+            minAmp,
+            maxAmp
+    );
+
+    if (maxAmp >= peakThreshold)
+        tryTriggerHaptic();
+
+}
+
+void WaveformDisplay::tryTriggerHaptic(){
+    auto now = juce::Time::getMillisecondCounter();
+
+    constexpr juce::uint32 minIntervalMs = 100; // ~12 Hz max
+
+    if (now - lastHapticTime < minIntervalMs)
+        return;
+
+    lastHapticTime = now;
+    Haptics::tick();
 }

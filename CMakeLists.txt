@@ -85,6 +85,9 @@ set(SourceFiles
   Source/GUI/CustomLookAndFeel.cpp
   Source/GUI/CustomLookAndFeel.h
 
+  #Mac haptics
+  Source/Haptics/Haptics.h
+
   #our own definitions for constants;
   Source/GLOBAL_CONSTANTS.h
   # TODO Potentially adding in the future
@@ -174,6 +177,18 @@ target_sources(${PROJECT_NAME}
   PRIVATE
     ${SourceFiles}
 )
+
+if (APPLE)
+  target_sources(${PROJECT_NAME}
+  PRIVATE
+    Source/Haptics/Haptics_mac.mm
+  )
+else()
+  target_sources(${PROJECT_NAME}
+  PRIVATE
+    Source/Haptics/Haptics_stub.cpp
+  )
+endif()
 
 # Configures the JUCE sources included in the plugin target.
 target_compile_definitions(${PROJECT_NAME}
