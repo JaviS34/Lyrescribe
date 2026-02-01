@@ -32,6 +32,7 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
+       requestVolume(1);
 
         //TODO THIS TIMER MAY NOT BE NEEDED
         //startTimer(40);
@@ -68,6 +69,7 @@ public:
     void requestStart();
     void requestPause();
     void requestStop();
+    void requestVolume(float volume);
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }
