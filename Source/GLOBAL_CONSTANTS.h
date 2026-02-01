@@ -1,14 +1,21 @@
 //
 // Created by Javier Sauceda on 1/31/26.
 //
+#pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace LyreGlobals{
-    const float CORNER_ROUNDNESS = 5.0f;
+    const float CORNER_ROUNDNESS = 10.0f;
     const float WFM_CORNER_ROUNDNESS = CORNER_ROUNDNESS;
     const uint BORDER_THICKNESS = 1;
     const uint BORDER_DIST_X = 2;
     const uint BORDER_DIST_Y = 5;
+
+    //Controls
+    const juce::Colour SLIDERKNOB_COLOR = juce::Colours::pink;
+
+    //main application background
+    const juce::Colour MAIN_COMP_BCK_COLOR = juce::Colour::fromString("0xffe3e3e3");
 
     //waveform background
     const std::string WFM_BCK_COLOR_STR = "0xffffffff";
@@ -19,8 +26,12 @@ namespace LyreGlobals{
     //Playhead
     const std::string PLAY_HEAD_COLOR_STR = "0xff000000";
     const juce::Colour PLAY_HEAD_COLOR = juce::Colour::fromString(PLAY_HEAD_COLOR_STR);
-
     const int PLAY_HEAD_THICKNESS = 3;
-    //main application background
-    const juce::Colour MAIN_COMP_BCK_COLOR = juce::Colour::fromString("0xffe3e3e3");
+
+
+
+    //Playback Controls
+    const std::string PLAYBACK_CTRLS_BKG_COLOR_STR = "0xff000000";
+    const juce::Colour PLAYBACK_CTRLS_BKG_COLOR = juce::Colour::fromString(PLAYBACK_CTRLS_BKG_COLOR_STR).brighter(0.2f);
+
 }

@@ -14,7 +14,7 @@ class AudioEngine :  public  juce::AudioAppComponent,
                      //private juce::Timer,
                      private juce::ChangeListener
 {
-    
+
 public:
     //receiving references from MainComponent
     //this method gets called, takes a reference to the audio state
@@ -23,7 +23,7 @@ public:
             thumbnail(thumbnailIn),
             formatManager(formatManagerIn)
             {
-        //TODO CHECK THAT THESE ACTUALLY ARE NOT NEEDED
+        //We don't need to subscribe to audioState changes since the only place we write audioState is through AudioEngine
         //  thumbnail.addChangeListener(this);
        // audioState.addChangeListener(this);
         //0 audio inputs, 2 audio outputs

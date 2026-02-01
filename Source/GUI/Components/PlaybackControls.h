@@ -10,6 +10,7 @@
 #include "Audio/AudioEngine.h"
 #include "LyrescribeBinaryData.h"
 #include "Haptics/Haptics.h"
+#include "GLOBAL_CONSTANTS.h"
 
 //does this need a timer?
 class PlaybackControls: public juce::Component, private juce::ChangeListener, private juce::Slider::Listener {
@@ -90,12 +91,14 @@ public:
         //sliders
         addAndMakeVisible(&volumeSlider);
         volumeSlider.addListener(this);
-        volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+        volumeSlider.setSliderStyle(juce::Slider::LinearBar);
         volumeSlider.setRange(0,100,1.0);
         volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
+
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
         volumeSlider.isTextBoxEditable();
+
         addAndMakeVisible(&volumeLabel);
         volumeLabel.setText("Volume",juce::dontSendNotification);
         //volumeLabel.attachToComponent(&volumeSlider,false);
@@ -161,6 +164,7 @@ private:
     //our audioState
     AudioState& audioState;
     AudioEngine& audioEngine;
+
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };

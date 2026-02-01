@@ -46,8 +46,8 @@ void PlaybackControls::playPauseBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, change state to pausing
         //this flag will trigger a change update.
-        audioState.setRestartPlaybackFlag(true);
-        //audioEngine.requestRestart();//================+TODO possible issue in this logic
+        //audioState.setRestartPlaybackFlag(true);
+        audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
 void PlaybackControls::playBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused){
@@ -83,6 +83,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
     if (slider == &volumeSlider){
         if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
             Haptics::tick();
+            //add volume change here
         }
         volumeLastValue = volumeSlider.getValue();
     }
@@ -99,9 +100,8 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
 
 void PlaybackControls::paint(juce::Graphics& g)
 {
-    float const cornerRoundness =  10.0f;
-    g.setColour(juce::Colours::transparentBlack);
-    g.setOpacity(0.8f);
+    float const cornerRoundness =  LyreGlobals::CORNER_ROUNDNESS;
+    g.setColour(LyreGlobals::PLAYBACK_CTRLS_BKG_COLOR);
     juce::Path clipPath;
     clipPath.addRoundedRectangle(getLocalBounds(), cornerRoundness);
     g.saveState();

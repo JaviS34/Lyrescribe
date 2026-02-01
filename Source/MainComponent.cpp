@@ -3,7 +3,7 @@
 //==============================================================================
 
      MainComponent::~MainComponent(){
-
+         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     // 2. Remove change listeners (prevent callbacks to destroyed object)
     //audioState.removeChangeListener(this);
 

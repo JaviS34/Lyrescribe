@@ -81,6 +81,8 @@ void AudioEngine::requestStop(){
 void AudioEngine::restartPlayback()
 {
     restartRequested = true;
+    //TODO this flag may be useless since audioEngine does all of the writing
+    audioState.setRestartPlaybackFlag(true);
     
     if(audioState.getPlaybackState() == PlaybackState::Playing)
     {
@@ -119,20 +121,7 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
             requestPlaybackState(PlaybackState::Starting);
         }
     }
-    
-    /*if (source == &thumbnail)
-    {
-        thumbnailChanged();
-    }
-     */
 }
-/*
-void AudioEngine::thumbnailChanged()
-{
-    repaint();
-}
-*/
-
 //updating our transport source state after the request has been executed
 void AudioEngine::updateTransportSourceState()
 {
@@ -239,11 +228,13 @@ void AudioEngine::loadFile(const juce::File &file)
         transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
         //TODO investigate release vs reset                                                     // [13]
         readerSource.reset (newSource.release());                                          // [14]
-        //also need to pass to the thumbnail
+        //also need to pass to the thumbnail, this should be the only thing we need it for
+        //TODO relocate this logic and get rid of having thumbnail here. This is really visuals, not audio itself
         thumbnail.setSource(new juce::FileInputSource(file));
         std::cout << "Loaded!";
         audioState.setFileLoadedFlag(true);
     }
 }
+
 
 

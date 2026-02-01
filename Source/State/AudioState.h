@@ -32,8 +32,7 @@ class AudioState: public juce::ChangeBroadcaster
 {
 public:
     AudioState(){};
-    void setRestartPlaybackFlag(bool restartFlag);
-    void setFileLoadedFlag(bool fileLoaded);
+
     bool  getFileLoadedFlag(){return fileLoadedCorrectly;}
     bool  getRestartPlaybackFlag(){return restartRequested;}
     
@@ -54,6 +53,10 @@ public:
     void changePlaybackState(PlaybackState newPlaybackState);
 
 private:
+    //allowing only AudioEngine to be able to access these methods, since only it should write them.
+    friend class AudioEngine;
+    void setRestartPlaybackFlag(bool restartFlag);
+    void setFileLoadedFlag(bool fileLoaded);
     void updateTransportSourceState();
     //our restart flag
     bool restartRequested = false;
