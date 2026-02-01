@@ -30,7 +30,7 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
 
 
     int numWfms = thumbnail.getNumChannels();
-    int areaPerWfm = (getLocalBounds().getHeight())/(numWfms);
+    int areaPerWfm = (bounds.toNearestInt().getHeight())/(numWfms);
     //color to draw the actual waveforms
     g.setColour (LyreGlobals::WFM_COLOR);
     for (int i=0;i<numWfms;i++){
