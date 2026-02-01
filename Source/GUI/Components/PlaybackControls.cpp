@@ -10,18 +10,21 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(true);
+            return;
         }
         if (currentPlaybackState == PlaybackState::Paused)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(false);
+            return;
         }
         if (currentPlaybackState == PlaybackState::Stopped | currentPlaybackState == PlaybackState::Stopping)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
             pauseButton.setEnabled(false);
+            return;
         }
     }
     else
@@ -29,6 +32,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
         playButton.setEnabled(false);
         stopButton.setEnabled(false);
         pauseButton.setEnabled(false);
+        return;
     }
 }
 
@@ -82,8 +86,10 @@ void PlaybackControls::pauseBtnClicked()
 
 void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
 {
-    if (source == &audioState)
-    updateFromState(audioState.getPlaybackState());
+    if (source == &audioState){
+        updateFromState(audioState.getPlaybackState());
+    }
+
 }
 
 void PlaybackControls::paint(juce::Graphics& g)
