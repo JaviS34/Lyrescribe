@@ -4,24 +4,35 @@ juce::Rectangle<int> playHeadArea;
 
 void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
-    g.setColour(juce::Colour::fromString(WFM_BCK_COLOR));
+    //auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS * 0.5f);
+    auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+    //background
+    g.setColour(LyreGlobals::WFM_BCK_COLOR);
     //need to convert to float for the other bounds to work since they're ints.
-    g.fillRoundedRectangle(thumbnailBounds.toFloat(), WFM_CORNER_ROUNDNESS);
-    g.setColour(juce::Colours::white);
+    g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+    g.setColour(juce::Colours::black);
+    g.drawRoundedRectangle(bounds,LyreGlobals::WFM_CORNER_ROUNDNESS,LyreGlobals::BORDER_THICKNESS);
+    g.setColour(juce::Colours::black);
     g.setFont (juce::FontOptions (15.0f));
-    g.drawFittedText("No File Loaded", thumbnailBounds, juce::Justification::centred, 1);
+    g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
 void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
-    auto bounds = thumbnailBounds.toFloat();
+    //auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS * 0.5f);
+    auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+    g.setColour(LyreGlobals::WFM_BCK_COLOR);
+    //background
+    g.fillRoundedRectangle (bounds.reduced(LyreGlobals::BORDER_THICKNESS),LyreGlobals::WFM_CORNER_ROUNDNESS);
+    //border
+    g.setColour(juce::Colours::black);
+    g.drawRoundedRectangle(bounds,LyreGlobals::WFM_CORNER_ROUNDNESS,LyreGlobals::BORDER_THICKNESS);
 
-    g.setColour(juce::Colour::fromString(WFM_BCK_COLOR));
-    g.fillRoundedRectangle (bounds,WFM_CORNER_ROUNDNESS);
 
-    g.setColour (juce::Colours::white);
+
     int numWfms = thumbnail.getNumChannels();
     int areaPerWfm = (getLocalBounds().getHeight())/(numWfms);
-
+    //color to draw the actual waveforms
+    g.setColour (LyreGlobals::WFM_COLOR);
     for (int i=0;i<numWfms;i++){
         thumbnail.drawChannel (g,
                                 bounds.toNearestInt().
@@ -36,7 +47,7 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
 
     //creating clipping path for the playhead to work with the rounded corners
     juce::Path clipPath;
-    clipPath.addRoundedRectangle(bounds, WFM_CORNER_ROUNDNESS);
+    clipPath.addRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
     g.saveState();
     g.reduceClipRegion(clipPath);
 
@@ -47,10 +58,10 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
     //percentage of file in seconds in scaled by our width, offset by out x coordinate
     auto drawPosition = (audioPosition / audioLength) * (float) thumbnailBounds.getWidth()
                         + (float) thumbnailBounds.getX();
-    playHeadArea = {int(drawPosition), thumbnailBounds.getY(), 2, thumbnailBounds.getHeight()};
+    playHeadArea = {int(drawPosition), thumbnailBounds.getY(), LyreGlobals::PLAY_HEAD_THICKNESS, thumbnailBounds.getHeight()};
     //g.drawLine(drawPosition, (float) thumbnailBounds.getY(), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
 
-    g.setColour(juce::Colours::darkorange);
+    g.setColour(juce::Colours::darkorange.darker(0.3f));
     g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
 
     //need to restore the original clip region

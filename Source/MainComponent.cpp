@@ -20,7 +20,7 @@ void MainComponent::paint (juce::Graphics& g)
 
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-    g.fillAll(MAIN_COMP_BCK_COLOR);
+    g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
 
     g.setFont (juce::FontOptions (15.0f));//bottom txt size
     g.setColour (juce::Colours::white);

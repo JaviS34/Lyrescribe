@@ -9,7 +9,7 @@ void CustomLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                                              const juce::Colour& backgroundColour,
                                              bool shouldDrawButtonAsHighlighted,
                                              bool shouldDrawButtonAsDown) {
-    auto cornerSize = CORNER_ROUNDNESS; // Set your desired corner radius
+    auto cornerSize = LyreGlobals::CORNER_ROUNDNESS; // Set your desired corner radius
     auto bounds = button.getLocalBounds().toFloat().reduced(0.5f, 0.5f);
 
     juce::Colour colour;
