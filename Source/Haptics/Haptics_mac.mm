@@ -3,6 +3,7 @@
 
 namespace Haptics
 {
+
     void tick()
     {
         [[NSHapticFeedbackManager defaultPerformer]

@@ -37,11 +37,11 @@ void MainComponent::resized()
     auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
 
     //the area that will correspond to the bounds
-    auto controlsArea  = bounds.removeFromBottom(80);
+    auto controlsArea  = bounds.removeFromBottom(   80);
 
     playbackControls.setBounds(controlsArea.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y));
 
-    openFileButton.setBounds(bounds.removeFromTop(40).reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y/2).withWidth(bounds.getWidth()/2));
+    openFileButton.setBounds(bounds.removeFromTop(40).reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y/2)/*.withWidth(bounds.getWidth()/2)*/);
 
     waveformDisplay.setBounds(bounds.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y));
 

@@ -9,9 +9,10 @@
 #include "State/AudioState.h"
 #include "Audio/AudioEngine.h"
 #include "LyrescribeBinaryData.h"
+#include "Haptics/Haptics.h"
 
 //does this need a timer?
-class PlaybackControls: public juce::Component, private juce::ChangeListener {
+class PlaybackControls: public juce::Component, private juce::ChangeListener, private juce::Slider::Listener {
     
 public:
 
@@ -74,6 +75,7 @@ public:
         "this" being our button in this case
          */
         playButton.onClick = [this] {playBtnClicked();};
+        //playButton.onStateChange = {[this] {Haptics::tick();}};
         playButton.setEnabled(false);
 
         //same process for stop button
@@ -85,12 +87,27 @@ public:
         pauseButton.onClick = [this] {pauseBtnClicked();};
         pauseButton.setEnabled(false);
 
+        //sliders
+        addAndMakeVisible(&volumeSlider);
+        volumeSlider.addListener(this);
+        volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+        volumeSlider.setRange(0,100,1.0);
+        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
+        volumeSlider.setValue(100);
+        volumeSlider.setNumDecimalPlacesToDisplay(2);
+        volumeSlider.isTextBoxEditable();
+        addAndMakeVisible(&volumeLabel);
+        volumeLabel.setText("Volume",juce::dontSendNotification);
+        //volumeLabel.attachToComponent(&volumeSlider,false);
+        //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
+
         
     }
     ~PlaybackControls() override
     {
         // Important: remove listener in destructor!
         audioState.removeChangeListener(this);
+        volumeSlider.removeListener(this);
     }
     //updating based on the state that we will receive from AudioEngine
     void updateFromState(PlaybackState currentPlaybackState);
@@ -104,6 +121,8 @@ public:
     void stopBtnClicked();
 
     void pauseBtnClicked();
+
+    void sliderValueChanged (juce::Slider* slider) override;
 
 
     
@@ -127,6 +146,11 @@ private:
     std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
     juce::Rectangle<int> playbackButtons;
+
+    juce::Slider volumeSlider;
+    juce::Label volumeLabel;
+    //double volumeCurrentValue = 0.0f;
+    double volumeLastValue = 0.0f;
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     

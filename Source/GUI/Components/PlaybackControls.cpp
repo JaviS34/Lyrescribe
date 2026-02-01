@@ -38,9 +38,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
 
 //=================Button Functions=====================================
 void PlaybackControls::playPauseBtnClicked(){
-
-    if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused)
-    {
+    if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused){
         //if we're stopped or paused, restart playback
         audioState.changePlaybackState(PlaybackState::Starting);
         return;
@@ -52,8 +50,7 @@ void PlaybackControls::playPauseBtnClicked(){
         //audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
 void PlaybackControls::playBtnClicked(){
-    if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused)
-    {
+    if (audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused){
         //if we're stopped or paused, restart playback
         audioEngine.requestStart();
         return;
@@ -64,8 +61,7 @@ void PlaybackControls::playBtnClicked(){
         return;
     }
 }
-void PlaybackControls::stopBtnClicked()
-{
+void PlaybackControls::stopBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Playing){
         audioEngine.requestPause();
         return;
@@ -76,11 +72,20 @@ void PlaybackControls::stopBtnClicked()
     }
 
 }
-void PlaybackControls::pauseBtnClicked()
-{
+void PlaybackControls::pauseBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Playing)
         audioEngine.requestPause();
 
+
+}
+
+void PlaybackControls::sliderValueChanged (juce::Slider* slider){
+    if (slider == &volumeSlider){
+        if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
+            Haptics::tick();
+        }
+        volumeLastValue = volumeSlider.getValue();
+    }
 
 }
 
@@ -96,7 +101,7 @@ void PlaybackControls::paint(juce::Graphics& g)
 {
     float const cornerRoundness =  10.0f;
     g.setColour(juce::Colours::transparentBlack);
-    g.setOpacity(0.1f);
+    g.setOpacity(0.8f);
     juce::Path clipPath;
     clipPath.addRoundedRectangle(getLocalBounds(), cornerRoundness);
     g.saveState();
@@ -133,7 +138,14 @@ void PlaybackControls::resized()
             sideBtnSize
     );
     */
+    auto bounds = getLocalBounds().reduced(5);
+    auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/4);
+    volumeSlider.setBounds(volumeBounds);
+    pauseButton.setBounds(bounds.removeFromRight(40));
+    playButton.setBounds(bounds.removeFromRight(40));
+    stopButton.setBounds(bounds.removeFromRight(40));
 
+    /*
     playButton.centreWithSize(playBtnSize,playBtnSize);       //height
 
     pauseButton.setBounds(playButton.getBounds().
@@ -145,5 +157,8 @@ void PlaybackControls::resized()
             withSizeKeepingCentre(sideBtnSize, sideBtnSize).
             withX(playButton.getX() + (playBtnSize + spacing))); //notice "+"
 
+    volumeSlider.setBounds(pauseButton.getBounds().withX(0).withWidth(pauseButton.getX()).reduced(5,0));
+    volumeLabel.setBounds(0,0);
+*/
 }
 
