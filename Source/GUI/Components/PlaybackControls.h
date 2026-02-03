@@ -91,7 +91,7 @@ public:
         //sliders
         addAndMakeVisible(&volumeSlider);
         volumeSlider.addListener(this);
-        volumeSlider.setSliderStyle(juce::Slider::LinearBar);
+        volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
         volumeSlider.setRange(0,100,1.0);
         volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
 

@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="13.626041mm"
-   height="13.626041mm"
-   viewBox="0 0 13.626041 13.626041"
+   width="13.329166mm"
+   height="13.329166mm"
+   viewBox="0 0 13.329166 13.329166"
    version="1.1"
    id="svg1"
    xml:space="preserve"
@@ -12,15 +12,15 @@
    xmlns:svg="http://www.w3.org/2000/svg"><defs
      id="defs1" /><g
      id="layer2"
-     transform="translate(0.1984375,-32.54375)"><g
+     transform="translate(0.05,-32.692187)"><g
        id="g10"
        transform="translate(0,32.742187)"><circle
-         style="fill:#002258;fill-opacity:1;stroke:#ffffff;stroke-width:0.396875;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+         style="fill:#c1c1c1;fill-opacity:1;stroke:#000000;stroke-width:0.1;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
          id="path1"
          cx="6.614583"
          cy="6.614583"
          r="6.614583" /><path
-         style="fill:#ffffff;fill-opacity:1;stroke:#ffffff;stroke-width:0;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+         style="fill:#000000;fill-opacity:1;stroke:#ffffff;stroke-width:0;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
          id="path2"
          d="m 23.812498,5.291666 -2.976563,1.7185191 -2.976562,1.7185193 0,-3.4370385 0,-3.4370382 2.976563,1.7185193 z"
          transform="matrix(0.90064758,0,0,1.0264005,-11.393714,1.1832144)" /></g></g></svg>

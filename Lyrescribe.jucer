@@ -28,11 +28,44 @@
         <FILE id="ocPXU8" name="playButton.png" compile="0" resource="1" file="graphics/buttons/playButton.png"/>
       </GROUP>
     </GROUP>
-    <GROUP id="{27118B69-8D26-E5F4-7357-53ED35F9DA69}" name="Source">
-      <FILE id="rYjnQV" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>
-      <FILE id="yrCHZd" name="MainComponent.h" compile="0" resource="0" file="Source/MainComponent.h"/>
-      <FILE id="TmzXhP" name="MainComponent.cpp" compile="1" resource="0"
+    <GROUP id="{5E75ABF9-DBC1-8664-DF7E-46C346FD149C}" name="Source">
+      <GROUP id="{80B8305A-04FD-E94D-F9AD-E29044E69A45}" name="Audio">
+        <FILE id="TqXCSR" name="AudioEngine.cpp" compile="1" resource="0" file="Source/Audio/AudioEngine.cpp"/>
+        <FILE id="IyjF30" name="AudioEngine.h" compile="0" resource="0" file="Source/Audio/AudioEngine.h"/>
+      </GROUP>
+      <GROUP id="{8131904E-92FD-B85F-189C-086084098B00}" name="GUI">
+        <GROUP id="{B76769EC-619F-44E4-4505-253CEC60B729}" name="Components">
+          <FILE id="Ri4OeI" name="PlaybackControls.cpp" compile="1" resource="0"
+                file="Source/GUI/Components/PlaybackControls.cpp"/>
+          <FILE id="PIGaJr" name="PlaybackControls.h" compile="0" resource="0"
+                file="Source/GUI/Components/PlaybackControls.h"/>
+          <FILE id="DA442Q" name="WaveformDisplay.cpp" compile="1" resource="0"
+                file="Source/GUI/Components/WaveformDisplay.cpp"/>
+          <FILE id="WPJfQy" name="WaveformDisplay.h" compile="0" resource="0"
+                file="Source/GUI/Components/WaveformDisplay.h"/>
+        </GROUP>
+        <FILE id="MHQHvX" name="CustomLookAndFeel.cpp" compile="1" resource="0"
+              file="Source/GUI/CustomLookAndFeel.cpp"/>
+        <FILE id="M9maG3" name="CustomLookAndFeel.h" compile="0" resource="0"
+              file="Source/GUI/CustomLookAndFeel.h"/>
+      </GROUP>
+      <GROUP id="{71BC5D5B-DFA8-7944-6262-10E36E5FA1DC}" name="Haptics">
+        <FILE id="Y83rtH" name="Haptics.h" compile="0" resource="0" file="Source/Haptics/Haptics.h"/>
+        <FILE id="RNRwsf" name="Haptics_mac.mm" compile="1" resource="0" file="Source/Haptics/Haptics_mac.mm"/>
+        <FILE id="Cbz8A6" name="Haptics_stub.cpp" compile="1" resource="0"
+              file="Source/Haptics/Haptics_stub.cpp"/>
+      </GROUP>
+      <GROUP id="{49E8BB29-E8C7-88B5-7699-A13661DDAE10}" name="Playback"/>
+      <GROUP id="{315B8CC9-B5F6-54E0-8756-0F0DB62B5762}" name="State">
+        <FILE id="xiOrBp" name="AudioState.cpp" compile="1" resource="0" file="Source/State/AudioState.cpp"/>
+        <FILE id="EVkDol" name="AudioState.h" compile="0" resource="0" file="Source/State/AudioState.h"/>
+      </GROUP>
+      <FILE id="HhVZTt" name="GLOBAL_CONSTANTS.h" compile="0" resource="0"
+            file="Source/GLOBAL_CONSTANTS.h"/>
+      <FILE id="IGDXN0" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>
+      <FILE id="WT51PG" name="MainComponent.cpp" compile="1" resource="0"
             file="Source/MainComponent.cpp"/>
+      <FILE id="FQUjbl" name="MainComponent.h" compile="0" resource="0" file="Source/MainComponent.h"/>
     </GROUP>
     <FILE id="nG1xUJ" name="Lyrescribe_icon.png" compile="0" resource="1"
           file="Lyrescribe_icon.png"/>
@@ -94,5 +127,25 @@
         <MODULEPATH id="juce_gui_extra" path="../../juce"/>
       </MODULEPATHS>
     </VS2026>
+    <ANDROIDSTUDIO targetFolder="Builds/Android" androidMinimumSDK="23" androidScreenOrientation="landscape">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug"/>
+        <CONFIGURATION isDebug="0" name="Release"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="/Users/javiersauceda/source/repos/JUCE/modules"/>
+      </MODULEPATHS>
+    </ANDROIDSTUDIO>
   </EXPORTFORMATS>
 </JUCERPROJECT>

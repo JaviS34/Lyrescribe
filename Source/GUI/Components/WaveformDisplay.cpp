@@ -1,4 +1,4 @@
-#include "GUI/Components/WaveformDisplay.h"
+#include "/Users/javiersauceda/source/repos/cpp/Lyrescribe/Source/GUI/Components/WaveformDisplay.h"
 
 juce::Rectangle<int> playHeadArea;
 
