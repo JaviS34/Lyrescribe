@@ -3,36 +3,43 @@
 
 
 //! [prepareToPlay]
-void AudioEngine::prepareToPlay (int samplesPerBlockExpected, double sampleRate)
-{
-    transportSource.prepareToPlay (samplesPerBlockExpected, sampleRate);
+void AudioEngine::prepareToPlay (int samplesPerBlockExpected, double sampleRate) {
+    transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
 }
+
 //! [prepareToPlay]
 
 //! [getNextAudioBlock]
-void AudioEngine::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill)
-{
-    if (readerSource.get() == nullptr)
-    {
+void AudioEngine::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill){
+    if (readerSource.get() == nullptr){
         bufferToFill.clearActiveBufferRegion();
         return;
     }
 
-    AudioEngine::transportSource.getNextAudioBlock (bufferToFill);
+    transportSource.getNextAudioBlock (bufferToFill);
+
+    float level = volumeMultiplier;
+
+    for (auto channel = 0; channel < bufferToFill.buffer->getNumChannels(); ++channel){
+
+        auto* buffer = bufferToFill.buffer->getWritePointer (channel, bufferToFill.startSample);
+
+        for (auto sample = 0; sample < bufferToFill.numSamples; ++sample)
+        {
+            buffer[sample]  = buffer[sample] * (level/100);
+        }
+    }
 }
+
 //! [getNextAudioBlock]
 
 //! [releaseResources]
-void AudioEngine::releaseResources()
-{
+void AudioEngine::releaseResources(){
     transportSource.releaseResources();
 }
-
-double AudioEngine::getCurrentPosition()
-{
+double AudioEngine::getCurrentPosition() const {
     return transportSource.getCurrentPosition();
 }
-
 bool AudioEngine::requestPlaybackPosition(double time) {
     transportSource.setPosition(time);
     return true;
@@ -56,16 +63,13 @@ bool AudioEngine::requestPlaybackPosition(double time) {
 //Playback Functions ======== Requests
 
 //Public functions===========================
-void AudioEngine::requestRestart()
-{
+void AudioEngine::requestRestart(){
     restartPlayback();
 }
-void AudioEngine::requestStart()
-{
+void AudioEngine::requestStart(){
     requestPlaybackState(PlaybackState::Starting);
 }
-void AudioEngine::requestPause()
-{
+void AudioEngine::requestPause(){
     requestPlaybackState(PlaybackState::Pausing);
 }
 void AudioEngine::requestStop(){
@@ -83,25 +87,21 @@ void AudioEngine::requestStop(){
  */
 void AudioEngine::requestVolume (float volume)
 {
-
     volume = juce::jlimit (0.0f, 200.0f, volume);
-
+    volumeMultiplier = volume;
     float dB;
-
-    if (volume <= 100.0f)
-    {
+    if (volume <= 100.0f){
         // 0 → 100 : silence → unity
         float norm = volume / 100.0f;
         dB = juce::jmap (norm, -100.0f, 0.0f);
     }
-    else
-    {
+    else{
         // 100 → 200 : unity → boost
         float norm = (volume - 100.0f) / 100.0f;
         dB = juce::jmap (norm, 0.0f, 12.0f); // or 12.0f
     }
     //basically always running at -6db
-    transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
+    //
 }
 
 

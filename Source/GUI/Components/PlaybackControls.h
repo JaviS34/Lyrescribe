@@ -37,6 +37,8 @@ public:
             stopBtnIcon      = juce::Drawable::createFromImageData(stopButton_svg,stopButton_svgSize);
             stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg,stopButtonLight_svgSize);
             stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
+
+
         };
 
 
@@ -97,14 +99,14 @@ public:
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
         volumeSlider.setRange(0,200,0.01);
         volumeSlider.setSkewFactorFromMidPoint(100);
-        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
+        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxLeft,false,40,30);
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
 
         addAndMakeVisible(&volumeLabel);
         volumeLabel.setText("Volume",juce::dontSendNotification);
-        //volumeLabel.attachToComponent(&volumeSlider,false);
+        volumeLabel.attachToComponent(&volumeSlider,true);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
 
         

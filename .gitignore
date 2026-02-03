@@ -81,3 +81,11 @@ build/
 #*.xcworkspace/
 docs/Flowcharts/.$Transcription App.drawio.bkp
 /.idea
+/.cmake
+/_deps
+/cmake-build-debug
+/LyrescribeBinaryData.dir
+/x64
+/Testing
+/Lyrescribe.dir
+/Lyrescribe_rc_lib.dir

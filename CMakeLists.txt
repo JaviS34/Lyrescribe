@@ -216,6 +216,8 @@ juce_add_binary_data(LyrescribeBinaryData
     graphics/stopButton.svg
     graphics/stopButtonLight.svg
     graphics/stopButtonDark.svg
+    graphics/speakerOff.svg
+    graphics/speakerOn.svg
 )
 # Creates an alias for easier linking to the previous binary data target.
 add_library(Lyrescribe::BinaryData ALIAS LyrescribeBinaryData)

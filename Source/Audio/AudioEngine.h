@@ -32,6 +32,7 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
+        transportSource.setGain (juce::Decibels::decibelsToGain (-6.0f));
        requestVolume(1);
 
         //TODO THIS TIMER MAY NOT BE NEEDED
@@ -52,7 +53,7 @@ public:
     //! [releaseResources]
     void releaseResources() override;
 
-    double getCurrentPosition();
+    double getCurrentPosition() const;
 
     bool requestPlaybackPosition(double time);
 
@@ -95,7 +96,8 @@ private:
     juce::AudioThumbnail& thumbnail;
     juce::AudioFormatManager& formatManager;
 
-
+    //the internal volume multiplier to use for volume manipulation
+    float volumeMultiplier = 100.0f;
 
     
     //Creating the reader that will read from format manager

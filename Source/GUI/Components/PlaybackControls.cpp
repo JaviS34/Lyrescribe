@@ -140,7 +140,7 @@ void PlaybackControls::resized()
     );
     */
     auto bounds = getLocalBounds().reduced(5);
-    auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/4);
+    auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/3);
     volumeSlider.setBounds(volumeBounds);
     pauseButton.setBounds(bounds.removeFromRight(40));
     playButton.setBounds(bounds.removeFromRight(40));
