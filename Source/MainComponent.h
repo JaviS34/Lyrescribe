@@ -46,7 +46,8 @@ public:
         //openFileButton.setLookAndFeel(&customLookAndFeel);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openBtnClicked(); };
-        openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
+        //don't need the bottom one now since we're defining it globally, though we can override it still like below
+        //openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
         openFileButton.setOpaque(false);
         openFileButton.setEnabled(true);
 

@@ -24,18 +24,21 @@ public:
         audioState.addChangeListener(this);
 
         //adding out buttons to the Component
-        playBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButton_svg, Lyrescribe::BinaryData::playButton_svgSize);
-        playBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonLight_svg, Lyrescribe::BinaryData::playButtonLight_svgSize);
-        playBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::playButtonDark_svg, Lyrescribe::BinaryData::playButtonDark_svgSize);
+        using namespace Lyrescribe::BinaryData; {
+            playBtnIcon      = juce::Drawable::createFromImageData(playButton_svg, playButton_svgSize);
+            playBtnIconHover = juce::Drawable::createFromImageData(playButtonLight_svg, playButtonLight_svgSize);
+            playBtnIconDown  = juce::Drawable::createFromImageData(playButtonDark_svg, playButtonDark_svgSize);
 
-        pauseBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButton_svg,Lyrescribe::BinaryData::pauseButton_svgSize);
-        pauseBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButtonLight_svg,Lyrescribe::BinaryData::pauseButtonLight_svgSize);
-        pauseBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::pauseButtonDark_svg,Lyrescribe::BinaryData::pauseButtonDark_svgSize);
+            pauseBtnIcon      = juce::Drawable::createFromImageData(pauseButton_svg,pauseButton_svgSize);
+            pauseBtnIconHover = juce::Drawable::createFromImageData(pauseButtonLight_svg,pauseButtonLight_svgSize);
+            pauseBtnIconDown  = juce::Drawable::createFromImageData(pauseButtonDark_svg,pauseButtonDark_svgSize);
 
 
-        stopBtnIcon      = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButton_svg,Lyrescribe::BinaryData::stopButton_svgSize);
-        stopBtnIconHover = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonLight_svg,Lyrescribe::BinaryData::stopButtonLight_svgSize);
-        stopBtnIconDown  = juce::Drawable::createFromImageData(Lyrescribe::BinaryData::stopButtonDark_svg,Lyrescribe::BinaryData::stopButtonDark_svgSize);
+            stopBtnIcon      = juce::Drawable::createFromImageData(stopButton_svg,stopButton_svgSize);
+            stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg,stopButtonLight_svgSize);
+            stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
+        };
+
 
         //setting our buttons images=================================
         playButton.setImages (
@@ -92,12 +95,12 @@ public:
         addAndMakeVisible(&volumeSlider);
         volumeSlider.addListener(this);
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
-        volumeSlider.setRange(0,100,1.0);
+        volumeSlider.setRange(0,200,0.01);
+        volumeSlider.setSkewFactorFromMidPoint(100);
         volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
-        volumeSlider.isTextBoxEditable();
 
         addAndMakeVisible(&volumeLabel);
         volumeLabel.setText("Volume",juce::dontSendNotification);

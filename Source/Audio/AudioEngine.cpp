@@ -75,6 +75,36 @@ void AudioEngine::requestStop(){
     }
     requestPlaybackState(PlaybackState::Stopping);
 }
+
+/**
+ * Requests volume change to the audio engine
+ * @param volume must be a value between 0 and 200
+ * else it will be coerced to that range.
+ */
+void AudioEngine::requestVolume (float volume)
+{
+
+    volume = juce::jlimit (0.0f, 200.0f, volume);
+
+    float dB;
+
+    if (volume <= 100.0f)
+    {
+        // 0 → 100 : silence → unity
+        float norm = volume / 100.0f;
+        dB = juce::jmap (norm, -100.0f, 0.0f);
+    }
+    else
+    {
+        // 100 → 200 : unity → boost
+        float norm = (volume - 100.0f) / 100.0f;
+        dB = juce::jmap (norm, 0.0f, 12.0f); // or 12.0f
+    }
+    //basically always running at -6db
+    transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
+}
+
+
 //===========================================
 
 //Private functions==========================

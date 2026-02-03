@@ -84,6 +84,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
         if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
             Haptics::tick();
             //add volume change here
+            audioEngine.requestVolume(volumeSlider.getValue());
         }
         volumeLastValue = volumeSlider.getValue();
     }
