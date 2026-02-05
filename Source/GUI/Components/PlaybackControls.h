@@ -8,6 +8,7 @@
 
 #include "State/AudioState.h"
 #include "Audio/AudioEngine.h"
+#include "GUI/Components/WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
 #include "Haptics/Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
@@ -18,7 +19,10 @@ class PlaybackControls: public juce::Component, private juce::ChangeListener, pr
 public:
 
 
-    PlaybackControls(AudioState& state, AudioEngine& engine): audioState(state), audioEngine(engine){
+    PlaybackControls(AudioState& state, AudioEngine& engine, WaveformDisplay& waveform):
+        audioState(state),
+        audioEngine(engine),
+        waveformDisplay(waveform){
 
         //listening to audio state so we can update
         audioState.addChangeListener(this);
@@ -123,15 +127,10 @@ public:
     void playPauseBtnClicked();
 
     void playBtnClicked();
-
     void stopBtnClicked();
-
     void pauseBtnClicked();
-
     void sliderValueChanged (juce::Slider* slider) override;
-
-
-    
+    bool keyPressed(const juce::KeyPress &k) override;
     
 private:
     //initializing our Buttons
@@ -157,6 +156,7 @@ private:
     juce::Label volumeLabel;
     //double volumeCurrentValue = 0.0f;
     double volumeLastValue = 0.0f;
+    double scrubDuration = 1.0;//in seconds
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
@@ -167,7 +167,7 @@ private:
     //our audioState
     AudioState& audioState;
     AudioEngine& audioEngine;
-
+    WaveformDisplay& waveformDisplay;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };

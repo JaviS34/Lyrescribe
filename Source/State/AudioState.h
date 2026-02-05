@@ -15,8 +15,8 @@
 
 //creating an enum for the state of the audio file
 enum class PlaybackState {
+
     //continous verb forms are requests, the others are    actual condition (except for playing)
-    
     Starting,   //request
     Playing,    //actual state
     
@@ -33,21 +33,18 @@ class AudioState: public juce::ChangeBroadcaster
 public:
     AudioState(){};
 
-    bool  getFileLoadedFlag(){return fileLoadedCorrectly;}
-    bool  getRestartPlaybackFlag(){return restartRequested;}
+    bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
+    bool  getRestartPlaybackFlag() const {return restartRequested;}
     
     //handling callbacks
   //  void changeListenerCallback (juce::ChangeBroadcaster* source) override;
-    
-    
+
     //Audio Transport Wrapper Functions
     //double getCurrentPosition() const; //const means it won't modify position
     //void   setPosition(double seconds);
     //double getTotalLength() const;
     //bool   isPlaying() const;
-    
-    
-    
+
     PlaybackState getPlaybackState();
     //
     void changePlaybackState(PlaybackState newPlaybackState);
@@ -57,10 +54,11 @@ private:
     friend class AudioEngine;
     void setRestartPlaybackFlag(bool restartFlag);
     void setFileLoadedFlag(bool fileLoaded);
-    void updateTransportSourceState();
+    //void updateTransportSourceState();
     //our restart flag
     bool restartRequested = false;
     bool fileLoadedCorrectly = false;
+    bool isTimeShifting = false;
     
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};

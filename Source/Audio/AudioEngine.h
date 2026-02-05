@@ -53,6 +53,7 @@ public:
     void releaseResources() override;
 
     double getCurrentPosition();
+    double getFileLengthInSeconds() const {return fileLengthInSeconds;}
 
     bool requestPlaybackPosition(double time);
 
@@ -70,6 +71,8 @@ public:
     void requestPause();
     void requestStop();
     void requestVolume(float volume);
+    void requestPositionShift(double secondsToRewind);
+    void requestFastForward(double secondToFastFoward);
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }
@@ -113,6 +116,7 @@ private:
     //local variable for restartRequested
     // TODO address this later in a better spot
     bool restartRequested = false;
+    double fileLengthInSeconds = 0.0;
    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 

@@ -13,6 +13,7 @@ namespace LyreGlobals{
 
     //Controls
     const juce::Colour SLIDERKNOB_COLOR = juce::Colours::pink;
+    const juce::Colour BUTTON_COLOR = juce::Colours::darkgrey;
 
     //main application background
     const juce::Colour MAIN_COMP_BCK_COLOR = juce::Colour::fromString("0xffe3e3e3");

@@ -37,7 +37,7 @@ void MainComponent::resized()
     auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
 
     //the area that will correspond to the bounds
-    auto controlsArea  = bounds.removeFromBottom(   80);
+    auto controlsArea  = bounds.removeFromBottom(   85);
 
     playbackControls.setBounds(controlsArea.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y));
 
@@ -78,4 +78,14 @@ void MainComponent::openBtnClicked()
             //playButton.setEnabled (true);
         }
     });
+}
+
+
+bool MainComponent::keyPressed(const juce::KeyPress &k) {
+    if (k.getTextCharacter() == ' '
+        || k.getKeyCode() == juce::KeyPress::rightKey
+        || k.getKeyCode() == juce::KeyPress::leftKey){
+        return playbackControls.keyPressed(k);
+    }
+    return false;
 }

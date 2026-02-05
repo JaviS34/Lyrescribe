@@ -29,12 +29,13 @@ public:
     
     MainComponent():    thumbnailCache(5),
                         //this value governs the resolution of the low quality view
-                        thumbnail(1024,formatManager,thumbnailCache),
+                        thumbnail(2048,formatManager,thumbnailCache),
                         //this must be first since it's an argument to the following
                         audioState(),
                         audioEngine(audioState, thumbnail, formatManager),
-                        playbackControls(audioState,audioEngine),
-                        waveformDisplay(audioState,audioEngine,thumbnail)
+                        waveformDisplay(audioState,audioEngine,thumbnail),
+                        playbackControls(audioState,audioEngine,waveformDisplay)
+
                         {
 
         //setting our custom look and feel
@@ -58,13 +59,16 @@ public:
         addAndMakeVisible(&waveformDisplay);
         //float buttonOpacityOver = 0.8f;
         //float buttonOpacityDown = 0.5f;
-        setSize(600,300);
+        setSize(800,500);
 }
     ~MainComponent() override;
      
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
+
+
+    bool keyPressed(const juce::KeyPress &k) override;
 
     //unused at the moment
     //void changeListenerCallback (juce::ChangeBroadcaster* source) override;
@@ -88,8 +92,9 @@ private:
     // WATCH THE ORDER - stuff relies on each other
     AudioState audioState;              // 1. Initialized first
     AudioEngine audioEngine;            // 2. Uses audioState
-    PlaybackControls playbackControls;  // 3. Uses audioState & audioEngine
-    WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
+    WaveformDisplay waveformDisplay;    // 3. Uses audioState & audioEngine
+    PlaybackControls playbackControls;  // 4. Uses audioState & audioEngine
+
 
     //OpenFile Button
     juce::TextButton openFileButton;

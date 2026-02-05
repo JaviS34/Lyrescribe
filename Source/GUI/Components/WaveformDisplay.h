@@ -21,8 +21,8 @@ public:
     {
         audioState.addChangeListener(this);
         thumbnail.addChangeListener(this);
-        //starting our playhead. updates every 40ms
-        startTimerHz(165);
+        //starting our play head. Updates every 40ms
+        startTimerHz(timerRateHz);
 
     }
 
@@ -49,12 +49,11 @@ public:
     void mouseDown (const juce::MouseEvent& e) override;
     void mouseDrag (const juce::MouseEvent& e) override;
     void mouseUp   (const juce::MouseEvent& e) override;
+    void smoothScrub (double seconds);
 
 private:
     static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-
     void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-
     void changeListenerCallback(juce::ChangeBroadcaster*) override
     {
         /*
@@ -71,17 +70,19 @@ private:
     void checkForPeakCrossing(double lastTime, double currentTime);
     void tryTriggerHaptic();
 
+    //================Play Head ===========================
+
     AudioState& audioState;
     AudioEngine& audioEngine;
     juce::AudioThumbnail& thumbnail;
 
     //Scrubbing functions
-    bool isScrubbing = false;
+    //bool isScrubbing = false;
     bool wasPlaying = false;
-    bool isAnimatingSeek = false;
+    //bool isAnimatingSeek = false;
 
-    double lastPlayHeadTime = 0.0f;
-    double currentPlayHeadTime = 0.0f;
+    //double lastPlayHeadTime = 0.0f;
+    //double currentPlayHeadTime = 0.0f;
     double lastDragTime = -1.0;
     juce::uint32 lastHapticTime = 0;
 
@@ -90,6 +91,9 @@ private:
     double startTime = 0.0;
 
     double seekProgress = 1.0; // 1 = not animating
+    double const seekDuration = 0.1; //seek duration in seconds
+
+    int timerRateHz = 165;
 
     enum class PlayheadMode
     {

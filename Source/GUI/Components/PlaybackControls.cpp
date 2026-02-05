@@ -75,8 +75,6 @@ void PlaybackControls::stopBtnClicked(){
 void PlaybackControls::pauseBtnClicked(){
     if (audioState.getPlaybackState() == PlaybackState::Playing)
         audioEngine.requestPause();
-
-
 }
 
 void PlaybackControls::sliderValueChanged (juce::Slider* slider){
@@ -114,7 +112,7 @@ void PlaybackControls::paint(juce::Graphics& g)
 
 void PlaybackControls::resized()
 {
-    int playBtnSize  = 50;
+    int playBtnSize  = 100;
     int sideBtnSize  = playBtnSize - 10;
     int spacing      = 12;
 /*
@@ -139,12 +137,14 @@ void PlaybackControls::resized()
             sideBtnSize
     );
     */
+    pauseButton.setSize(playBtnSize,playBtnSize);
     auto bounds = getLocalBounds().reduced(5);
-    auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/4);
+    auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/3);
     volumeSlider.setBounds(volumeBounds);
-    pauseButton.setBounds(bounds.removeFromRight(40));
-    playButton.setBounds(bounds.removeFromRight(40));
-    stopButton.setBounds(bounds.removeFromRight(40));
+    pauseButton.setBounds(bounds.removeFromRight(50));
+
+    playButton.setBounds(bounds.removeFromRight(50));
+    stopButton.setBounds(bounds.removeFromRight(50));
 
     /*
     playButton.centreWithSize(playBtnSize,playBtnSize);       //height
@@ -162,4 +162,36 @@ void PlaybackControls::resized()
     volumeLabel.setBounds(0,0);
 */
 }
+
+
+
+bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
+    //ignore if no file has been loaded
+    if(audioState.getFileLoadedFlag() == 0)
+        return false;
+    if (k.getTextCharacter() == ' ') {
+        if(audioState.getPlaybackState() == PlaybackState::Playing){
+            audioEngine.requestPause();
+            return true;
+        }
+        if(audioState.getPlaybackState() == PlaybackState::Stopped || audioState.getPlaybackState() == PlaybackState::Paused){
+            audioEngine.requestStart();
+            return true;
+        }
+    }
+    if (k.getKeyCode() == juce::KeyPress::leftKey){
+
+        audioEngine.requestPositionShift(-scrubDuration);
+        waveformDisplay.smoothScrub(-scrubDuration);
+        return true;
+    }
+    if (k.getKeyCode() == juce::KeyPress::rightKey){
+        audioEngine.requestPositionShift(scrubDuration);
+        waveformDisplay.smoothScrub(scrubDuration);
+        return true;
+    }
+
+    return false;
+}
+
 

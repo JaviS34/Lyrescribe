@@ -34,6 +34,12 @@ double AudioEngine::getCurrentPosition()
 }
 
 bool AudioEngine::requestPlaybackPosition(double time) {
+
+    if(time > fileLengthInSeconds)
+        time = fileLengthInSeconds;
+    if(time < 0)
+        time = 0;
+
     transportSource.setPosition(time);
     return true;
 }
@@ -136,7 +142,32 @@ void AudioEngine::stopPlayback(){
         transportSource.stop();
 }
 void AudioEngine::startPlayback() {
+    //TODO this probably should be handled somewhere else
+    if(audioState.getFileLoadedFlag() == true)
         transportSource.start();
+}
+/**
+ * Moves the forward or backwards in time by the amount specified by secondToShift
+ * @param secondsToShift the amount of second to shift in time. Negative values move backwards.
+ */
+void AudioEngine::requestPositionShift(double secondsToShift) {
+    //TODO this could be done in the process section, deferring the call to avoid clicks and pops
+    bool wasPlaying;
+    audioState.getPlaybackState()==PlaybackState::Playing? wasPlaying=true : wasPlaying=false;
+    if(wasPlaying) stopPlayback();
+    double currentTime = transportSource.getCurrentPosition();
+    double maxTime = transportSource.getLengthInSeconds();
+    double newTime = currentTime + secondsToShift;
+
+    if (newTime <0){
+        newTime = 0;
+    }
+    if(newTime > maxTime){
+        newTime = maxTime;
+    }
+    transportSource.setPosition(newTime);
+    if(wasPlaying) requestStart();
+
 }
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
@@ -169,6 +200,11 @@ void AudioEngine::updateTransportSourceState()
 
 void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
 {
+    //if no file has been loaded, ignore all playback commands.
+    if(audioState.getFileLoadedFlag()==false){
+        return;
+    }
+
     if (audioState.getPlaybackState() != newPlaybackState)
     {
         //different function that our outer one. Need to rename!
@@ -263,6 +299,7 @@ void AudioEngine::loadFile(const juce::File &file)
         thumbnail.setSource(new juce::FileInputSource(file));
         std::cout << "Loaded!";
         audioState.setFileLoadedFlag(true);
+        fileLengthInSeconds = transportSource.getLengthInSeconds();
     }
 }
 
