@@ -81,9 +81,8 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
     if (slider == &volumeSlider){
         if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
             Haptics::tick();
-            //add volume change here
-            audioEngine.requestVolume(volumeSlider.getValue());
         }
+        audioEngine.requestVolume(volumeSlider.getValue());
         volumeLastValue = volumeSlider.getValue();
     }
 
@@ -137,14 +136,17 @@ void PlaybackControls::resized()
             sideBtnSize
     );
     */
-    pauseButton.setSize(playBtnSize,playBtnSize);
-    auto bounds = getLocalBounds().reduced(5);
+    //pauseButton.setSize(playBtnSize,playBtnSize);
+    auto bounds = getLocalBounds().reduced(0);
     auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/3);
-    volumeSlider.setBounds(volumeBounds);
+    DBG(bounds.getY());
+    volumeSlider.setBounds(volumeBounds.withY(volumeBounds.getY()*4));
+    volumeLabel.attachToComponent(&volumeSlider,false);
     pauseButton.setBounds(bounds.removeFromRight(50));
 
     playButton.setBounds(bounds.removeFromRight(50));
     stopButton.setBounds(bounds.removeFromRight(50));
+    //playbackLocationIndicator.centreWithSize(40,20);
 
     /*
     playButton.centreWithSize(playBtnSize,playBtnSize);       //height
@@ -164,7 +166,7 @@ void PlaybackControls::resized()
 }
 
 
-
+//TODO unicode
 bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     //ignore if no file has been loaded
     if(audioState.getFileLoadedFlag() == 0)
@@ -180,14 +182,13 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
         }
     }
     if (k.getKeyCode() == juce::KeyPress::leftKey){
-
         audioEngine.requestPositionShift(-scrubDuration);
-        waveformDisplay.smoothScrub(-scrubDuration);
+       // waveformDisplay.smoothScrub(-scrubDuration);
         return true;
     }
     if (k.getKeyCode() == juce::KeyPress::rightKey){
         audioEngine.requestPositionShift(scrubDuration);
-        waveformDisplay.smoothScrub(scrubDuration);
+        //waveformDisplay.smoothScrub(scrubDuration);
         return true;
     }
 

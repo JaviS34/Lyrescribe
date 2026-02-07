@@ -21,7 +21,7 @@
 
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component
+class MainComponent  : public juce::Component, public juce::Timer
     
 {
 public:
@@ -29,12 +29,13 @@ public:
     
     MainComponent():    thumbnailCache(5),
                         //this value governs the resolution of the low quality view
-                        thumbnail(2048,formatManager,thumbnailCache),
+                        thumbnail(1024,formatManager,thumbnailCache),
                         //this must be first since it's an argument to the following
                         audioState(),
                         audioEngine(audioState, thumbnail, formatManager),
-                        waveformDisplay(audioState,audioEngine,thumbnail),
-                        playbackControls(audioState,audioEngine,waveformDisplay)
+                        playbackControls(audioState,audioEngine),
+                        waveformDisplay(audioState,audioEngine,thumbnail)
+
 
                         {
 
@@ -60,14 +61,15 @@ public:
         //float buttonOpacityOver = 0.8f;
         //float buttonOpacityDown = 0.5f;
         setSize(800,500);
+
+        startTimerHz(165);
 }
     ~MainComponent() override;
      
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
-
-
+    void timerCallback() override;
     bool keyPressed(const juce::KeyPress &k) override;
 
     //unused at the moment
@@ -92,8 +94,9 @@ private:
     // WATCH THE ORDER - stuff relies on each other
     AudioState audioState;              // 1. Initialized first
     AudioEngine audioEngine;            // 2. Uses audioState
-    WaveformDisplay waveformDisplay;    // 3. Uses audioState & audioEngine
-    PlaybackControls playbackControls;  // 4. Uses audioState & audioEngine
+    PlaybackControls playbackControls;  // 3. Uses audioState & audioEngine
+    WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
+
 
 
     //OpenFile Button

@@ -123,9 +123,8 @@ void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
     wasPlaying = false;
 }
 void WaveformDisplay::timerCallback(){
-
-    const double frameTime = 1.0 / timerRateHz;
-
+   // const double frameTime = 1.0 / timerRateHz;
+/*
     //won't execute, disabled
     if (playheadMode == PlayheadMode::AnimatingSeek)
     {
@@ -146,7 +145,7 @@ void WaveformDisplay::timerCallback(){
     {
         displayedTime = audioEngine.getCurrentPosition();
     }
-
+*/
     repaint();
 }
 

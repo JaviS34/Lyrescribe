@@ -17,33 +17,31 @@
 //==============================================================================
 void MainComponent::paint (juce::Graphics& g)
 {
-
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
-
     g.setFont (juce::FontOptions (15.0f));//bottom txt size
     g.setColour (juce::Colours::white);
-
 }
 
 void MainComponent::resized()
-{
+{DBG ("PlaybackControls resized()");
     // This is called when the MainComponent is resized.
     // If you add any child components, this is where you should
+    int playbackControlsHeight = 50;
     // update their positions.
-
-    //
     auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
+    //Playback controls bounds first.
+    auto playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight);
+    auto openFileBtnBounds = bounds.removeFromTop(40).reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y/2);
+    bounds = openFileBtnBounds;
+    auto waveformBounds = bounds.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
+    bounds = waveformBounds;
+    //the area that will correspond to the controls
 
-    //the area that will correspond to the bounds
-    auto controlsArea  = bounds.removeFromBottom(   85);
-
-    playbackControls.setBounds(controlsArea.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y));
-
-    openFileButton.setBounds(bounds.removeFromTop(40).reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y/2)/*.withWidth(bounds.getWidth()/2)*/);
-
-    waveformDisplay.setBounds(bounds.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y));
+    playbackControls.setBounds(playbackCtrlsBounds/*.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y)*/);
+    openFileButton.setBounds(openFileBtnBounds/*.withWidth(bounds.getWidth()/2)*/);
+    waveformDisplay.setBounds(waveformBounds);
 
 
 
@@ -72,10 +70,6 @@ void MainComponent::openBtnClicked()
         if (file != juce::File{})                                                // [9]
         {
             audioEngine.loadFile(file);
-            //TODO change this to be updated from state:
-
-
-            //playButton.setEnabled (true);
         }
     });
 }
@@ -88,4 +82,10 @@ bool MainComponent::keyPressed(const juce::KeyPress &k) {
         return playbackControls.keyPressed(k);
     }
     return false;
+}
+
+void MainComponent::timerCallback() {
+    waveformDisplay.repaint();
+    playbackControls.repaint();
+
 }

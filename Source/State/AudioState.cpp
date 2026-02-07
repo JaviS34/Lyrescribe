@@ -31,3 +31,4 @@ void AudioState::setFileLoadedFlag(bool fileLoaded)
     fileLoadedCorrectly = fileLoaded;
     sendChangeMessage();
 }
+

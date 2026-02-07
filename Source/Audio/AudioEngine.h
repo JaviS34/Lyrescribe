@@ -70,9 +70,8 @@ public:
     void requestStart();
     void requestPause();
     void requestStop();
-    void requestVolume(float volume);
+    void requestVolume(double requestedVolume);
     void requestPositionShift(double secondsToRewind);
-    void requestFastForward(double secondToFastFoward);
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }

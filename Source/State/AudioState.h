@@ -31,7 +31,9 @@ enum class PlaybackState {
 class AudioState: public juce::ChangeBroadcaster
 {
 public:
-    AudioState(){};
+    AudioState(){
+
+    }
 
     bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
     bool  getRestartPlaybackFlag() const {return restartRequested;}
@@ -49,6 +51,8 @@ public:
     //
     void changePlaybackState(PlaybackState newPlaybackState);
 
+
+
 private:
     //allowing only AudioEngine to be able to access these methods, since only it should write them.
     friend class AudioEngine;
@@ -62,7 +66,7 @@ private:
     
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};
-    
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioState)
     
 };

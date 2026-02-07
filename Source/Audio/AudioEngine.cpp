@@ -87,9 +87,9 @@ void AudioEngine::requestStop(){
  * @param volume must be a value between 0 and 200
  * else it will be coerced to that range.
  */
-void AudioEngine::requestVolume (float volume)
+void AudioEngine::requestVolume (double requestedVolume)
 {
-
+    float volume = float(requestedVolume);
     volume = juce::jlimit (0.0f, 200.0f, volume);
 
     float dB;
@@ -104,7 +104,7 @@ void AudioEngine::requestVolume (float volume)
     {
         // 100 → 200 : unity → boost
         float norm = (volume - 100.0f) / 100.0f;
-        dB = juce::jmap (norm, 0.0f, 12.0f); // or 12.0f
+        dB = juce::jmap (norm, 0.0f, 6.0f); // or 12.0f
     }
     //basically always running at -6db
     transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
@@ -153,6 +153,7 @@ void AudioEngine::startPlayback() {
 void AudioEngine::requestPositionShift(double secondsToShift) {
     //TODO this could be done in the process section, deferring the call to avoid clicks and pops
     bool wasPlaying;
+    //TODO need to implement only acting on the new duration after we let go of the key
     audioState.getPlaybackState()==PlaybackState::Playing? wasPlaying=true : wasPlaying=false;
     if(wasPlaying) stopPlayback();
     double currentTime = transportSource.getCurrentPosition();

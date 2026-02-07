@@ -12,29 +12,22 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-                        private juce::ChangeListener,
-                        public juce::Timer
+                        private juce::ChangeListener
 {
 public:
     WaveformDisplay(AudioState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
-            : audioState(state), audioEngine(engine),thumbnail(thumbnailIn)
-    {
+            : audioState(state), audioEngine(engine),thumbnail(thumbnailIn){
         audioState.addChangeListener(this);
         thumbnail.addChangeListener(this);
-        //starting our play head. Updates every 40ms
-        startTimerHz(timerRateHz);
-
     }
 
-    ~WaveformDisplay() override
-    {
+    ~WaveformDisplay() override{
         audioState.removeChangeListener(this);
         thumbnail.removeChangeListener(this);
     }
 
-    void timerCallback() override;
-    void paint(juce::Graphics& g) override
-    {
+    void timerCallback();//not overriding
+    void paint(juce::Graphics& g) override{
         //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
 
@@ -45,7 +38,6 @@ public:
             paintIfFileLoaded(g, thumbnailBounds);
     }
 
-
     void mouseDown (const juce::MouseEvent& e) override;
     void mouseDrag (const juce::MouseEvent& e) override;
     void mouseUp   (const juce::MouseEvent& e) override;
@@ -54,16 +46,10 @@ public:
 private:
     static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
     void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-    void changeListenerCallback(juce::ChangeBroadcaster*) override
-    {
-        /*
-        if (audioState.getPlaybackState()==PlaybackState::Playing)
-        {
-            seekProgress = 1.0;
-            displayedTime = audioEngine.getCurrentPosition();
-        }
-            repaint();
-            */
+    void changeListenerCallback(juce::ChangeBroadcaster* source) override{
+       if(source == &thumbnail){
+           repaint();
+       }
     }
 
     //peak detection for haptics
@@ -93,7 +79,7 @@ private:
     double seekProgress = 1.0; // 1 = not animating
     double const seekDuration = 0.1; //seek duration in seconds
 
-    int timerRateHz = 165;
+    int timerRateHz = 120;
 
     enum class PlayheadMode
     {

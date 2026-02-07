@@ -19,10 +19,9 @@ class PlaybackControls: public juce::Component, private juce::ChangeListener, pr
 public:
 
 
-    PlaybackControls(AudioState& state, AudioEngine& engine, WaveformDisplay& waveform):
+    PlaybackControls(AudioState& state, AudioEngine& engine):
         audioState(state),
-        audioEngine(engine),
-        waveformDisplay(waveform){
+        audioEngine(engine){
 
         //listening to audio state so we can update
         audioState.addChangeListener(this);
@@ -99,8 +98,9 @@ public:
         addAndMakeVisible(&volumeSlider);
         volumeSlider.addListener(this);
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
-        volumeSlider.setRange(0,200,0.01);
-        volumeSlider.setSkewFactorFromMidPoint(100);
+        volumeSlider.setRange(30,200,0.01);
+        //volumeSlider.setSkewFactorFromMidPoint(100);
+        volumeSlider.setSkewFactor(1,true);
         volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
 
         volumeSlider.setValue(100);
@@ -110,6 +110,8 @@ public:
         volumeLabel.setText("Volume",juce::dontSendNotification);
         //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
+        addAndMakeVisible(&playbackLocationIndicator);
+
 
         
     }
@@ -152,11 +154,13 @@ private:
 
     juce::Rectangle<int> playbackButtons;
 
+    juce::Label playbackLocationIndicator;
+
     juce::Slider volumeSlider;
     juce::Label volumeLabel;
     //double volumeCurrentValue = 0.0f;
     double volumeLastValue = 0.0f;
-    double scrubDuration = 1.0;//in seconds
+    double scrubDuration = 0.330;//in seconds
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
@@ -167,7 +171,6 @@ private:
     //our audioState
     AudioState& audioState;
     AudioEngine& audioEngine;
-    WaveformDisplay& waveformDisplay;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };
