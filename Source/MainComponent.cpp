@@ -31,12 +31,15 @@ void MainComponent::resized()
     int playbackControlsHeight = 50;
     // update their positions.
     auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
-    //Playback controls bounds first.
+
+    //Playback controls bounds first
     auto playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight);
-    auto openFileBtnBounds = bounds.removeFromTop(40).reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y/2);
-    bounds = openFileBtnBounds;
-    auto waveformBounds = bounds.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y);
-    bounds = waveformBounds;
+    //Open file button
+    auto openFileBtnBounds = bounds.removeFromTop(40);
+    //Waveform 
+    auto waveformBounds = bounds;
+
+
     //the area that will correspond to the controls
 
     playbackControls.setBounds(playbackCtrlsBounds/*.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y)*/);

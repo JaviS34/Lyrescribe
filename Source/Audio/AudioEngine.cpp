@@ -299,7 +299,7 @@ void AudioEngine::loadFile(const juce::File &file)
         //TODO relocate this logic and get rid of having thumbnail here. This is really visuals, not audio itself
         thumbnail.setSource(new juce::FileInputSource(file));
         std::cout << "Loaded!";
-        audioState.setFileLoadedFlag(true);
+        audioState.setFileLoadedFlag(file.getFileNameWithoutExtension(), true);
         fileLengthInSeconds = transportSource.getLengthInSeconds();
     }
 }

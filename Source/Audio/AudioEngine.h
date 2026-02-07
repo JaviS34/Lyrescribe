@@ -55,6 +55,7 @@ public:
     double getCurrentPosition();
     double getFileLengthInSeconds() const {return fileLengthInSeconds;}
 
+
     bool requestPlaybackPosition(double time);
 
     /*

@@ -3,7 +3,7 @@
 //
 #pragma once
 #include "CustomLookAndFeel.h"
-#include "/Users/javiersauceda/source/repos/cpp/Lyrescribe/Source/GLOBAL_CONSTANTS.h"
+#include "GLOBAL_CONSTANTS.h"
 
 //overriding the default way to draw buttons
 void CustomLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,

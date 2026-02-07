@@ -36,7 +36,6 @@ public:
                         playbackControls(audioState,audioEngine),
                         waveformDisplay(audioState,audioEngine,thumbnail)
 
-
                         {
 
         //setting our custom look and feel
