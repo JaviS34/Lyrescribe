@@ -8,6 +8,7 @@
 
 #include "State/AudioState.h"
 #include "Audio/AudioEngine.h"
+#include "GUI/Components/WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
 #include "Haptics/Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
@@ -18,7 +19,9 @@ class PlaybackControls: public juce::Component, private juce::ChangeListener, pr
 public:
 
 
-    PlaybackControls(AudioState& state, AudioEngine& engine): audioState(state), audioEngine(engine){
+    PlaybackControls(AudioState& state, AudioEngine& engine):
+        audioState(state),
+        audioEngine(engine){
 
         //listening to audio state so we can update
         audioState.addChangeListener(this);
@@ -37,8 +40,6 @@ public:
             stopBtnIcon      = juce::Drawable::createFromImageData(stopButton_svg,stopButton_svgSize);
             stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg,stopButtonLight_svgSize);
             stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
-
-
         };
 
 
@@ -97,17 +98,20 @@ public:
         addAndMakeVisible(&volumeSlider);
         volumeSlider.addListener(this);
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
-        volumeSlider.setRange(0,200,0.01);
-        volumeSlider.setSkewFactorFromMidPoint(100);
-        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxLeft,false,40,30);
+        volumeSlider.setRange(30,200,0.01);
+        //volumeSlider.setSkewFactorFromMidPoint(100);
+        volumeSlider.setSkewFactor(1,true);
+        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
 
         addAndMakeVisible(&volumeLabel);
         volumeLabel.setText("Volume",juce::dontSendNotification);
-        volumeLabel.attachToComponent(&volumeSlider,true);
+        //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
+        addAndMakeVisible(&playbackLocationIndicator);
+
 
         
     }
@@ -125,15 +129,10 @@ public:
     void playPauseBtnClicked();
 
     void playBtnClicked();
-
     void stopBtnClicked();
-
     void pauseBtnClicked();
-
     void sliderValueChanged (juce::Slider* slider) override;
-
-
-    
+    bool keyPressed(const juce::KeyPress &k) override;
     
 private:
     //initializing our Buttons
@@ -155,10 +154,13 @@ private:
 
     juce::Rectangle<int> playbackButtons;
 
+    juce::Label playbackLocationIndicator;
+
     juce::Slider volumeSlider;
     juce::Label volumeLabel;
     //double volumeCurrentValue = 0.0f;
     double volumeLastValue = 0.0f;
+    double scrubDuration = 0.330;//in seconds
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
@@ -169,7 +171,6 @@ private:
     //our audioState
     AudioState& audioState;
     AudioEngine& audioEngine;
-
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };

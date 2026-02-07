@@ -52,7 +52,7 @@ void CustomLookAndFeel::drawLinearSliderThumb(
     g.setColour(juce::Colours::fuchsia);
     g.fillRoundedRectangle(thumbBounds, 3.0f); // Your custom roundness!
 }
-
+/*
 void CustomLookAndFeel::drawLabel(juce::Graphics &g, juce::Label &label) {
     auto bounds = label.getLocalBounds().toFloat();
 
@@ -74,9 +74,10 @@ void CustomLookAndFeel::drawLabel(juce::Graphics &g, juce::Label &label) {
                       1);
 }
 
-
+*/
 CustomLookAndFeel::CustomLookAndFeel()
 {
+
     setColour(juce::TextButton::buttonColourId,
               juce::Colour(0xff559dc1));
 

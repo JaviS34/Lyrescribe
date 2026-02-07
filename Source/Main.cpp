@@ -68,6 +68,7 @@ public:
         {
 
             setUsingNativeTitleBar (true);
+            setWantsKeyboardFocus(true);
             setContentOwned (new MainComponent(), true);
             centreWithSize(getWidth(), getHeight());
 

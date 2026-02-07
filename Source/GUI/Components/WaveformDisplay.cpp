@@ -13,7 +13,7 @@ void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectan
     g.setColour(juce::Colours::black);
     g.drawRoundedRectangle(bounds,LyreGlobals::WFM_CORNER_ROUNDNESS,LyreGlobals::BORDER_THICKNESS);
     g.setColour(juce::Colours::black);
-    g.setFont (juce::FontOptions (15.0f));
+    g.setFont (juce::FontOptions (25.0f));
     g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
 void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
@@ -123,9 +123,8 @@ void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
     wasPlaying = false;
 }
 void WaveformDisplay::timerCallback(){
-    constexpr double seekDuration = 0.2;
-    constexpr double frameTime = 1.0 / 60;
-
+   // const double frameTime = 1.0 / timerRateHz;
+/*
     //won't execute, disabled
     if (playheadMode == PlayheadMode::AnimatingSeek)
     {
@@ -146,11 +145,12 @@ void WaveformDisplay::timerCallback(){
     {
         displayedTime = audioEngine.getCurrentPosition();
     }
-
+*/
     repaint();
 }
 
 //TODO REVIEW HAPTIC LOGIC, EVERYTHING IS PRETTY MUCH VIBE CODED!!!!!!
+//===================Haptics-Mac==========================================
 void WaveformDisplay::checkForPeakCrossing(double lastTime, double currentTime) {
     if (currentTime <= lastTime)
         return;
@@ -171,7 +171,6 @@ void WaveformDisplay::checkForPeakCrossing(double lastTime, double currentTime) 
         tryTriggerHaptic();
 
 }
-
 void WaveformDisplay::tryTriggerHaptic(){
     auto now = juce::Time::getMillisecondCounter();
 
@@ -183,3 +182,27 @@ void WaveformDisplay::tryTriggerHaptic(){
     lastHapticTime = now;
     Haptics::tick();
 }
+//===================PlayHead Functions===================================
+void WaveformDisplay::smoothScrub(double seconds){
+    //isAnimatingSeek = true;
+    //In case we repeat the action
+    if(playheadMode != PlayheadMode::AnimatingSeek)
+        seekProgress = 0;
+    double currentTime = audioEngine.getCurrentPosition();
+
+    startTime = currentTime;
+
+    targetTime = currentTime + seconds;
+
+    double fileLength = audioEngine.getFileLengthInSeconds();
+    if (targetTime > fileLength)
+        targetTime = fileLength;
+    if (targetTime < 0)
+        targetTime = 0;
+
+    //setting our mode
+    playheadMode = PlayheadMode::AnimatingSeek;
+
+
+}
+

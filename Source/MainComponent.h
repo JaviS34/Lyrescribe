@@ -21,7 +21,7 @@
 
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component
+class MainComponent  : public juce::Component, public juce::Timer
     
 {
 public:
@@ -35,6 +35,8 @@ public:
                         audioEngine(audioState, thumbnail, formatManager),
                         playbackControls(audioState,audioEngine),
                         waveformDisplay(audioState,audioEngine,thumbnail)
+
+
                         {
 
         //setting our custom look and feel
@@ -58,13 +60,17 @@ public:
         addAndMakeVisible(&waveformDisplay);
         //float buttonOpacityOver = 0.8f;
         //float buttonOpacityDown = 0.5f;
-        setSize(600,300);
+        setSize(800,500);
+
+        startTimerHz(165);
 }
     ~MainComponent() override;
      
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
+    void timerCallback() override;
+    bool keyPressed(const juce::KeyPress &k) override;
 
     //unused at the moment
     //void changeListenerCallback (juce::ChangeBroadcaster* source) override;
@@ -90,6 +96,8 @@ private:
     AudioEngine audioEngine;            // 2. Uses audioState
     PlaybackControls playbackControls;  // 3. Uses audioState & audioEngine
     WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
+
+
 
     //OpenFile Button
     juce::TextButton openFileButton;

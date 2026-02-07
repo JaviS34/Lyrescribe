@@ -32,7 +32,6 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
-        transportSource.setGain (juce::Decibels::decibelsToGain (-6.0f));
        requestVolume(1);
 
         //TODO THIS TIMER MAY NOT BE NEEDED
@@ -53,7 +52,8 @@ public:
     //! [releaseResources]
     void releaseResources() override;
 
-    double getCurrentPosition() const;
+    double getCurrentPosition();
+    double getFileLengthInSeconds() const {return fileLengthInSeconds;}
 
     bool requestPlaybackPosition(double time);
 
@@ -70,7 +70,8 @@ public:
     void requestStart();
     void requestPause();
     void requestStop();
-    void requestVolume(float volume);
+    void requestVolume(double requestedVolume);
+    void requestPositionShift(double secondsToRewind);
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }
@@ -96,8 +97,7 @@ private:
     juce::AudioThumbnail& thumbnail;
     juce::AudioFormatManager& formatManager;
 
-    //the internal volume multiplier to use for volume manipulation
-    float volumeMultiplier = 100.0f;
+
 
     
     //Creating the reader that will read from format manager
@@ -115,6 +115,7 @@ private:
     //local variable for restartRequested
     // TODO address this later in a better spot
     bool restartRequested = false;
+    double fileLengthInSeconds = 0.0;
    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 

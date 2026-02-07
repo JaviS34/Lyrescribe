@@ -23,8 +23,7 @@ public:
             juce::Slider& slider) override;
             */
 
-    void drawLabel (juce::Graphics&,
-                    juce::Label&) override;
+    //void drawLabel (juce::Graphics&, juce::Label&) override;
 
     //Slider overriding
 
