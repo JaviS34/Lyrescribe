@@ -14,7 +14,10 @@
 
 
 
-//creating an enum for the state of the audio file
+/**
+ * Enum for the state of the audio file playback.
+ */
+
 enum class PlaybackState {
 
     //Continuous verb forms are requests, the others are    actual condition (except for playing)
@@ -26,6 +29,16 @@ enum class PlaybackState {
 
     Stopping,   //request
     Stopped,    //actual state
+};
+
+/**
+ * Playhead modes to choose from.
+ */
+enum class PlayheadMode
+{
+    FollowingTransport,
+    AnimatingSeek,
+    Scrubbing
 };
 
 /**

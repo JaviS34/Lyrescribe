@@ -54,13 +54,7 @@ public:
 
     //void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
 
-    //Playhead Manipulation
-    enum class PlayheadMode
-    {
-        FollowingTransport,
-        AnimatingSeek,
-        Scrubbing
-    };
+
     //getting our private playhead mode
     PlayheadMode getPlayheadMode(){return playheadMode;}
     void requestPlayheadPosition(double timeInSeconds);
