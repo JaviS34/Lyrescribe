@@ -13,11 +13,11 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
-#include "Audio/AudioEngine.h"
-#include "State/AudioState.h"
-#include "GUI/Components/PlaybackControls.h"
-#include "GUI/Components/WaveformDisplay.h"
-#include "GUI/CustomLookAndFeel.h"
+#include "AudioEngine.h"
+#include "AudioState.h"
+#include "PlaybackControls.h"
+#include "WaveformDisplay.h"
+#include "CustomLookAndFeel.h"
 
 
 //must make our class definition inherit from the components we have
