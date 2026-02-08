@@ -14,7 +14,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "AudioEngine.h"
-#include "AudioState.h"
+#include "ApplicationState.h"
 #include "PlaybackControls.h"
 #include "WaveformDisplay.h"
 #include "CustomLookAndFeel.h"
@@ -94,7 +94,7 @@ private:
     //initializing format manager. Allows reading different audio file types
     juce::AudioFormatManager formatManager;
     // WATCH THE ORDER - stuff relies on each other
-    AudioState audioState;              // 1. Initialized first
+    ApplicationState audioState;              // 1. Initialized first
     AudioEngine audioEngine;            // 2. Uses audioState
     PlaybackControls playbackControls;  // 3. Uses audioState & audioEngine
     WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine

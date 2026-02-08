@@ -6,7 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "AudioEngine.h"
-#include "AudioState.h"
+#include "ApplicationState.h"
 #include "GLOBAL_CONSTANTS.h"
 #include "Haptics.h"
 
@@ -18,7 +18,7 @@ class WaveformDisplay : public juce::Component,
 {
 public:
 
-    WaveformDisplay(AudioState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
+    WaveformDisplay(ApplicationState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
             : audioState(state), audioEngine(engine),thumbnail(thumbnailIn){
         audioState.addChangeListener(this);
         thumbnail.addChangeListener(this);
@@ -68,7 +68,7 @@ public:
 
 
 private:
-    AudioState& audioState;
+    ApplicationState& audioState;
     AudioEngine& audioEngine;
     juce::AudioThumbnail& thumbnail;
 

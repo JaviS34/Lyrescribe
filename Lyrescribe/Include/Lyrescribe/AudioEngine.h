@@ -6,7 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#include "AudioState.h"
+#include "ApplicationState.h"
 
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
@@ -18,7 +18,7 @@ class AudioEngine :  public  juce::AudioAppComponent,
 public:
     //receiving references from MainComponent
     //this method gets called, takes a reference to the audio state
-    explicit AudioEngine(AudioState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
+    explicit AudioEngine(ApplicationState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
             audioState(state),
             thumbnail(thumbnailIn),
             formatManager(formatManagerIn)
@@ -94,7 +94,7 @@ private:
     void startPlayback();
     
     //reference to audio state from our main component
-    AudioState& audioState;
+    ApplicationState& audioState;
     juce::AudioThumbnail& thumbnail;
     juce::AudioFormatManager& formatManager;
 

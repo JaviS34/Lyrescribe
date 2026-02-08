@@ -16,7 +16,7 @@
 //creating an enum for the state of the audio file
 enum class PlaybackState {
 
-    //continous verb forms are requests, the others are    actual condition (except for playing)
+    //Continuous verb forms are requests, the others are    actual condition (except for playing)
     Starting,   //request
     Playing,    //actual state
     
@@ -28,14 +28,13 @@ enum class PlaybackState {
 };
 
 
-class AudioState: public juce::ChangeBroadcaster
+class ApplicationState: public juce::ChangeBroadcaster
 {
 public:
-    AudioState(){}
+    ApplicationState(){}
 
     bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
     bool  getRestartPlaybackFlag() const {return restartRequested;}
-    
 
     PlaybackState getPlaybackState();
     double getLoadedFileLength(){return loadedFileLength;}
@@ -64,6 +63,6 @@ private:
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioState)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ApplicationState)
     
 };

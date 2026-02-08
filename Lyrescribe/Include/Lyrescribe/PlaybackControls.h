@@ -6,7 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
-#include "AudioState.h"
+#include "ApplicationState.h"
 #include "AudioEngine.h"
 #include "WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
@@ -23,7 +23,7 @@ class PlaybackControls:
 public:
 
     
-    PlaybackControls(AudioState& state, AudioEngine& engine):
+    PlaybackControls(ApplicationState& state, AudioEngine& engine):
         audioState(state),
         audioEngine(engine){
 
@@ -201,7 +201,7 @@ private:
     void resized() override;
 
     //our audioState
-    AudioState& audioState;
+    ApplicationState& audioState;
     AudioEngine& audioEngine;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
