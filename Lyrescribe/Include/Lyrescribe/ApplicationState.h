@@ -13,6 +13,7 @@
 //#include <juce_gui_extra/juce_gui_extra.h>
 
 
+
 //creating an enum for the state of the audio file
 enum class PlaybackState {
 
@@ -27,7 +28,10 @@ enum class PlaybackState {
     Stopped,    //actual state
 };
 
-
+/**
+ * This class serves as the middle man between user requests GUI/UI and
+ * actual actions performed.
+ */
 class ApplicationState: public juce::ChangeBroadcaster
 {
 public:
