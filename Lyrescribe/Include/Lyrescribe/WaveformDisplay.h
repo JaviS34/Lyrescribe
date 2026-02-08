@@ -30,15 +30,21 @@ public:
 
     void timerCallback() override;
     void paint(juce::Graphics& g) override{
-        DBG("paint called");
+        
         //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
 
         // Check if file is loaded via our audioState (can also use thumbnail.getNumChannels() == 0)
-        if (!audioState.getFileLoadedFlag())
+        if (!audioState.getFileLoadedFlag()) {
             paintIfNoFileLoaded(g, thumbnailBounds);
-        else
+            DBG("paint File NOT loaded called");
+        }
+            
+        else {
+            DBG("paint File loaded called");
             paintIfFileLoaded(g, thumbnailBounds);
+        }
+            
     }
 
     void mouseDown (const juce::MouseEvent& e) override;

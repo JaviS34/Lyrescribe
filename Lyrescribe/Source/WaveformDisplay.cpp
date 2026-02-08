@@ -102,21 +102,25 @@ double WaveformDisplay::xToTime(float mouseX) const
     return proportion * thumbnail.getTotalLength();
 }
 
+//TODO MESSED UP MOUSE LOGIC
 void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
+    if (e.mods.isLeftButtonDown()) {
+        //startTime  = displayedTime;
+        targetTime = xToTime((float)e.position.x);
+        //seekProgress = 0.0;
+        lastDragTime = targetTime;
+        displayedTime = targetTime;
 
-    //startTime  = displayedTime;
-    targetTime = xToTime ((float) e.position.x);
-    //seekProgress = 0.0;
-    lastDragTime = xToTime((float)e.position.x);
+        //playheadMode = PlayheadMode::AnimatingSeek;
+        playheadMode = PlayheadMode::Scrubbing;
 
-    //playheadMode = PlayheadMode::AnimatingSeek;
-    playheadMode = PlayheadMode::FollowingTransport;
-
-    wasPlaying = audioState.getPlaybackState() == PlaybackState::Playing;
-    if (wasPlaying)
-        audioEngine.requestPause();
-
-    audioEngine.requestPlaybackPosition (targetTime);
+        wasPlaying = (audioState.getPlaybackState() == PlaybackState::Playing);
+        if (wasPlaying) {
+            audioEngine.requestPause();
+        }
+        audioEngine.requestPlaybackPosition(targetTime);
+    }
+    
 }
 void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
     //only work if left-click dragging
@@ -125,20 +129,23 @@ void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
 
         if (lastDragTime >= 0.0)
             checkForPeakCrossing(lastDragTime, currentTime);
-        lastDragTime = currentTime;
 
+        lastDragTime = currentTime;
         playheadMode = PlayheadMode::Scrubbing;
         displayedTime = xToTime((float)e.position.x);
     }
 
 }
 void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
-    audioEngine.requestPlaybackPosition (displayedTime);
-    if (wasPlaying){
-        audioEngine.requestStart();
-        playheadMode = PlayheadMode::FollowingTransport;
+    
+    if (e.mods.isLeftButtonDown()) {
+        audioEngine.requestPlaybackPosition(targetTime);
+        if (wasPlaying) {
+            audioEngine.requestStart();
+            playheadMode = PlayheadMode::FollowingTransport;
+            wasPlaying = false;
+        }
     }
-    wasPlaying = false;
 }
 void WaveformDisplay::timerCallback(){
    // const double frameTime = 1.0 / timerRateHz;
