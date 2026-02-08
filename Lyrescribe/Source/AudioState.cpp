@@ -1,5 +1,7 @@
 #include "AudioState.h"
 
+#include <utility>
+
 
 //===========Transport Source Functions=======================
 
@@ -32,7 +34,8 @@ void AudioState::setFileLoadedFlag(bool fileLoaded)
     sendChangeMessage();
 }
 void AudioState::setLoadedFileName(juce::String loadedFileName) {
-    fileName = loadedFileName;
+    //clion suggestion, not sure of how efficient it is
+    fileName = std::move(loadedFileName);
     sendChangeMessage();
 }
 

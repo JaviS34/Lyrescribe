@@ -10,12 +10,14 @@
 #include "GLOBAL_CONSTANTS.h"
 #include "Haptics.h"
 
+
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
                         private juce::ChangeListener,
                         public juce::Timer
 {
 public:
+
     WaveformDisplay(AudioState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
             : audioState(state), audioEngine(engine),thumbnail(thumbnailIn){
         audioState.addChangeListener(this);
@@ -37,11 +39,9 @@ public:
         // Check if file is loaded via our audioState (can also use thumbnail.getNumChannels() == 0)
         if (!audioState.getFileLoadedFlag()) {
             paintIfNoFileLoaded(g, thumbnailBounds);
-            DBG("paint File NOT loaded called");
         }
             
         else {
-            DBG("paint File loaded called");
             paintIfFileLoaded(g, thumbnailBounds);
         }
             
@@ -53,6 +53,19 @@ public:
     void smoothScrub (double seconds);
 
     //void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
+
+    //Playhead Manipulation
+    enum class PlayheadMode
+    {
+        FollowingTransport,
+        AnimatingSeek,
+        Scrubbing
+    };
+    //getting our private playhead mode
+    PlayheadMode getPlayheadMode(){return playheadMode;}
+    void requestPlayheadPosition(double timeInSeconds);
+
+
 
 private:
     AudioState& audioState;
@@ -74,14 +87,8 @@ private:
 
 
     //================Play Head ===========================
-
-    //Scrubbing functions
-    //bool isScrubbing = false;
+    juce::Rectangle<int> playHeadArea;
     bool wasPlaying = false;
-    //bool isAnimatingSeek = false;
-
-    //double lastPlayHeadTime = 0.0f;
-    //double currentPlayHeadTime = 0.0f;
     double lastDragTime = -1.0;
     juce::uint32 lastHapticTime = 0;
 
@@ -91,17 +98,14 @@ private:
 
     double seekProgress = 1.0; // 1 = not animating
     double const seekDuration = 0.1; //seek duration in seconds
+    int scrubDirection = 0; //1 for forwards, -1 for backwards
 
-    int timerRateHz = 120;
- 
-    enum class PlayheadMode
-    {
-        FollowingTransport,
-        AnimatingSeek,
-        Scrubbing
-    };
+    int timerRateHz = 160;
+
+    //animating our playhead movement
+    void animatePlayhead(double timeToShift, double duration);
     PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
     double xToTime (float mouseX) const;
-    bool static constexpr drawRoundedCorners = true;
+
 };

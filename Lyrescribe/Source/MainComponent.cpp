@@ -85,12 +85,24 @@ void MainComponent::openBtnClicked()
 
 
 bool MainComponent::keyPressed(const juce::KeyPress &k) {
-    if (k.getTextCharacter() == ' '
+    //Passing these keys to our playback controls to handle
+    if (k.getKeyCode() == juce::KeyPress::spaceKey
         || k.getKeyCode() == juce::KeyPress::rightKey
         || k.getKeyCode() == juce::KeyPress::leftKey){
         return playbackControls.keyPressed(k);
     }
     return false;
+}
+
+bool MainComponent::keyStateChanged(bool isKeyDown) {
+    if(
+    juce::KeyPress::isKeyCurrentlyDown(playbackControls.getRewindKey()) ||
+    juce::KeyPress::isKeyCurrentlyDown(playbackControls.getFastForwardKey())){
+        return playbackControls.keyStateChanged(true);
+    }
+    else{
+        return playbackControls.keyStateChanged(false);
+    }
 }
 
 void MainComponent::timerCallback() {

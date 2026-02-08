@@ -31,31 +31,17 @@ enum class PlaybackState {
 class AudioState: public juce::ChangeBroadcaster
 {
 public:
-    AudioState(){
-
-    }
+    AudioState(){}
 
     bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
     bool  getRestartPlaybackFlag() const {return restartRequested;}
     
-    //handling callbacks
-  //  void changeListenerCallback (juce::ChangeBroadcaster* source) override;
-
-    //Audio Transport Wrapper Functions
-    //double getCurrentPosition() const; //const means it won't modify position
-    //void   setPosition(double seconds);
-    //double getTotalLength() const;
-    //bool   isPlaying() const;
 
     PlaybackState getPlaybackState();
+    double getLoadedFileLength(){return loadedFileLength;}
     //
     void changePlaybackState(PlaybackState newPlaybackState);
-    /**
-     * @brief The name of the file currently loaded. Equals "" if no file has been loaded.
-     */
-    juce::String fileName = "";
-
-
+    juce::String getLoadedFileName(){return fileName;}
 
 private:
     //allowing only AudioEngine to be able to access these methods, since only it should write them.
@@ -63,11 +49,17 @@ private:
     void setRestartPlaybackFlag(bool restartFlag);
     void setFileLoadedFlag(bool fileLoaded);
     void setLoadedFileName(juce::String fileName);
+    /**
+     * @brief The name of the file currently loaded. Equals "" if no file has been loaded.
+     */
+    juce::String fileName = "";
     //void updateTransportSourceState();
     //our restart flag
     bool restartRequested = false;
     bool fileLoadedCorrectly = false;
     bool isTimeShifting = false;
+
+    double loadedFileLength = 0.0;
     
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};

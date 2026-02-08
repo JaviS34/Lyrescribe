@@ -88,13 +88,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
 
 }
 
-void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
-{
-    if (source == &audioState){
-        updateFromState(audioState.getPlaybackState());
-    }
 
-}
 
 void PlaybackControls::paint(juce::Graphics& g)
 {
@@ -165,13 +159,12 @@ void PlaybackControls::resized()
 */
 }
 
-
-//TODO unicode
 bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     //ignore if no file has been loaded
     if(audioState.getFileLoadedFlag() == 0)
         return false;
-    if (k.getTextCharacter() == ' ') {
+
+    if (k.getKeyCode() == togglePlaybackKey) {
         if(audioState.getPlaybackState() == PlaybackState::Playing){
             audioEngine.requestPause();
             return true;
@@ -181,21 +174,54 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
             return true;
         }
     }
-    if (k.getKeyCode() == juce::KeyPress::leftKey){
-        audioEngine.requestPositionShift(-scrubDuration);
-       // waveformDisplay.smoothScrub(-scrubDuration);
-        return true;
-    }
-    if (k.getKeyCode() == juce::KeyPress::rightKey){
-        audioEngine.requestPositionShift(scrubDuration);
-        //waveformDisplay.smoothScrub(scrubDuration);
-        return true;
-    }
+    if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey){
+        if(!isScrubbing){
+            isScrubbing = true;
+            scrubDirection = (k.getKeyCode() == customFastForwardKey? 1 : -1);
 
+            if(audioState.getPlaybackState() == PlaybackState::Playing){
+                wasPlayingBeforeScrub = true;
+                audioEngine.requestPause();
+            }
+            else{
+                wasPlayingBeforeScrub = false;
+            }
+        }
+        return true;
+    }
     return false;
 }
 
+bool PlaybackControls::keyStateChanged(bool isKeyDown) {
 
+    if(isScrubbing){
+        if(! juce::KeyPress::isKeyCurrentlyDown(customRewindKey) &&
+        ! juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey)){
+            isScrubbing = false;
+            if(wasPlayingBeforeScrub) {
+                audioEngine.requestStart();
+            }
+        }
+        //consumed the event even though we didn't do anything yet.
+        return true;
+    }
+    //did not consume the event
+    return false;
+}
+
+//Listener Callbacks=======================================================================
+void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
+{
+    if (source == &audioState){
+        updateFromState(audioState.getPlaybackState());
+    }
+
+}
+
+//Timer Callbacks=======================================================================
 void PlaybackControls::timerCallback(){
+    if(isScrubbing){
+       audioEngine.requestPositionShift(scrubDirection * scrubDuration);
+    }
     repaint();
 }

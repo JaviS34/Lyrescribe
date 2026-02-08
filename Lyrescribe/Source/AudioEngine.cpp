@@ -62,18 +62,30 @@ bool AudioEngine::requestPlaybackPosition(double time) {
 //Playback Functions ======== Requests
 
 //Public functions===========================
+/**
+ * Restarts the playback back from 0.
+ */
 void AudioEngine::requestRestart()
 {
     restartPlayback();
 }
+/**
+ * Starts playback from current playback position.
+ */
 void AudioEngine::requestStart()
 {
     requestPlaybackState(PlaybackState::Starting);
 }
+/**
+ * Stops playback without affecting current playback location.
+ */
 void AudioEngine::requestPause()
 {
     requestPlaybackState(PlaybackState::Pausing);
 }
+/**
+ * Stops playback and sets playback location to 0.
+ */
 void AudioEngine::requestStop(){
     if (audioState.getPlaybackState() == PlaybackState::Paused){
         requestPlaybackState(PlaybackState::Stopped);
@@ -301,7 +313,9 @@ void AudioEngine::loadFile(const juce::File &file)
         std::cout << "Loaded!";
         audioState.setFileLoadedFlag(true);
         audioState.setLoadedFileName(file.getFileNameWithoutExtension());
+        //TODO may need to consolidate these two places
         fileLengthInSeconds = transportSource.getLengthInSeconds();
+        audioState.loadedFileLength = fileLengthInSeconds;
     }
 }
 

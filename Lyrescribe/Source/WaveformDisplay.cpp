@@ -1,7 +1,5 @@
 #include "WaveformDisplay.h"
 
-juce::Rectangle<int> playHeadArea;
-
 /*
 inline void WaveformDisplay::drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded) {
     //bounds.toFloat();
@@ -108,11 +106,12 @@ void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
         //startTime  = displayedTime;
         targetTime = xToTime((float)e.position.x);
         //seekProgress = 0.0;
+        //haptic feedback variable
         lastDragTime = targetTime;
         displayedTime = targetTime;
 
         //playheadMode = PlayheadMode::AnimatingSeek;
-        playheadMode = PlayheadMode::Scrubbing;
+        playheadMode = PlayheadMode::AnimatingSeek;
 
         wasPlaying = (audioState.getPlaybackState() == PlaybackState::Playing);
         if (wasPlaying) {
@@ -137,39 +136,39 @@ void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
 
 }
 void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
-    
+    //this should work according to JUCE's documentation since it keeps the last value
     if (e.mods.isLeftButtonDown()) {
+        //need to let the animation finish and then catch up to the actual locations
+        if(seekProgress>=1.0){
+            //playheadMode = PlayheadMode::FollowingTransport;
+        }
         audioEngine.requestPlaybackPosition(targetTime);
         if (wasPlaying) {
             audioEngine.requestStart();
-            playheadMode = PlayheadMode::FollowingTransport;
             wasPlaying = false;
         }
     }
 }
+
+void WaveformDisplay::requestPlayheadPosition(double timeInSeconds){
+
+    if (displayedTime > audioState.getLoadedFileLength())
+        displayedTime = audioState.getLoadedFileLength();
+    if (displayedTime < 0)
+        displayedTime = 0;
+    displayedTime = timeInSeconds;
+}
 void WaveformDisplay::timerCallback(){
-   // const double frameTime = 1.0 / timerRateHz;
-/*
-    //won't execute, disabled
-    if (playheadMode == PlayheadMode::AnimatingSeek)
-    {
-        seekProgress += frameTime / seekDuration;
-        seekProgress = juce::jmin (seekProgress, 1.0);
+    const double frameTime = 1.0 / timerRateHz;
 
-        displayedTime = juce::jmap(
-                seekProgress,
-                startTime,
-                targetTime
-        );
-
-        if (seekProgress >= 1.0)
-            playheadMode = PlayheadMode::FollowingTransport;
+    //TODO possible better way to do this
+    if(playheadMode == PlayheadMode::AnimatingSeek || playheadMode == PlayheadMode::Scrubbing){
+        animatePlayhead(0.330,seekDuration);
     }
-    else if (playheadMode == PlayheadMode::FollowingTransport)
+    if (playheadMode == PlayheadMode::FollowingTransport)
     {
         displayedTime = audioEngine.getCurrentPosition();
     }
-*/
     repaint();
 }
 
@@ -210,8 +209,7 @@ void WaveformDisplay::tryTriggerHaptic(){
 void WaveformDisplay::smoothScrub(double seconds){
     //isAnimatingSeek = true;
     //In case we repeat the action
-    if(playheadMode != PlayheadMode::AnimatingSeek)
-        seekProgress = 0;
+
     double currentTime = audioEngine.getCurrentPosition();
 
     startTime = currentTime;
@@ -230,3 +228,23 @@ void WaveformDisplay::smoothScrub(double seconds){
 
 }
 
+void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
+    //if animating, may be unnecessary
+    if (playheadMode == PlayheadMode::AnimatingSeek)
+    {
+        seekProgress += timerRateHz / duration;
+        seekProgress = juce::jmin (seekProgress, 1.0);
+
+        startTime=audioEngine.getCurrentPosition();
+        targetTime = startTime + timeToShift;
+
+        displayedTime = juce::jmap(
+                seekProgress,
+                startTime,
+                targetTime);
+
+        if (seekProgress >= 1.0){
+            playheadMode = PlayheadMode::FollowingTransport;
+        }
+    }
+}

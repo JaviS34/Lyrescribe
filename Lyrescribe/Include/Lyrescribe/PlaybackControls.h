@@ -14,10 +14,11 @@
 #include "GLOBAL_CONSTANTS.h"
 
 //does this need a timer?
-class PlaybackControls: public juce::Component, 
-    private juce::ChangeListener, 
-    private juce::Slider::Listener,
-    public juce::Timer{
+class PlaybackControls:
+        public juce::Component,
+        private juce::ChangeListener,
+        private juce::Slider::Listener,
+        public juce::Timer{
     
 public:
 
@@ -139,9 +140,15 @@ public:
     void sliderValueChanged (juce::Slider* slider) override;
     bool keyPressed(const juce::KeyPress &k) override;
 
-
-    //Timer callback
+    //Timer callback=========================================================
     void timerCallback() override;
+    //Key change ============================================================
+    bool keyStateChanged(bool isKeyDown) override;
+
+    //Member variables getters ==============================================
+
+    int getFastForwardKey(){return customFastForwardKey;}
+    int getRewindKey(){return customRewindKey;}
 
     
 private:
@@ -170,8 +177,22 @@ private:
     juce::Slider volumeSlider;
     juce::Label volumeLabel;
     //double volumeCurrentValue = 0.0f;
+
+    //Scrubbing Variables =======================================================
     double volumeLastValue = 0.0f;
     double scrubDuration = 0.330;//in seconds
+    bool wasPlayingBeforeScrub = false;
+    bool isScrubbing = false;
+    int scrubDirection = 0; //1 for forward, -1 for backwards
+
+    //==================Keyboard Control Mappings================================
+    int customRewindKey = juce::KeyPress::leftKey;
+    int customFastForwardKey = juce::KeyPress::rightKey;
+    int togglePlaybackKey = juce::KeyPress::spaceKey;
+
+
+
+
 
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
