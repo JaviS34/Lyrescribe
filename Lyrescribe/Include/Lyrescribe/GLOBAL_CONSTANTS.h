@@ -5,11 +5,12 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace LyreGlobals{
-    const float CORNER_ROUNDNESS = 10.0f;
-    const float WFM_CORNER_ROUNDNESS = CORNER_ROUNDNESS;
-    const unsigned int BORDER_THICKNESS = 1;
-    const unsigned int BORDER_DIST_X = 2;
-    const unsigned int BORDER_DIST_Y = 5;
+    //Layout=============================================================================
+    static constexpr float CORNER_ROUNDNESS = 5.0f;
+    static constexpr float WFM_CORNER_ROUNDNESS = CORNER_ROUNDNESS;
+    static constexpr unsigned int BORDER_THICKNESS = 1;
+    static constexpr unsigned int BORDER_DIST_X = 2;
+    static constexpr unsigned int BORDER_DIST_Y = 5;
 
     //Controls===========================================================================
     const juce::Colour SLIDERKNOB_COLOR = juce::Colours::pink;
@@ -27,7 +28,7 @@ namespace LyreGlobals{
     //Playhead===========================================================================
     const std::string PLAY_HEAD_COLOR_STR = "0xff000000";
     const juce::Colour PLAY_HEAD_COLOR = juce::Colour::fromString(PLAY_HEAD_COLOR_STR);
-    const int PLAY_HEAD_THICKNESS = 3;
+    static constexpr int PLAY_HEAD_THICKNESS = 3;
 
 
     //Playback Controls======================================================================

@@ -50,7 +50,9 @@ public:
     PlaybackState getPlaybackState();
     //
     void changePlaybackState(PlaybackState newPlaybackState);
-
+    /**
+     * @brief The name of the file currently loaded. Equals "" if no file has been loaded.
+     */
     juce::String fileName = "";
 
 
@@ -59,7 +61,8 @@ private:
     //allowing only AudioEngine to be able to access these methods, since only it should write them.
     friend class AudioEngine;
     void setRestartPlaybackFlag(bool restartFlag);
-    void setFileLoadedFlag(juce::String fileName, bool fileLoaded);
+    void setFileLoadedFlag(bool fileLoaded);
+    void setLoadedFileName(juce::String fileName);
     //void updateTransportSourceState();
     //our restart flag
     bool restartRequested = false;

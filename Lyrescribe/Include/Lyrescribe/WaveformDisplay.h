@@ -12,13 +12,15 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-                        private juce::ChangeListener
+                        private juce::ChangeListener,
+                        public juce::Timer
 {
 public:
     WaveformDisplay(AudioState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
             : audioState(state), audioEngine(engine),thumbnail(thumbnailIn){
         audioState.addChangeListener(this);
         thumbnail.addChangeListener(this);
+        startTimerHz(160);
     }
 
     ~WaveformDisplay() override{
@@ -26,8 +28,9 @@ public:
         thumbnail.removeChangeListener(this);
     }
 
-    void timerCallback();//not overriding
+    void timerCallback() override;
     void paint(juce::Graphics& g) override{
+        DBG("paint called");
         //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
 
@@ -43,11 +46,16 @@ public:
     void mouseUp   (const juce::MouseEvent& e) override;
     void smoothScrub (double seconds);
 
-    void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
+    //void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
 
 private:
+    AudioState& audioState;
+    AudioEngine& audioEngine;
+    juce::AudioThumbnail& thumbnail;
+
     void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
     void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+    //in case the thumbnail changes
     void changeListenerCallback(juce::ChangeBroadcaster* source) override{
        if(source == &thumbnail){
            repaint();
@@ -58,11 +66,8 @@ private:
     void checkForPeakCrossing(double lastTime, double currentTime);
     void tryTriggerHaptic();
 
-    //================Play Head ===========================
 
-    AudioState& audioState;
-    AudioEngine& audioEngine;
-    juce::AudioThumbnail& thumbnail;
+    //================Play Head ===========================
 
     //Scrubbing functions
     //bool isScrubbing = false;

@@ -23,8 +23,17 @@ void MainComponent::paint (juce::Graphics& g)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
     g.setFont (juce::FontOptions (15.0f));//bottom txt size
-    g.setColour (juce::Colours::white);
+    g.setColour (juce::Colours::darkgrey);
    // WaveformDisplay::drawContainer(g, fileInfoBounds, true);
+
+    g.fillRoundedRectangle(fileInfoBounds.toFloat(), LyreGlobals::CORNER_ROUNDNESS);
+    g.setColour(juce::Colours::white);
+    /*
+    //Font
+    g.setColour(juce::Colours::black);
+    g.setFont(juce::FontOptions(12.0f));
+    g.drawFittedText(audioState.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
+    */
 }
 
 void MainComponent::resized(){
@@ -38,7 +47,7 @@ void MainComponent::resized(){
      playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight);
     //Open file button
      openFileBtnBounds = bounds.removeFromTop(40);
-     fileInfoBounds = bounds.removeFromTop(playbackControlsHeight);
+    // fileInfoBounds = bounds.removeFromTop(playbackControlsHeight).reduced(0,LyreGlobals::BORDER_DIST_Y);
     //Waveform 
      waveformBounds = bounds;
 
@@ -49,11 +58,6 @@ void MainComponent::resized(){
     openFileButton.setBounds(openFileBtnBounds/*.withWidth(bounds.getWidth()/2)*/);
     
     waveformDisplay.setBounds(waveformBounds);
-    
-
-    //weird color change
-    //colorAsSize = 0xff000000 | ((int(float(getWidth())/(float(getParentWidth())/float(0x111))) << 3) | (int(float(getHeight())/(float(getParentWidth())/float(0x111))))<<6);
-    //colorAsSize = 0xff000011;
 
     float aspect = float (getWidth()) / float (getHeight());
     float normAspect = juce::jlimit (0.0f, 1.0f, (aspect - 0.5f) / 2.0f);
@@ -90,7 +94,7 @@ bool MainComponent::keyPressed(const juce::KeyPress &k) {
 }
 
 void MainComponent::timerCallback() {
-    waveformDisplay.repaint();
-    playbackControls.repaint();
+    //waveformDisplay.repaint();
+   // playbackControls.repaint();
 
 }

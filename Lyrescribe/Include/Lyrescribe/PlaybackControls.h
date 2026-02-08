@@ -14,14 +14,20 @@
 #include "GLOBAL_CONSTANTS.h"
 
 //does this need a timer?
-class PlaybackControls: public juce::Component, private juce::ChangeListener, private juce::Slider::Listener {
+class PlaybackControls: public juce::Component, 
+    private juce::ChangeListener, 
+    private juce::Slider::Listener,
+    public juce::Timer{
     
 public:
 
-
+    
     PlaybackControls(AudioState& state, AudioEngine& engine):
         audioState(state),
         audioEngine(engine){
+
+        //should be enough for the controls
+        startTimerHz(60);
 
         //listening to audio state so we can update
         audioState.addChangeListener(this);
@@ -111,19 +117,18 @@ public:
         //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
         addAndMakeVisible(&playbackLocationIndicator);
-
-
         
     }
+
     ~PlaybackControls() override
     {
         // Important: remove listener in destructor!
         audioState.removeChangeListener(this);
         volumeSlider.removeListener(this);
     }
+
     //updating based on the state that we will receive from AudioEngine
     void updateFromState(PlaybackState currentPlaybackState);
-
 
     //=================Button Functions=====================================
     void playPauseBtnClicked();
@@ -133,8 +138,14 @@ public:
     void pauseBtnClicked();
     void sliderValueChanged (juce::Slider* slider) override;
     bool keyPressed(const juce::KeyPress &k) override;
+
+
+    //Timer callback
+    void timerCallback() override;
+
     
 private:
+    
     //initializing our Buttons
     //juce::DrawableButton playPauseButton;
     juce::DrawableButton stopButton  { "Stop Button",  juce::DrawableButton::ImageFitted };

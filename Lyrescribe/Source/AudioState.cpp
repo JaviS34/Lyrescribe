@@ -26,9 +26,12 @@ void AudioState::setRestartPlaybackFlag(bool restartFlag)
     restartRequested = restartFlag;
     sendChangeMessage();
 }
-void AudioState::setFileLoadedFlag(juce::String loadedFileName, bool fileLoaded)
+void AudioState::setFileLoadedFlag(bool fileLoaded)
 {
     fileLoadedCorrectly = fileLoaded;
+    sendChangeMessage();
+}
+void AudioState::setLoadedFileName(juce::String loadedFileName) {
     fileName = loadedFileName;
     sendChangeMessage();
 }

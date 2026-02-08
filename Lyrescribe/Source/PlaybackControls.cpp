@@ -19,7 +19,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState)
             pauseButton.setEnabled(false);
             return;
         }
-        if (currentPlaybackState == PlaybackState::Stopped | currentPlaybackState == PlaybackState::Stopping)
+        if (currentPlaybackState == PlaybackState::Stopped || currentPlaybackState == PlaybackState::Stopping)
         {
             playButton.setEnabled(true);
             stopButton.setEnabled(true);
@@ -196,3 +196,6 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
 }
 
 
+void PlaybackControls::timerCallback(){
+    repaint();
+}
