@@ -1,9 +1,8 @@
-#include "GUI/Components/WaveformDisplay.h"
+#include "WaveformDisplay.h"
 
 juce::Rectangle<int> playHeadArea;
 
-
-void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded) {
+void WaveformDisplay::drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded) {
     //bounds.toFloat();
     g.saveState();
     g.setColour(LyreGlobals::WFM_BCK_COLOR);
@@ -21,14 +20,13 @@ void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRoun
     return;
 }
 
-
 void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
     //need to convert to float for the other bounds to work since they're ints.
     auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
 
     //calling function to draw since we need to reuse
-    drawContainer(g, bounds, false);
+    drawContainer(g, bounds, drawRoundedCorners);
 
     //Font
     g.setColour(juce::Colours::black);
@@ -39,7 +37,7 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
 {
     auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
     //Background
-    drawContainer(g, bounds, false);
+    drawContainer(g, bounds, drawRoundedCorners);
 
 
     int numWfms = thumbnail.getNumChannels();

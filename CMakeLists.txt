@@ -69,27 +69,27 @@ CPMAddPackage(
 
 #Including source files here
 set(SourceFiles
-  Source/Main.cpp
-  Source/MainComponent.cpp
-  Source/MainComponent.h
-  Source/Audio/AudioEngine.cpp
-  Source/Audio/AudioEngine.h
+  Lyrescribe/Source/Main.cpp
+  Lyrescribe/Source/MainComponent.cpp
+  Lyrescribe/Source/AudioEngine.cpp
+  Lyrescribe/Source/AudioState.cpp
+  Lyrescribe/Source/PlaybackControls.cpp
+  Lyrescribe/Source/WaveformDisplay.cpp
+  Lyrescribe/Source/CustomLookAndFeel.cpp
 
-  Source/State/AudioState.cpp
-  Source/State/AudioState.h
+  Lyrescribe/Include/Lyrescribe/AudioEngine.h
+  Lyrescribe/Include/Lyrescribe/AudioState.h
+  Lyrescribe/Include/Lyrescribe/PlaybackControls.h
+  Lyrescribe/Include/Lyrescribe/WaveformDisplay.h
+  Lyrescribe/Include/Lyrescribe/CustomLookAndFeel.h
+  Lyrescribe/Include/Lyrescribe/MainComponent.h
 
-  Source/GUI/Components/PlaybackControls.cpp
-  Source/GUI/Components/PlaybackControls.h
-  Source/GUI/Components/WaveformDisplay.cpp
-  Source/GUI/Components/WaveformDisplay.h
-  Source/GUI/CustomLookAndFeel.cpp
-  Source/GUI/CustomLookAndFeel.h
 
   #Mac haptics
-  Source/Haptics/Haptics.h
+  Lyrescribe/Include/Lyrescribe/Haptics.h
 
   #our own definitions for constants;
-  Source/GLOBAL_CONSTANTS.h
+  Lyrescribe/Include/Lyrescribe/GLOBAL_CONSTANTS.h
   # TODO Potentially adding in the future
 
   #Source/LyrescribeApp.cpp
@@ -181,12 +181,12 @@ target_sources(${PROJECT_NAME}
 if (APPLE)
   target_sources(${PROJECT_NAME}
   PRIVATE
-    Source/Haptics/Haptics_mac.mm
+    Lyrescribe/Source/Haptics_mac.mm
   )
 else()
   target_sources(${PROJECT_NAME}
   PRIVATE
-    Source/Haptics/Haptics_stub.cpp
+    Lyrescribe/Source/Haptics_stub.cpp
   )
 endif()
 
@@ -220,6 +220,7 @@ juce_add_binary_data(LyrescribeBinaryData
     graphics/speakerOn.svg
 )
 # Creates an alias for easier linking to the previous binary data target.
+#otherwise it gets mapped to BinaryData
 add_library(Lyrescribe::BinaryData ALIAS LyrescribeBinaryData)
 
 #the juce modules we want to use
@@ -251,7 +252,8 @@ target_link_libraries(${PROJECT_NAME}
 # IMPORTANT: Tell CMake where to look for headers
 target_include_directories(${PROJECT_NAME}
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/Source
+        #${CMAKE_CURRENT_SOURCE_DIR}/Source
+        ${CMAKE_CURRENT_SOURCE_DIR}/Lyrescribe/Include/Lyrescribe
 )
 
 #don't need to build examples

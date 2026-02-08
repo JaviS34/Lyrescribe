@@ -66,10 +66,12 @@ public:
     ~MainComponent() override;
      
     //==============================================================================
-    void paint (juce::Graphics&) override;
+    void paint (juce::Graphics& g) override;
     void resized() override;
     void timerCallback() override;
     bool keyPressed(const juce::KeyPress &k) override;
+
+    
 
     //unused at the moment
     //void changeListenerCallback (juce::ChangeBroadcaster* source) override;
@@ -97,15 +99,21 @@ private:
     WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
 
 
-
     //OpenFile Button
     juce::TextButton openFileButton;
     //Open file Operation
     void openBtnClicked();
     
-    //file chooser
+    //File chooser
     std::unique_ptr<juce::FileChooser> chooser;
     CustomLookAndFeel customLookAndFeel;
+
+
+    //Bounds containers ====================================
+    juce::Rectangle<int> playbackCtrlsBounds;
+    juce::Rectangle<int> openFileBtnBounds;
+    juce::Rectangle<int> fileInfoBounds;
+    juce::Rectangle<int> waveformBounds;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 

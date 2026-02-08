@@ -5,10 +5,10 @@
 #include <juce_graphics/juce_graphics.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
-#include "Audio/AudioEngine.h"
-#include "State/AudioState.h"
+#include "AudioEngine.h"
+#include "AudioState.h"
 #include "GLOBAL_CONSTANTS.h"
-#include "Haptics/Haptics.h"
+#include "Haptics.h"
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
@@ -43,8 +43,10 @@ public:
     void mouseUp   (const juce::MouseEvent& e) override;
     void smoothScrub (double seconds);
 
+    void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
+
 private:
-    static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+    void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
     void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
     void changeListenerCallback(juce::ChangeBroadcaster* source) override{
        if(source == &thumbnail){
@@ -80,7 +82,7 @@ private:
     double const seekDuration = 0.1; //seek duration in seconds
 
     int timerRateHz = 120;
-
+ 
     enum class PlayheadMode
     {
         FollowingTransport,
@@ -90,4 +92,5 @@ private:
     PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
     double xToTime (float mouseX) const;
+    bool static constexpr drawRoundedCorners = true;
 };

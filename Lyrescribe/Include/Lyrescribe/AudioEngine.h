@@ -6,7 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#include "State/AudioState.h"
+#include "AudioState.h"
 
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.

@@ -6,11 +6,11 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
-#include "State/AudioState.h"
-#include "Audio/AudioEngine.h"
-#include "GUI/Components/WaveformDisplay.h"
+#include "AudioState.h"
+#include "AudioEngine.h"
+#include "WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
-#include "Haptics/Haptics.h"
+#include "Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
 
 //does this need a timer?
