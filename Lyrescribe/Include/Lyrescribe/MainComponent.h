@@ -18,6 +18,7 @@
 #include "PlaybackControls.h"
 #include "WaveformDisplay.h"
 #include "CustomLookAndFeel.h"
+#include "AppController.h"
 
 
 //must make our class definition inherit from the components we have
@@ -31,9 +32,10 @@ public:
                         //this value governs the resolution of the low quality view
                         thumbnail(1024,formatManager,thumbnailCache),
                         //this must be first since it's an argument to the following
-                        appState(),
+
                         audioEngine(appState, thumbnail, formatManager),
-                        playbackControls(appState,audioEngine),
+                        appController(appState,audioEngine),
+                        playbackControls(appState,appController),
                         waveformDisplay(appState,audioEngine,thumbnail)
 
                         {
@@ -107,6 +109,7 @@ private:
     // WATCH THE ORDER - stuff relies on each other
     ApplicationState appState;              // 1. Initialized first - State and update container
     AudioEngine audioEngine;            // 2. Uses appState
+    AppController appController;
     PlaybackControls playbackControls;  // 3. Uses appState & audioEngine
     WaveformDisplay waveformDisplay;    // 4. Uses appState & audioEngine
 
@@ -131,4 +134,8 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 
 };
+
+
+
+
 

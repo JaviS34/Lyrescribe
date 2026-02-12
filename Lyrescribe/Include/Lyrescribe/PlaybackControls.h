@@ -6,6 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "AppController.h"
 #include "ApplicationState.h"
 #include "AudioEngine.h"
 #include "WaveformDisplay.h"
@@ -21,9 +22,8 @@ class PlaybackControls:
         public juce::Timer{
     
 public:
-    PlaybackControls(ApplicationState& state, AudioEngine& engine):
-        appState(state),
-        audioEngine(engine){
+    PlaybackControls(ApplicationState& state, AppController& controller):
+        appState(state), appController(controller){
 
         //should be enough for the controls
         startTimerHz(60);
@@ -82,7 +82,7 @@ public:
         whoever "this" points to executes onClick.
         "this" being our button in this case
          */
-        playButton.onClick = [this] {playBtnClicked();};
+        playButton.onClick = [this] {appController.playPressed();};
         //playButton.onStateChange = {[this] {Haptics::tick();}};
         playButton.setEnabled(false);
 
@@ -186,7 +186,7 @@ private:
 
     //our appState
     ApplicationState& appState;
-    AudioEngine& audioEngine;
+    AppController& appController;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };

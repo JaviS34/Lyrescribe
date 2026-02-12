@@ -41,35 +41,40 @@ void PlaybackControls::playPauseBtnClicked(){
     if (appState.getPlaybackState() == PlaybackState::Playing)
         //if we're playing, change state to pausing
         //this flag will trigger a change update.
-        //appState.setRestartPlaybackFlag(true);
-        audioEngine.requestRestart();//================+TODO possible issue in this logic
+        appState.setRestartPlaybackFlag(true);
+        //audioEngine.requestRestart();//================+TODO possible issue in this logic
 }
 void PlaybackControls::playBtnClicked(){
     if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
         //if we're stopped or paused, restart playback
-        audioEngine.requestStart();
+        appState.changePlaybackState(PlaybackState::Playing);
+        //audioEngine.requestStart();
         return;
     }
     if (appState.getPlaybackState() == PlaybackState::Playing){
         //if we're playing, request restart
-        audioEngine.requestRestart();
+        appState.setRestartPlaybackFlag(true);
+        //audioEngine.requestRestart();
         return;
     }
 }
 void PlaybackControls::stopBtnClicked(){
     if (appState.getPlaybackState() == PlaybackState::Playing){
-        audioEngine.requestPause();
+        appState.changePlaybackState(PlaybackState::Pausing);
+        //audioEngine.requestPause();
         return;
     }
     if(appState.getPlaybackState() == PlaybackState::Paused){
-        audioEngine.requestStop();
+        appState.changePlaybackState(PlaybackState::Stopped);
+        //audioEngine.requestStop();
         return;
     }
 
 }
 void PlaybackControls::pauseBtnClicked(){
     if (appState.getPlaybackState() == PlaybackState::Playing)
-        audioEngine.requestPause();
+        appState.changePlaybackState(PlaybackState::Pausing);
+        //audioEngine.requestPause();
 }
 
 void PlaybackControls::sliderValueChanged (juce::Slider* slider){
@@ -77,7 +82,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
         if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
             Haptics::tick();
         }
-        audioEngine.requestVolume(volumeSlider.getValue());
+        //audioEngine.requestVolume(volumeSlider.getValue());
         volumeLastValue = volumeSlider.getValue();
     }
 
@@ -150,6 +155,7 @@ void PlaybackControls::resized(){
 }
 
 bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
+    /*
     //ignore if no file has been loaded
     if(appState.getFileLoadedFlag() == 0)
         return false;
@@ -181,7 +187,10 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
         return true;
     }
     return false;
+    */
+    return true;
 }
+
 bool PlaybackControls::keyStateChanged(bool isKeyDown) {
 
     if(appState.getPlayheadMode()==PlayheadMode::Scrubbing){
@@ -212,12 +221,12 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
 
 }
 
-//Timer Callbacks=======================================================================   
+//Timer Callbacks=======================================================================
 void PlaybackControls::timerCallback(){
         //JUCES code to format our display( ONLY DISPLAY)
         if (appState.getPlaybackState() == PlaybackState::Playing){
-            juce::RelativeTime position (audioEngine.getCurrentPosition());
-
+            //TODO remove engine direct call
+           /* juce::RelativeTime position (appState.getCurrentPosition());
             auto minutes = ((int) position.inMinutes()) % 60;
             auto seconds = ((int) position.inSeconds()) % 60;
             auto millis  = ((int) position.inMilliseconds()) % 1000;
@@ -225,6 +234,7 @@ void PlaybackControls::timerCallback(){
             auto positionString = juce::String::formatted ("%02d:%02d:%03d", minutes, seconds, millis);
 
             playbackLocationIndicator.setText (positionString, juce::dontSendNotification);
+            */
         }
         else
         {

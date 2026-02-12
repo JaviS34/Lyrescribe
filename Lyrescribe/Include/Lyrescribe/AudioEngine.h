@@ -12,7 +12,8 @@
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
 class AudioEngine :  public  juce::AudioAppComponent,
                      //private juce::Timer,
-                     private juce::ChangeListener
+                     private juce::ChangeListener,
+                    public juce::ChangeBroadcaster
 {
 
 public:
@@ -32,6 +33,7 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
+        appState.addChangeListener(this);
        requestVolume(1);
 
         //TODO THIS TIMER MAY NOT BE NEEDED
@@ -52,7 +54,7 @@ public:
     //! [releaseResources]
     void releaseResources() override;
 
-    double getCurrentPosition();
+
     double getFileLengthInSeconds() const {return fileLengthInSeconds;}
 
 
@@ -73,6 +75,9 @@ public:
     void requestStop();
     void requestVolume(double requestedVolume);
     void requestPositionShift(double secondsToRewind);
+
+    bool isPlaying() const { return playing; }
+    double getCurrentPosition();
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }
@@ -98,9 +103,6 @@ private:
     juce::AudioThumbnail& thumbnail;
     juce::AudioFormatManager& formatManager;
 
-
-
-    
     //Creating the reader that will read from format manager
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
     
@@ -117,6 +119,8 @@ private:
     // TODO address this later in a better spot
     bool restartRequested = false;
     double fileLengthInSeconds = 0.0;
+    std::atomic<bool> playing { false };
+    double currentPosition = 0.0;
    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 

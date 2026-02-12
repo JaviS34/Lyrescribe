@@ -28,9 +28,9 @@ void AudioEngine::releaseResources()
     transportSource.releaseResources();
 }
 
-double AudioEngine::getCurrentPosition()
-{
-    return transportSource.getCurrentPosition();
+double AudioEngine::getCurrentPosition(){
+    currentPosition = transportSource.getCurrentPosition();
+    return currentPosition;
 }
 
 bool AudioEngine::requestPlaybackPosition(double time) {
@@ -74,7 +74,8 @@ void AudioEngine::requestRestart()
  */
 void AudioEngine::requestStart()
 {
-    requestPlaybackState(PlaybackState::Starting);
+    //requestPlaybackState(PlaybackState::Starting);
+    startPlayback();
 }
 /**
  * Stops playback without affecting current playback location.
@@ -195,6 +196,10 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
             requestPlaybackState(PlaybackState::Starting);
         }
     }
+    //TODO implement a way to update based on the state
+    if (source == &appState) {
+
+    }
 }
 //updating our transport source state after the request has been executed
 void AudioEngine::updateTransportSourceState()
@@ -202,13 +207,23 @@ void AudioEngine::updateTransportSourceState()
     if (transportSource.isPlaying())
     {
         requestPlaybackState(PlaybackState::Playing);
+        playing = true;
+        sendChangeMessage();
     }
     //If NOT playing and Pausing was our previous state:
-    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Pausing)
+    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Pausing) {
         requestPlaybackState(PlaybackState::Paused);
+        playing = false;
+        sendChangeMessage();
+    }
+
     //If NOT playing and Stopping was our previous state:
-    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Stopping)
+    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Stopping) {
         requestPlaybackState(PlaybackState::Stopped);
+        playing = false;
+        sendChangeMessage();
+    }
+
 }
 
 void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)

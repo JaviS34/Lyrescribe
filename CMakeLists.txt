@@ -73,12 +73,14 @@ set(SourceFiles
   Lyrescribe/Source/MainComponent.cpp
   Lyrescribe/Source/AudioEngine.cpp
   Lyrescribe/Source/ApplicationState.cpp
+  Lyrescribe/Source/AppController.cpp
   Lyrescribe/Source/PlaybackControls.cpp
   Lyrescribe/Source/WaveformDisplay.cpp
   Lyrescribe/Source/CustomLookAndFeel.cpp
 
   Lyrescribe/Include/Lyrescribe/AudioEngine.h
   Lyrescribe/Include/Lyrescribe/ApplicationState.h
+        Lyrescribe/Include/Lyrescribe/AppController.h
   Lyrescribe/Include/Lyrescribe/PlaybackControls.h
   Lyrescribe/Include/Lyrescribe/WaveformDisplay.h
   Lyrescribe/Include/Lyrescribe/CustomLookAndFeel.h
