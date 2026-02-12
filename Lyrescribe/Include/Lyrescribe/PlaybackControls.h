@@ -21,17 +21,15 @@ class PlaybackControls:
         public juce::Timer{
     
 public:
-
-    
     PlaybackControls(ApplicationState& state, AudioEngine& engine):
-        audioState(state),
+        appState(state),
         audioEngine(engine){
 
         //should be enough for the controls
         startTimerHz(60);
 
         //listening to audio state so we can update
-        audioState.addChangeListener(this);
+        appState.addChangeListener(this);
 
         //adding out buttons to the Component
         using namespace Lyrescribe::BinaryData; {
@@ -43,12 +41,10 @@ public:
             pauseBtnIconHover = juce::Drawable::createFromImageData(pauseButtonLight_svg,pauseButtonLight_svgSize);
             pauseBtnIconDown  = juce::Drawable::createFromImageData(pauseButtonDark_svg,pauseButtonDark_svgSize);
 
-
             stopBtnIcon      = juce::Drawable::createFromImageData(stopButton_svg,stopButton_svgSize);
             stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg,stopButtonLight_svgSize);
             stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
         };
-
 
         //setting our buttons images=================================
         playButton.setImages (
@@ -57,7 +53,6 @@ public:
                 playBtnIconDown.get(),    // down
                 nullptr,               // disabled
                 nullptr
-
         );
 
         pauseButton.setImages (
@@ -66,7 +61,6 @@ public:
                 pauseBtnIconDown.get(),    // down
                 nullptr,               // disabled
                 nullptr
-
         );
 
         stopButton.setImages(
@@ -118,13 +112,12 @@ public:
         //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
         addAndMakeVisible(&playbackLocationIndicator);
-        
     }
 
     ~PlaybackControls() override
     {
         // Important: remove listener in destructor!
-        audioState.removeChangeListener(this);
+        appState.removeChangeListener(this);
         volumeSlider.removeListener(this);
     }
 
@@ -146,11 +139,10 @@ public:
     bool keyStateChanged(bool isKeyDown) override;
 
     //Member variables getters ==============================================
-
+    //TODO use this somewhere else and move them outside of here
     int getFastForwardKey(){return customFastForwardKey;}
     int getRewindKey(){return customRewindKey;}
 
-    
 private:
     
     //initializing our Buttons
@@ -171,18 +163,14 @@ private:
     std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
     juce::Rectangle<int> playbackButtons;
-
     juce::Label playbackLocationIndicator;
-
     juce::Slider volumeSlider;
     juce::Label volumeLabel;
     //double volumeCurrentValue = 0.0f;
 
     //Scrubbing Variables =======================================================
     double volumeLastValue = 0.0f;
-    double scrubDuration = 0.330;//in seconds
-    bool wasPlayingBeforeScrub = false;
-    bool isScrubbing = false;
+    //double scrubDuration = 0.330;//in seconds
     int scrubDirection = 0; //1 for forward, -1 for backwards
 
     //==================Keyboard Control Mappings================================
@@ -190,18 +178,14 @@ private:
     int customFastForwardKey = juce::KeyPress::rightKey;
     int togglePlaybackKey = juce::KeyPress::spaceKey;
 
-
-
-
-
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     
     //must override these
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    //our audioState
-    ApplicationState& audioState;
+    //our appState
+    ApplicationState& appState;
     AudioEngine& audioEngine;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)

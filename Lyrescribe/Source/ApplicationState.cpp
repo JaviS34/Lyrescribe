@@ -1,21 +1,8 @@
 #include "ApplicationState.h"
 
-#include <utility>
-
-
 //===========Transport Source Functions=======================
 
-/**
- * Returns the current audio state contained in the ApplicationState object.
- * @return the
- */
-PlaybackState ApplicationState::getPlaybackState()
-{
-    return playbackState;
-}
-
-void ApplicationState::changePlaybackState(PlaybackState newPlaybackState)
-{
+void ApplicationState::changePlaybackState(PlaybackState newPlaybackState){
     playbackState = newPlaybackState;
     sendChangeMessage();
 }
@@ -23,13 +10,11 @@ void ApplicationState::changePlaybackState(PlaybackState newPlaybackState)
  * Sets whether the audio engine should attempt to restart playback from the beginning.
  * @param restartFlag The value to set the flag to
  */
-void ApplicationState::setRestartPlaybackFlag(bool restartFlag)
-{
+void ApplicationState::setRestartPlaybackFlag(bool restartFlag){
     restartRequested = restartFlag;
     sendChangeMessage();
 }
-void ApplicationState::setFileLoadedFlag(bool fileLoaded)
-{
+void ApplicationState::setFileLoadedFlag(bool fileLoaded){
     fileLoadedCorrectly = fileLoaded;
     sendChangeMessage();
 }
@@ -38,5 +23,4 @@ void ApplicationState::setLoadedFileName(juce::String loadedFileName) {
     fileName = std::move(loadedFileName);
     sendChangeMessage();
 }
-
 

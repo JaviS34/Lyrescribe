@@ -21,7 +21,7 @@
 
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component, public juce::Timer
+class MainComponent  : public juce::Component, public juce::Timer, public juce::ValueTree::Listener
     
 {
 public:
@@ -31,10 +31,10 @@ public:
                         //this value governs the resolution of the low quality view
                         thumbnail(1024,formatManager,thumbnailCache),
                         //this must be first since it's an argument to the following
-                        audioState(),
-                        audioEngine(audioState, thumbnail, formatManager),
-                        playbackControls(audioState,audioEngine),
-                        waveformDisplay(audioState,audioEngine,thumbnail)
+                        appState(),
+                        audioEngine(appState, thumbnail, formatManager),
+                        playbackControls(appState,audioEngine),
+                        waveformDisplay(appState,audioEngine,thumbnail)
 
                         {
 
@@ -61,6 +61,11 @@ public:
         //float buttonOpacityDown = 0.5f;
         setSize(800,500);
 
+
+        static juce::Identifier nodeType {"PlayButton"};
+        juce::ValueTree myNode (nodeType);
+        myNode.addListener(this);
+
         startTimerHz(165);
 }
     ~MainComponent() override;
@@ -71,6 +76,12 @@ public:
     void timerCallback() override;
     bool keyPressed(const juce::KeyPress &k) override;
     bool keyStateChanged(bool isKeyDown) override;
+
+    void valueTreePropertyChanged(juce::ValueTree &treeWhosePropertyHasChanged, const juce::Identifier &property) override {
+
+    }
+
+
 
     
 
@@ -94,21 +105,21 @@ private:
     //initializing format manager. Allows reading different audio file types
     juce::AudioFormatManager formatManager;
     // WATCH THE ORDER - stuff relies on each other
-    ApplicationState audioState;              // 1. Initialized first
-    AudioEngine audioEngine;            // 2. Uses audioState
-    PlaybackControls playbackControls;  // 3. Uses audioState & audioEngine
-    WaveformDisplay waveformDisplay;    // 4. Uses audioState & audioEngine
+    ApplicationState appState;              // 1. Initialized first - State and update container
+    AudioEngine audioEngine;            // 2. Uses appState
+    PlaybackControls playbackControls;  // 3. Uses appState & audioEngine
+    WaveformDisplay waveformDisplay;    // 4. Uses appState & audioEngine
 
 
     //OpenFile Button
     juce::TextButton openFileButton;
     //Open file Operation
     void openBtnClicked();
+
     
     //File chooser
     std::unique_ptr<juce::FileChooser> chooser;
     CustomLookAndFeel customLookAndFeel;
-
 
     //Bounds containers ====================================
     //TODO may need to initialize these to prevent unitialized variable issues
@@ -120,3 +131,4 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 
 };
+

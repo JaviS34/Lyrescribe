@@ -11,6 +11,7 @@
 #include "Haptics.h"
 
 
+
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
                         private juce::ChangeListener,
@@ -19,14 +20,14 @@ class WaveformDisplay : public juce::Component,
 public:
 
     WaveformDisplay(ApplicationState& state, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
-            : audioState(state), audioEngine(engine),thumbnail(thumbnailIn){
-        audioState.addChangeListener(this);
+            : appState(state), audioEngine(engine), thumbnail(thumbnailIn){
+        appState.addChangeListener(this);
         thumbnail.addChangeListener(this);
         startTimerHz(160);
     }
 
     ~WaveformDisplay() override{
-        audioState.removeChangeListener(this);
+        appState.removeChangeListener(this);
         thumbnail.removeChangeListener(this);
     }
 
@@ -36,8 +37,8 @@ public:
         //Our bounds for the waveform
         auto thumbnailBounds = getLocalBounds();
 
-        // Check if file is loaded via our audioState (can also use thumbnail.getNumChannels() == 0)
-        if (!audioState.getFileLoadedFlag()) {
+        // Check if file is loaded via our appState (can also use thumbnail.getNumChannels() == 0)
+        if (!appState.getFileLoadedFlag()) {
             paintIfNoFileLoaded(g, thumbnailBounds);
         }
             
@@ -54,15 +55,13 @@ public:
 
     //void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
 
-
     //getting our private playhead mode
-    PlayheadMode getPlayheadMode(){return playheadMode;}
     void requestPlayheadPosition(double timeInSeconds);
 
 
 
 private:
-    ApplicationState& audioState;
+    ApplicationState& appState;
     AudioEngine& audioEngine;
     juce::AudioThumbnail& thumbnail;
 
@@ -83,7 +82,7 @@ private:
     //================Play Head ===========================
     juce::Rectangle<int> playHeadArea;
     bool wasPlaying = false;
-    double lastDragTime = -1.0;
+    double lastDragPos = -1.0;
     juce::uint32 lastHapticTime = 0;
 
     double displayedTime = 0.0;
@@ -98,7 +97,7 @@ private:
 
     //animating our playhead movement
     void animatePlayhead(double timeToShift, double duration);
-    PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
+    //PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
     double xToTime (float mouseX) const;
 

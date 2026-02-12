@@ -166,7 +166,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="R2sxcDneRihGeZEGgCkv" name="Playback Key Presses">
-    <mxGraphModel dx="1306" dy="857" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1244" dy="816" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -201,19 +201,19 @@
             <mxPoint x="220" y="400" as="targetPoint" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="DEPZV4skFx-c_487ApGK-1" edge="1" parent="1" source="q-vyL1IkVEx7H27nIfx4-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="q-vyL1IkVEx7H27nIfx4-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="q-vyL1IkVEx7H27nIfx4-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Pass to playback controls" vertex="1">
           <mxGeometry height="40" width="120" x="160" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="q-vyL1IkVEx7H27nIfx4-10" edge="1" parent="1" source="q-vyL1IkVEx7H27nIfx4-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="q-vyL1IkVEx7H27nIfx4-13">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="q-vyL1IkVEx7H27nIfx4-11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Update visuals" vertex="1">
+        <mxCell id="q-vyL1IkVEx7H27nIfx4-11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Update visuals" vertex="1">
           <mxGeometry height="40" width="120" x="160" y="400" as="geometry" />
         </mxCell>
         <mxCell id="q-vyL1IkVEx7H27nIfx4-12" edge="1" parent="1" source="q-vyL1IkVEx7H27nIfx4-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="q-vyL1IkVEx7H27nIfx4-16">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="q-vyL1IkVEx7H27nIfx4-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Set playhead mode to fastSeeking" vertex="1">
+        <mxCell id="q-vyL1IkVEx7H27nIfx4-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Set playhead mode to preview" vertex="1">
           <mxGeometry height="40" width="120" x="320" y="400" as="geometry" />
         </mxCell>
         <mxCell id="q-vyL1IkVEx7H27nIfx4-14" edge="1" parent="1" source="q-vyL1IkVEx7H27nIfx4-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="q-vyL1IkVEx7H27nIfx4-17">
@@ -230,9 +230,6 @@
         </mxCell>
         <mxCell id="q-vyL1IkVEx7H27nIfx4-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Commit visual position to playback position" vertex="1">
           <mxGeometry height="40" width="120" x="320" y="600" as="geometry" />
-        </mxCell>
-        <mxCell id="q-vyL1IkVEx7H27nIfx4-19" parent="1" style="whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Create function to change playhead state with optional commit to playback position?" vertex="1">
-          <mxGeometry height="120" width="120" x="480" y="560" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

@@ -4,14 +4,15 @@
 
      MainComponent::~MainComponent(){
          juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+
     // 2. Remove change listeners (prevent callbacks to destroyed object)
-    //audioState.removeChangeListener(this);
+    //appState.removeChangeListener(this);
 
     // 3. Shutdown audio system (AudioAppComponent method)
     //    This is CRITICAL - must happen before audioEngine is destroyed
     //shutdownAudio();
 
-    // 4. Everything else (audioState, audioEngine, playbackControls)
+    // 4. Everything else (appState, audioEngine, playbackControls)
     //    is destroyed automatically in reverse order of construction
 }
 //==============================================================================
@@ -32,7 +33,7 @@ void MainComponent::paint (juce::Graphics& g)
     //Font
     g.setColour(juce::Colours::black);
     g.setFont(juce::FontOptions(12.0f));
-    g.drawFittedText(audioState.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
+    g.drawFittedText(appState.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
     */
 }
 
@@ -106,6 +107,7 @@ bool MainComponent::keyStateChanged(bool isKeyDown) {
 }
 
 void MainComponent::timerCallback() {
+
     //waveformDisplay.repaint();
    // playbackControls.repaint();
 

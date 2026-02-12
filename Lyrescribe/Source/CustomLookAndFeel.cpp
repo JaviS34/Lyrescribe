@@ -88,16 +88,17 @@ CustomLookAndFeel::CustomLookAndFeel()
               LyreGlobals::PLAYBACK_CTRLS_BKG_COLOR);
 
     setColour(juce::Label::backgroundColourId,
-              juce::Colours::green);
+              LyreGlobals::PLAYBACK_CTRLS_BKG_COLOR);
 
     setColour(juce::Label::textColourId,
-              juce::Colours::purple);
+              juce::Colours::white);
 
     setColour(juce::Slider::textBoxOutlineColourId,
               juce::Colours::blue);
 
     setColour(juce::Slider::textBoxBackgroundColourId,
-              juce::Colours::green);
+              juce::Colours::grey);
+
     setColour(juce::TextButton::buttonColourId,
         LyreGlobals::BUTTON_COLOR);
 }

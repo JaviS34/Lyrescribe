@@ -19,27 +19,23 @@
  */
 
 enum class PlaybackState {
-
-    //Continuous verb forms are requests, the others are    actual condition (except for playing)
-    Starting,   //request
+    Starting,
     Playing,    //actual state
-    
-    Pausing,    //request
+    Pausing,
     Paused,     //actual state
-
-    Stopping,   //request
+    Stopping,
     Stopped,    //actual state
 };
 
 /**
  * Playhead modes to choose from.
  */
-enum class PlayheadMode
-{
-    FollowingTransport,
-    AnimatingSeek,
-    Scrubbing
+enum class PlayheadMode{
+    FollowingTransport, //the playhead follows the current playback position.
+    AnimatingSeek, //the playhead is animating a movement (TODO check if truly needed)
+    Scrubbing //the playhead is moving without changing the playback position
 };
+
 
 /**
  * This class serves as the middle man between user requests GUI/UI and
@@ -50,36 +46,55 @@ class ApplicationState: public juce::ChangeBroadcaster
 public:
     ApplicationState(){}
 
+    //Getters===================================================
     bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
+    double getLoadedFileLength() const{return loadedFileLength;}
+    juce::String getLoadedFileName(){return fileName;}
     bool  getRestartPlaybackFlag() const {return restartRequested;}
 
-    PlaybackState getPlaybackState();
-    double getLoadedFileLength(){return loadedFileLength;}
-    //
-    void changePlaybackState(PlaybackState newPlaybackState);
-    juce::String getLoadedFileName(){return fileName;}
+    PlaybackState getPlaybackState(){return playbackState;}
+    PlayheadMode getPlayheadMode(){return playheadMode;}
+    int getScrubDirection(){return scrubDirection;}
+    bool getWantsPlayback(){return wantsPlayback;}
 
-private:
-    //allowing only AudioEngine to be able to access these methods, since only it should write them.
-    friend class AudioEngine;
+    //Setters===================================================
+    void changePlaybackState(PlaybackState newPlaybackState);
+    void setPlayheadMode(PlayheadMode mode){playheadMode = mode;}
+    void setScrubDirection(int direction){scrubDirection = direction;}
+    void setWantsPlayback(bool want){wantsPlayback = want;}
     void setRestartPlaybackFlag(bool restartFlag);
     void setFileLoadedFlag(bool fileLoaded);
     void setLoadedFileName(juce::String fileName);
+    void setLoadedFileLength(double length){loadedFileLength = length;}
+
+
+private:
     /**
      * @brief The name of the file currently loaded. Equals "" if no file has been loaded.
      */
     juce::String fileName = "";
-    //void updateTransportSourceState();
-    //our restart flag
-    bool restartRequested = false;
     bool fileLoadedCorrectly = false;
-    bool isTimeShifting = false;
-
     double loadedFileLength = 0.0;
-    
+    bool restartRequested = false;
+
+
+    //=============New helper variables
+    //Intent
+    bool wantsPlayback = false;
+    //Interaction
+   // bool isPreviewing = false;
+   // bool isDraggingPlayhead = false;
+   // bool isFastSeeking = false;
+
+    //Timeline
+    double displayedPositionSeconds = 0.0;
+
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};
 
+    PlayheadMode playheadMode{PlayheadMode::FollowingTransport};
+    int scrubDirection = 0;//-1 for left, 1 for right
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ApplicationState)
-    
+
 };

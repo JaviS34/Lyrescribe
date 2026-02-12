@@ -19,13 +19,13 @@ public:
     //receiving references from MainComponent
     //this method gets called, takes a reference to the audio state
     explicit AudioEngine(ApplicationState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
-            audioState(state),
+            appState(state),
             thumbnail(thumbnailIn),
             formatManager(formatManagerIn)
             {
-        //We don't need to subscribe to audioState changes since the only place we write audioState is through AudioEngine
+        //We don't need to subscribe to appState changes since the only place we write appState is through AudioEngine
         //  thumbnail.addChangeListener(this);
-       // audioState.addChangeListener(this);
+       // appState.addChangeListener(this);
         //0 audio inputs, 2 audio outputs
         setAudioChannels(0,2);
 
@@ -40,7 +40,7 @@ public:
 
     //destructor for removing listener
     ~AudioEngine() override{
-        //audioState.removeChangeListener(this);
+        //appState.removeChangeListener(this);
         //thumbnail.removeChangeListener(this);
         transportSource.removeChangeListener(this);
         shutdownAudio();
@@ -94,7 +94,7 @@ private:
     void startPlayback();
     
     //reference to audio state from our main component
-    ApplicationState& audioState;
+    ApplicationState& appState;
     juce::AudioThumbnail& thumbnail;
     juce::AudioFormatManager& formatManager;
 

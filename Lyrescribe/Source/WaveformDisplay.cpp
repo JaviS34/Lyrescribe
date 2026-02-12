@@ -103,21 +103,20 @@ double WaveformDisplay::xToTime(float mouseX) const
 //TODO MESSED UP MOUSE LOGIC
 void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
     if (e.mods.isLeftButtonDown()) {
-        //startTime  = displayedTime;
         targetTime = xToTime((float)e.position.x);
         //seekProgress = 0.0;
         //haptic feedback variable
-        lastDragTime = targetTime;
-        displayedTime = targetTime;
+        lastDragPos = targetTime;
 
-        //playheadMode = PlayheadMode::AnimatingSeek;
-        playheadMode = PlayheadMode::AnimatingSeek;
-
-        wasPlaying = (audioState.getPlaybackState() == PlaybackState::Playing);
+        appState.setPlayheadMode(PlayheadMode::Scrubbing);
+        //TODO this moves to app state
+        /*
+        wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
         if (wasPlaying) {
             audioEngine.requestPause();
         }
         audioEngine.requestPlaybackPosition(targetTime);
+         */
     }
     
 }
@@ -126,11 +125,11 @@ void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
     if (e.mods.isLeftButtonDown()) {
         auto currentTime = xToTime((float)e.position.x);
 
-        if (lastDragTime >= 0.0)
-            checkForPeakCrossing(lastDragTime, currentTime);
+        if (lastDragPos >= 0.0)
+            checkForPeakCrossing(lastDragPos, currentTime);
 
-        lastDragTime = currentTime;
-        playheadMode = PlayheadMode::Scrubbing;
+        lastDragPos = currentTime;
+        appState.setPlayheadMode(PlayheadMode::Scrubbing);
         displayedTime = xToTime((float)e.position.x);
     }
 
@@ -152,8 +151,8 @@ void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
 
 void WaveformDisplay::requestPlayheadPosition(double timeInSeconds){
 
-    if (displayedTime > audioState.getLoadedFileLength())
-        displayedTime = audioState.getLoadedFileLength();
+    if (displayedTime > appState.getLoadedFileLength())
+        displayedTime = appState.getLoadedFileLength();
     if (displayedTime < 0)
         displayedTime = 0;
     displayedTime = timeInSeconds;
@@ -162,10 +161,11 @@ void WaveformDisplay::timerCallback(){
     const double frameTime = 1.0 / timerRateHz;
 
     //TODO possible better way to do this
-    if(playheadMode == PlayheadMode::AnimatingSeek || playheadMode == PlayheadMode::Scrubbing){
+    if(appState.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
+       appState.getPlayheadMode() == PlayheadMode::Scrubbing){
         animatePlayhead(0.330,seekDuration);
     }
-    if (playheadMode == PlayheadMode::FollowingTransport)
+    if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport)
     {
         displayedTime = audioEngine.getCurrentPosition();
     }
@@ -223,14 +223,14 @@ void WaveformDisplay::smoothScrub(double seconds){
         targetTime = 0;
 
     //setting our mode
-    playheadMode = PlayheadMode::AnimatingSeek;
+    appState.setPlayheadMode(PlayheadMode::AnimatingSeek);
 
 
 }
 
 void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
     //if animating, may be unnecessary
-    if (playheadMode == PlayheadMode::AnimatingSeek)
+    if (appState.getPlayheadMode() == PlayheadMode::AnimatingSeek)
     {
         seekProgress += timerRateHz / duration;
         seekProgress = juce::jmin (seekProgress, 1.0);
@@ -244,7 +244,7 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
                 targetTime);
 
         if (seekProgress >= 1.0){
-            playheadMode = PlayheadMode::FollowingTransport;
+            appState.setPlayheadMode(PlayheadMode::FollowingTransport);
         }
     }
 }

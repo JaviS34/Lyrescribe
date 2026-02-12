@@ -56,7 +56,7 @@ bool AudioEngine::requestPlaybackPosition(double time) {
  Once we do, isPlaying will be true and then we set the state to the correct thing.
  */
 
-//mainFileState = audioState.getPlaybackState()
+//mainFileState = appState.getPlaybackState()
 //==============================Playback Functions=====================================
 
 //Playback Functions ======== Requests
@@ -87,7 +87,7 @@ void AudioEngine::requestPause()
  * Stops playback and sets playback location to 0.
  */
 void AudioEngine::requestStop(){
-    if (audioState.getPlaybackState() == PlaybackState::Paused){
+    if (appState.getPlaybackState() == PlaybackState::Paused){
         requestPlaybackState(PlaybackState::Stopped);
         return;
     }
@@ -130,9 +130,9 @@ void AudioEngine::restartPlayback()
 {
     restartRequested = true;
     //TODO this flag may be useless since audioEngine does all of the writing
-    audioState.setRestartPlaybackFlag(true);
+    appState.setRestartPlaybackFlag(true);
     
-    if(audioState.getPlaybackState() == PlaybackState::Playing)
+    if(appState.getPlaybackState() == PlaybackState::Playing)
     {
         requestPlaybackState(PlaybackState::Stopping);
     }
@@ -155,7 +155,7 @@ void AudioEngine::stopPlayback(){
 }
 void AudioEngine::startPlayback() {
     //TODO this probably should be handled somewhere else
-    if(audioState.getFileLoadedFlag() == true)
+    if(appState.getFileLoadedFlag() == true)
         transportSource.start();
 }
 /**
@@ -166,7 +166,7 @@ void AudioEngine::requestPositionShift(double secondsToShift) {
     //TODO this could be done in the process section, deferring the call to avoid clicks and pops
     bool wasPlaying;
     //TODO need to implement only acting on the new duration after we let go of the key
-    audioState.getPlaybackState()==PlaybackState::Playing? wasPlaying=true : wasPlaying=false;
+    appState.getPlaybackState()==PlaybackState::Playing? wasPlaying=true : wasPlaying=false;
     if(wasPlaying) stopPlayback();
     double currentTime = transportSource.getCurrentPosition();
     double maxTime = transportSource.getLengthInSeconds();
@@ -184,12 +184,12 @@ void AudioEngine::requestPositionShift(double secondsToShift) {
 }
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
-    //input argument points to a change in our audioState
+    //input argument points to a change in our appState
     if (source == &transportSource) {
         //update our state
         updateTransportSourceState();
 
-        if (restartRequested && audioState.getPlaybackState() == PlaybackState::Stopped) {
+        if (restartRequested && appState.getPlaybackState() == PlaybackState::Stopped) {
             restartRequested = false;
             transportSource.setPosition(0.0);
             requestPlaybackState(PlaybackState::Starting);
@@ -204,26 +204,26 @@ void AudioEngine::updateTransportSourceState()
         requestPlaybackState(PlaybackState::Playing);
     }
     //If NOT playing and Pausing was our previous state:
-    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Pausing)
+    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Pausing)
         requestPlaybackState(PlaybackState::Paused);
     //If NOT playing and Stopping was our previous state:
-    else if (!transportSource.isPlaying() && audioState.getPlaybackState() == PlaybackState::Stopping)
+    else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Stopping)
         requestPlaybackState(PlaybackState::Stopped);
 }
 
 void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
 {
     //if no file has been loaded, ignore all playback commands.
-    if(audioState.getFileLoadedFlag()==false){
+    if(appState.getFileLoadedFlag()==false){
         return;
     }
 
-    if (audioState.getPlaybackState() != newPlaybackState)
+    if (appState.getPlaybackState() != newPlaybackState)
     {
         //different function that our outer one. Need to rename!
-        audioState.changePlaybackState(newPlaybackState);
+        appState.changePlaybackState(newPlaybackState);
         //switching our different play states
-        switch (audioState.getPlaybackState())
+        switch (appState.getPlaybackState())
         {
             case PlaybackState::Stopped:
                 //new playback position in seconds
@@ -235,7 +235,7 @@ void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
                 if (!transportSource.isPlaying())
                 {
                     // Already stopped → finalize immediately
-                    audioState.changePlaybackState(PlaybackState::Stopped);
+                    appState.changePlaybackState(PlaybackState::Stopped);
                 }
                 else
                 {
@@ -311,11 +311,11 @@ void AudioEngine::loadFile(const juce::File &file)
         //TODO relocate this logic and get rid of having thumbnail here. This is really visuals, not audio itself
         thumbnail.setSource(new juce::FileInputSource(file));
         std::cout << "Loaded!";
-        audioState.setFileLoadedFlag(true);
-        audioState.setLoadedFileName(file.getFileNameWithoutExtension());
+        appState.setFileLoadedFlag(true);
+        appState.setLoadedFileName(file.getFileNameWithoutExtension());
         //TODO may need to consolidate these two places
         fileLengthInSeconds = transportSource.getLengthInSeconds();
-        audioState.loadedFileLength = fileLengthInSeconds;
+        appState.setLoadedFileLength(fileLengthInSeconds);
     }
 }
 
