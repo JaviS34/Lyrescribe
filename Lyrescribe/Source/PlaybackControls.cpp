@@ -58,6 +58,7 @@ void PlaybackControls::playBtnClicked(){
         return;
     }
 }
+
 void PlaybackControls::stopBtnClicked(){
     if (appState.getPlaybackState() == PlaybackState::Playing){
         appState.changePlaybackState(PlaybackState::Pausing);

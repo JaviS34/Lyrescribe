@@ -3,7 +3,7 @@
 //==============================================================================
 
      MainComponent::~MainComponent(){
-         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+        // juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 
     // 2. Remove change listeners (prevent callbacks to destroyed object)
     //appState.removeChangeListener(this);
@@ -110,5 +110,6 @@ void MainComponent::timerCallback() {
 
     //waveformDisplay.repaint();
    // playbackControls.repaint();
+
 
 }

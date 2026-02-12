@@ -34,7 +34,8 @@ public:
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
         appState.addChangeListener(this);
-       requestVolume(1);
+        transportSource.setGain(1);
+       //requestVolume(1);
 
         //TODO THIS TIMER MAY NOT BE NEEDED
         //startTimer(40);
@@ -45,6 +46,7 @@ public:
         //appState.removeChangeListener(this);
         //thumbnail.removeChangeListener(this);
         transportSource.removeChangeListener(this);
+        appState.removeChangeListener(this);
         shutdownAudio();
     }
     //! [prepareToPlay]

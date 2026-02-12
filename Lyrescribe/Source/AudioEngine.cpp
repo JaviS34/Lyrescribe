@@ -29,8 +29,7 @@ void AudioEngine::releaseResources()
 }
 
 double AudioEngine::getCurrentPosition(){
-    currentPosition = transportSource.getCurrentPosition();
-    return currentPosition;
+    return transportSource.getCurrentPosition();
 }
 
 bool AudioEngine::requestPlaybackPosition(double time) {
@@ -74,8 +73,8 @@ void AudioEngine::requestRestart()
  */
 void AudioEngine::requestStart()
 {
-    //requestPlaybackState(PlaybackState::Starting);
-    startPlayback();
+    requestPlaybackState(PlaybackState::Starting);
+    //startPlayback();
 }
 /**
  * Stops playback without affecting current playback location.
@@ -83,6 +82,7 @@ void AudioEngine::requestStart()
 void AudioEngine::requestPause()
 {
     requestPlaybackState(PlaybackState::Pausing);
+    //pausePlayback();
 }
 /**
  * Stops playback and sets playback location to 0.
@@ -120,7 +120,7 @@ void AudioEngine::requestVolume (double requestedVolume)
         dB = juce::jmap (norm, 0.0f, 6.0f); // or 12.0f
     }
     //basically always running at -6db
-    transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
+    //transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
 }
 
 
@@ -230,6 +230,7 @@ void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
 {
     //if no file has been loaded, ignore all playback commands.
     if(appState.getFileLoadedFlag()==false){
+        DBG("file not loaded\n");
         return;
     }
 
@@ -260,6 +261,7 @@ void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
                 
             case PlaybackState::Playing:
                 //nothing at the moment
+
                 break;
                 
             case PlaybackState::Starting:
@@ -331,6 +333,7 @@ void AudioEngine::loadFile(const juce::File &file)
         //TODO may need to consolidate these two places
         fileLengthInSeconds = transportSource.getLengthInSeconds();
         appState.setLoadedFileLength(fileLengthInSeconds);
+
     }
 }
 

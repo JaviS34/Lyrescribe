@@ -16,20 +16,18 @@ public:
 
     }
     void changeListenerCallback(juce::ChangeBroadcaster* broadcaster) override {
-        if (broadcaster != nullptr) {
-            return;
+        if (broadcaster == &audioEngine) {
+            if (appState.getPlaybackState() == PlaybackState::Playing) {
+                DBG("Playing");
+            }
+            else {
+                DBG("Stopped");
+            }
+
         }
     }
 
-    void playPressed() {
-        //if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused)
-            {
-            //if we're stopped or paused, restart playback
-
-            audioEngine.requestStart();
-            return;
-        }
-    }
+    void playPressed();
     void stopPressed();
     void pausePressed();
     void fileSelected(const juce::File& file);

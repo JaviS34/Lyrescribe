@@ -22,7 +22,7 @@
 
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component, public juce::Timer, public juce::ValueTree::Listener
+class MainComponent  : public juce::Component, public juce::Timer
     
 {
 public:
@@ -46,6 +46,7 @@ public:
 
         //file chooser
         addAndMakeVisible (&openFileButton);
+
         //openFileButton.setLookAndFeel(&customLookAndFeel);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openBtnClicked(); };
@@ -63,11 +64,6 @@ public:
         //float buttonOpacityDown = 0.5f;
         setSize(800,500);
 
-
-        static juce::Identifier nodeType {"PlayButton"};
-        juce::ValueTree myNode (nodeType);
-        myNode.addListener(this);
-
         startTimerHz(165);
 }
     ~MainComponent() override;
@@ -78,14 +74,6 @@ public:
     void timerCallback() override;
     bool keyPressed(const juce::KeyPress &k) override;
     bool keyStateChanged(bool isKeyDown) override;
-
-    void valueTreePropertyChanged(juce::ValueTree &treeWhosePropertyHasChanged, const juce::Identifier &property) override {
-
-    }
-
-
-
-    
 
     //unused at the moment
     //void changeListenerCallback (juce::ChangeBroadcaster* source) override;

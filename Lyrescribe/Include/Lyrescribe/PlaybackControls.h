@@ -88,11 +88,11 @@ public:
 
         //same process for stop button
         addAndMakeVisible(&stopButton);
-        stopButton.onClick = [this] {stopBtnClicked();};
+        stopButton.onClick = [this] {appController.stopPressed();};
         stopButton.setEnabled(false);
 
         addAndMakeVisible(&pauseButton);
-        pauseButton.onClick = [this] {pauseBtnClicked();};
+        pauseButton.onClick = [this] {appController.pausePressed();};
         pauseButton.setEnabled(false);
 
         //sliders
@@ -114,8 +114,7 @@ public:
         addAndMakeVisible(&playbackLocationIndicator);
     }
 
-    ~PlaybackControls() override
-    {
+    ~PlaybackControls() override{
         // Important: remove listener in destructor!
         appState.removeChangeListener(this);
         volumeSlider.removeListener(this);
