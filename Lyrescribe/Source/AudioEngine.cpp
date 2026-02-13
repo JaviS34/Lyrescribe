@@ -28,6 +28,10 @@ void AudioEngine::releaseResources()
     transportSource.releaseResources();
 }
 
+/**
+ *
+ * @return Returns the current transport source position in seconds.
+ */
 double AudioEngine::getCurrentPosition() const {
     return transportSource.getCurrentPosition();
 }

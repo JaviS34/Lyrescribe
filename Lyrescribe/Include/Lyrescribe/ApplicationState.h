@@ -51,6 +51,8 @@ public:
     double          getLoadedFileLength()       const{return loadedFileLength;}
     juce::String    getLoadedFileName()         const {return fileName;}
     bool            getRestartPlaybackFlag()    const {return restartRequested;}
+    double          getDispPlaybackPosSec()     const {return displayedPositionSeconds;}
+    double          getPlaybackPosition()       const {return actualPlaybackPosition;}
 
     PlaybackState   getPlaybackState()          const {return playbackState;}
     PlayheadMode    getPlayheadMode()           const {return playheadMode;}
@@ -66,6 +68,8 @@ public:
     void setFileLoadedFlag      (bool fileLoaded);
     void setLoadedFileName      (juce::String fileName);
     void setLoadedFileLength    (double length){loadedFileLength = length;}
+    void setDispPlaybackPosSec  (double seconds){displayedPositionSeconds = seconds;}
+    void setPlaybackPosition    (double playbackPosition){actualPlaybackPosition = playbackPosition;}
 
 
 private:
@@ -88,6 +92,7 @@ private:
 
     //Timeline
     double displayedPositionSeconds = 0.0;
+    double actualPlaybackPosition = 0.0;
 
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};

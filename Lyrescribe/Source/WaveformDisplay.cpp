@@ -91,8 +91,7 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
 
 }
 
-double WaveformDisplay::xToTime(float mouseX) const
-{
+double WaveformDisplay::xToTime(float mouseX) const{
     auto bounds = getLocalBounds().toFloat();
     auto proportion =
             (mouseX - bounds.getX()) / bounds.getWidth();
@@ -100,15 +99,18 @@ double WaveformDisplay::xToTime(float mouseX) const
     return proportion * thumbnail.getTotalLength();
 }
 
-//TODO MESSED UP MOUSE LOGIC
+//TODO MESSED UP MOUSE LOGIC ------------- NEEDS FULL REWORK AND REIMPLEMENTATION
+//TODO potentially handle mouse logic somewhere else.
+//TODO pass the mouse event and position clicked to the controller and let it handle it.
 void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
     if (e.mods.isLeftButtonDown()) {
         targetTime = xToTime((float)e.position.x);
         //seekProgress = 0.0;
         //haptic feedback variable
         lastDragPos = targetTime;
-
-        appState.setPlayheadMode(PlayheadMode::Scrubbing);
+        audioEngine.requestPlaybackPosition(targetTime);
+        //TODO uncomment this and fix the modes!
+        //appState.setPlayheadMode(PlayheadMode::Scrubbing);
         //TODO this moves to app state
         /*
         wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
@@ -129,8 +131,10 @@ void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
             checkForPeakCrossing(lastDragPos, currentTime);
 
         lastDragPos = currentTime;
-        appState.setPlayheadMode(PlayheadMode::Scrubbing);
+        //TODO uncomment and fix!
+        //appState.setPlayheadMode(PlayheadMode::Scrubbing);
         displayedTime = xToTime((float)e.position.x);
+        audioEngine.requestPlaybackPosition(targetTime);
     }
 
 }
@@ -162,12 +166,11 @@ void WaveformDisplay::timerCallback(){
 
     //TODO possible better way to do this
     if(appState.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
-       appState.getPlayheadMode() == PlayheadMode::Scrubbing){
-        animatePlayhead(0.330,seekDuration);
+       appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+        displayedTime = appState.getDispPlaybackPosSec();
     }
-    if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport)
-    {
-        displayedTime = audioEngine.getCurrentPosition();
+    if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport){
+        displayedTime = appState.getDispPlaybackPosSec();
     }
     repaint();
 }
@@ -244,7 +247,7 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
                 targetTime);
 
         if (seekProgress >= 1.0){
-            appState.setPlayheadMode(PlayheadMode::FollowingTransport);
+           // appState.setPlayheadMode(PlayheadMode::FollowingTransport);
         }
     }
 }

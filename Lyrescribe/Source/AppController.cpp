@@ -7,6 +7,13 @@
 
 void AppController::timerCallback() {
     //update our position and app state
+    appState.setPlaybackPosition(audioEngine.getCurrentPosition());
+    if ((appState.getPlayheadMode() == PlayheadMode::Scrubbing) & keyboardScrubbing) {
+        appState.setDispPlaybackPosSec(appState.getDispPlaybackPosSec()+(0.330*appState.getScrubDirection()));
+    }
+    else if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport) {
+        appState.setDispPlaybackPosSec(appState.getPlaybackPosition());
+    }
 }
 
 void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster){
@@ -39,52 +46,152 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster)
     }
 }
 
+void AppController::pausePlayback() {
+    //If audio is playing, pause playback. Otherwise, do nothing
+    if (appState.getPlaybackState() == PlaybackState::Playing) {
+        appState.changePlaybackState(PlaybackState::Pausing);
+        audioEngine.requestStop();
+    }
+}
+void AppController::restartPlayback() {
+    restartRequested = true;
+    appState.setRestartPlaybackFlag(true);
+    if (appState.getPlaybackState() == PlaybackState::Playing) {
+        appState.changePlaybackState(PlaybackState::Stopping);
+        audioEngine.requestStop();
+    }
+    else {
+        appState.changePlaybackState(PlaybackState::Stopped);
+    }
+}
+void AppController::stopPlayback() {
+    if (appState.getPlaybackState() == PlaybackState::Playing) {
+        appState.changePlaybackState(PlaybackState::Stopping);
+        //Only stop if playback is actually happening
+        audioEngine.requestStop();
+    }
+    //If not playing sound, just change to stopped
+    else {
+        appState.changePlaybackState(PlaybackState::Stopped);
+    }
+    //Reset position on all cases
+    audioEngine.requestPlaybackPosition(0.0);
+}
+void AppController::startPlayback() {
+    //TODO what if it times out or there's an error?
+    if (appState.getPlaybackState() != PlaybackState::Playing) {
+        appState.changePlaybackState(PlaybackState::Starting);
+        audioEngine.requestStart();
+    }
+}
 
 void AppController::playBtnPressed() {
     //if we're stopped or paused, start playback
     if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
-        appState.changePlaybackState(PlaybackState::Starting);
-        audioEngine.requestStart();
+        startPlayback();
         return;
     }
     //If playing, we will restart
     if (appState.getPlaybackState() == PlaybackState::Playing) {
-        restartRequested = true;
-        appState.setRestartPlaybackFlag(true);
-
-        appState.changePlaybackState(PlaybackState::Stopping);
-        audioEngine.requestStop();
+        restartPlayback();
     }
 }
-
 void AppController::stopBtnPressed() {
     //If playing, first pause playback
     if (appState.getPlaybackState() == PlaybackState::Playing){
-        appState.changePlaybackState(PlaybackState::Pausing);
-        audioEngine.requestStop();
-        return;
+        pausePlayback();
     }
     //If audio is not playing, stop the playback (reset playback to 0)
     else{
-        appState.changePlaybackState(PlaybackState::Stopped);
-        audioEngine.requestPlaybackPosition(0.0);
-        return;
+        stopPlayback();
     }
 }
 void AppController::pauseBtnPressed() {
     //If audio is playing, pause playback. Otherwise, do nothing
     if (appState.getPlaybackState() == PlaybackState::Playing) {
-        appState.changePlaybackState(PlaybackState::Pausing);
-        audioEngine.requestStop();
+        pausePlayback();
         return;
     }
 }
 void AppController::loadFile(const juce::File& file) {
-   if  (audioEngine.loadFile(file)) {
-       appState.setFileLoadedFlag(true);
-       appState.setLoadedFileName(audioEngine.getFileName());
-       appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
-   }
+    if  (audioEngine.loadFile(file)) {
+        appState.setFileLoadedFlag(true);
+        appState.setLoadedFileName(audioEngine.getFileName());
+        appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+    }
+}
+
+void AppController::waveformClicked(double position) {
+    //TODO need to work on this
+    audioEngine.requestPlaybackPosition(position);
+}
+
+/**
+ *
+ * @param k Reference to the key pressed
+ * @return Returns true if press was handled/consumed by the function.
+ */
+bool AppController::keyPressHandler(const juce::KeyPress &k) {
+    //Passing these keys to our playback controls to handle
+    if (k.getKeyCode() == togglePlaybackKey
+        || k.getKeyCode() == customFastForwardKey
+        || k.getKeyCode() == customRewindKey){
+
+            //ignore if no file has been loaded
+            if(appState.getFileLoadedFlag() == 0)
+               return false;
+            if (k.getKeyCode() == togglePlaybackKey) {
+               if(appState.getPlaybackState() == PlaybackState::Playing){
+                   pausePlayback();
+                   return true;
+               }
+               if(appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
+                   startPlayback();
+                   return true;
+               }
+            }
+            if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey){
+               if(appState.getPlayheadMode()!=PlayheadMode::Scrubbing){
+                   keyboardScrubbing = true;
+                   appState.setPlayheadMode(PlayheadMode::Scrubbing);
+                   appState.setScrubDirection(k.getKeyCode() == customFastForwardKey? 1 : -1);
+                   if(appState.getPlaybackState() == PlaybackState::Playing){
+                       appState.setWantsPlayback(true);
+                       wasPlaying = true;
+                       //pausePlayback();
+                   }
+                   else{
+                       appState.setWantsPlayback(false);
+                       wasPlaying = false;
+                   }
+               }
+               return true;
+            }
+            return false;
+        }
+}
+
+
+bool AppController::keyStateChanged(bool isKeyDown) {
+
+    if(appState.getPlayheadMode()==PlayheadMode::Scrubbing){
+        if(! juce::KeyPress::isKeyCurrentlyDown(customRewindKey) &&
+        ! juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey)){
+
+            appState.setPlaybackPosition(appState.getDispPlaybackPosSec());
+            appState.setPlayheadMode(PlayheadMode::FollowingTransport);
+            audioEngine.requestPlaybackPosition(appState.getDispPlaybackPosSec());
+            keyboardScrubbing = false;
+            //TODO move this to the app state interaction.
+            if(appState.getWantsPlayback()) {
+                startPlayback();
+            }
+        }
+        //consumed the event even though we didn't do anything yet.
+        return true;
+    }
+    //did not consume the event
+    return false;
 }
 
 
