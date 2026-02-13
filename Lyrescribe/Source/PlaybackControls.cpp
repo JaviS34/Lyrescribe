@@ -32,51 +32,8 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState){
 }
 
 //=================Button Functions=====================================
-void PlaybackControls::playPauseBtnClicked(){
-    if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
-        //if we're stopped or paused, restart playback
-        appState.changePlaybackState(PlaybackState::Starting);
-        return;
-    }
-    if (appState.getPlaybackState() == PlaybackState::Playing)
-        //if we're playing, change state to pausing
-        //this flag will trigger a change update.
-        appState.setRestartPlaybackFlag(true);
-        //audioEngine.requestRestart();//================+TODO possible issue in this logic
-}
-void PlaybackControls::playBtnClicked(){
-    if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
-        //if we're stopped or paused, restart playback
-        appState.changePlaybackState(PlaybackState::Playing);
-        //audioEngine.requestStart();
-        return;
-    }
-    if (appState.getPlaybackState() == PlaybackState::Playing){
-        //if we're playing, request restart
-        appState.setRestartPlaybackFlag(true);
-        //audioEngine.requestRestart();
-        return;
-    }
-}
 
-void PlaybackControls::stopBtnClicked(){
-    if (appState.getPlaybackState() == PlaybackState::Playing){
-        appState.changePlaybackState(PlaybackState::Pausing);
-        //audioEngine.requestPause();
-        return;
-    }
-    if(appState.getPlaybackState() == PlaybackState::Paused){
-        appState.changePlaybackState(PlaybackState::Stopped);
-        //audioEngine.requestStop();
-        return;
-    }
 
-}
-void PlaybackControls::pauseBtnClicked(){
-    if (appState.getPlaybackState() == PlaybackState::Playing)
-        appState.changePlaybackState(PlaybackState::Pausing);
-        //audioEngine.requestPause();
-}
 
 void PlaybackControls::sliderValueChanged (juce::Slider* slider){
     if (slider == &volumeSlider){
@@ -104,28 +61,7 @@ void PlaybackControls::resized(){
     int playBtnSize  = 100;
     int sideBtnSize  = playBtnSize - 10;
     int spacing      = 12;
-/*
-    // 1️⃣ Center play button
-    playButton.centreWithSize(playBtnSize, playBtnSize);
 
-    auto playBounds = playButton.getBounds();
-
-    // 2️⃣ Left button
-    pauseButton.setBounds(
-            playBounds.getX() - spacing - sideBtnSize,
-            playBounds.getCentreY() - sideBtnSize / 2,
-            sideBtnSize,
-            sideBtnSize
-    );
-
-    // 3️⃣ Right button
-    stopButton.setBounds(
-            playBounds.getRight() + spacing,
-            playBounds.getCentreY() - sideBtnSize / 2,
-            sideBtnSize,
-            sideBtnSize
-    );
-    */
     //pauseButton.setSize(playBtnSize,playBtnSize);
     auto bounds = getLocalBounds().reduced(0);
     auto volumeBounds = bounds.removeFromLeft(bounds.getWidth()/3);
@@ -137,24 +73,9 @@ void PlaybackControls::resized(){
     playButton.setBounds(bounds.removeFromRight(50));
     stopButton.setBounds(bounds.removeFromRight(50));
     playbackLocationIndicator.setBounds(bounds.removeFromRight(100));
-
-    /*
-    playButton.centreWithSize(playBtnSize,playBtnSize);       //height
-
-    pauseButton.setBounds(playButton.getBounds().
-            withSizeKeepingCentre(sideBtnSize, sideBtnSize).
-            //need to account for pauseBtn width when calculating next x position with respect to right edge
-            withX(playButton.getX() - (sideBtnSize + spacing) ));
-
-    stopButton.setBounds(playButton.getBounds().
-            withSizeKeepingCentre(sideBtnSize, sideBtnSize).
-            withX(playButton.getX() + (playBtnSize + spacing))); //notice "+"
-
-    volumeSlider.setBounds(pauseButton.getBounds().withX(0).withWidth(pauseButton.getX()).reduced(5,0));
-    volumeLabel.setBounds(0,0);
-*/
 }
 
+//TODO move to app controller
 bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     /*
     //ignore if no file has been loaded
@@ -191,7 +112,7 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     */
     return true;
 }
-
+//TODO move to app controller
 bool PlaybackControls::keyStateChanged(bool isKeyDown) {
 
     if(appState.getPlayheadMode()==PlayheadMode::Scrubbing){
@@ -214,12 +135,11 @@ bool PlaybackControls::keyStateChanged(bool isKeyDown) {
 }
 
 //Listener Callbacks=======================================================================
-void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source)
-{
+//TODO - use value tree to update: better way.
+void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source){
     if (source == &appState){
         updateFromState(appState.getPlaybackState());
     }
-
 }
 
 //Timer Callbacks=======================================================================

@@ -12,26 +12,18 @@ public:
         audioEngine.addChangeListener(this);
         startTimerHz(30);
     }
-    void timerCallback() override {
+    //Handling-type functions
+    void timerCallback() override;
+    void changeListenerCallback(juce::ChangeBroadcaster* broadcaster) override;
 
-    }
-    void changeListenerCallback(juce::ChangeBroadcaster* broadcaster) override {
-        if (broadcaster == &audioEngine) {
-            if (appState.getPlaybackState() == PlaybackState::Playing) {
-                DBG("Playing");
-            }
-            else {
-                DBG("Stopped");
-            }
-
-        }
-    }
-
-    void playPressed();
-    void stopPressed();
-    void pausePressed();
-    void fileSelected(const juce::File& file);
+    //User interaction intent-functions
+    void playBtnPressed();
+    void stopBtnPressed();
+    void pauseBtnPressed();
+    void loadFile(const juce::File& file);
 private:
+    //Keeping track of the internal restart request. May not need the AppState one.
+    bool restartRequested = false;
     ApplicationState& appState;
     AudioEngine& audioEngine;
 

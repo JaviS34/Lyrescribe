@@ -28,10 +28,11 @@ void AudioEngine::releaseResources()
     transportSource.releaseResources();
 }
 
-double AudioEngine::getCurrentPosition(){
+double AudioEngine::getCurrentPosition() const {
     return transportSource.getCurrentPosition();
 }
 
+//TODO double check the variable used to verify is actually up to date
 bool AudioEngine::requestPlaybackPosition(double time) {
 
     if(time > fileLengthInSeconds)
@@ -44,55 +45,33 @@ bool AudioEngine::requestPlaybackPosition(double time) {
 }
 
 //=============================================================
-
-//pass pointer variable called source to the function
-//this function must be overriden, thus name cannot be named differently!
-//this function essentially tells us something in JUCE happened, a state changed
-//we then just check if it's our transportsource
+/*
+Pass pointer variable called source to the function
+this function must be overriden, thus name cannot be named differently!
+this function essentially tells us something in JUCE happened, a state changed
+we then just check if it's our transportsource
+*/
 /*
  We need this function because we command playback to begin in the buttons' functions,
  however, until JUCE begins actual playback we won't see that in this overriden function.
  Once we do, isPlaying will be true and then we set the state to the correct thing.
  */
 
-//mainFileState = appState.getPlaybackState()
 //==============================Playback Functions=====================================
-
-//Playback Functions ======== Requests
 
 //Public functions===========================
 /**
- * Restarts the playback back from 0.
- */
-void AudioEngine::requestRestart()
-{
-    restartPlayback();
-}
-/**
  * Starts playback from current playback position.
  */
-void AudioEngine::requestStart()
-{
-    requestPlaybackState(PlaybackState::Starting);
-    //startPlayback();
-}
-/**
- * Stops playback without affecting current playback location.
- */
-void AudioEngine::requestPause()
-{
-    requestPlaybackState(PlaybackState::Pausing);
-    //pausePlayback();
+void AudioEngine::requestStart(){
+    startPlayback();
 }
 /**
  * Stops playback and sets playback location to 0.
  */
 void AudioEngine::requestStop(){
-    if (appState.getPlaybackState() == PlaybackState::Paused){
-        requestPlaybackState(PlaybackState::Stopped);
-        return;
-    }
-    requestPlaybackState(PlaybackState::Stopping);
+    //TODO move these checks to app controller
+    stopPlayback();
 }
 
 /**
@@ -127,30 +106,8 @@ void AudioEngine::requestVolume (double requestedVolume)
 //===========================================
 
 //Private functions==========================
-void AudioEngine::restartPlayback()
-{
-    restartRequested = true;
-    //TODO this flag may be useless since audioEngine does all of the writing
-    appState.setRestartPlaybackFlag(true);
-    
-    if(appState.getPlaybackState() == PlaybackState::Playing)
-    {
-        requestPlaybackState(PlaybackState::Stopping);
-    }
 
-    else
-    {
-        //clearing flag since we may not service it afterwards.
-        restartRequested = false;
-        //need to start if we're not playing since this function handles both state transitions
-        //transportSource.start();
-        requestPlaybackState(PlaybackState::Starting);
-    }
-}
 
-void AudioEngine::pausePlayback(){
-        transportSource.stop();
-}
 void AudioEngine::stopPlayback(){
         transportSource.stop();
 }
@@ -184,49 +141,35 @@ void AudioEngine::requestPositionShift(double secondsToShift) {
 
 }
 
+
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
     //input argument points to a change in our appState
     if (source == &transportSource) {
         //update our state
         updateTransportSourceState();
-
-        if (restartRequested && appState.getPlaybackState() == PlaybackState::Stopped) {
-            restartRequested = false;
-            transportSource.setPosition(0.0);
-            requestPlaybackState(PlaybackState::Starting);
-        }
-    }
-    //TODO implement a way to update based on the state
-    if (source == &appState) {
-
+        sendChangeMessage();
     }
 }
-//updating our transport source state after the request has been executed
+
+/**
+ * Updates the internal parameter playing according to the actual state of the transportSource.
+ */
 void AudioEngine::updateTransportSourceState()
 {
-    if (transportSource.isPlaying())
-    {
-        requestPlaybackState(PlaybackState::Playing);
+    if (transportSource.isPlaying()){
         playing = true;
-        sendChangeMessage();
     }
     //If NOT playing and Pausing was our previous state:
     else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Pausing) {
-        requestPlaybackState(PlaybackState::Paused);
         playing = false;
-        sendChangeMessage();
     }
-
     //If NOT playing and Stopping was our previous state:
     else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Stopping) {
-        requestPlaybackState(PlaybackState::Stopped);
         playing = false;
-        sendChangeMessage();
     }
-
 }
-
-void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
+/*
+void AudioEngine::rrequestPlaybackState(PlaybackState newPlaybackState)
 {
     //if no file has been loaded, ignore all playback commands.
     if(appState.getFileLoadedFlag()==false){
@@ -279,6 +222,7 @@ void AudioEngine::requestPlaybackState(PlaybackState newPlaybackState)
         
     }
 }
+*/
 
 /*
 void AudioEngine::timerCallback()
@@ -312,7 +256,7 @@ void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
 }
  */
 
-void AudioEngine::loadFile(const juce::File &file)
+bool AudioEngine::loadFile(const juce::File &file)
 {
     stopPlayback();
     auto* reader = formatManager.createReaderFor (file);                 // [10]
@@ -327,14 +271,13 @@ void AudioEngine::loadFile(const juce::File &file)
         //also need to pass to the thumbnail, this should be the only thing we need it for
         //TODO relocate this logic and get rid of having thumbnail here. This is really visuals, not audio itself
         thumbnail.setSource(new juce::FileInputSource(file));
-        std::cout << "Loaded!";
-        appState.setFileLoadedFlag(true);
-        appState.setLoadedFileName(file.getFileNameWithoutExtension());
+        fileName = (file.getFileNameWithoutExtension());
         //TODO may need to consolidate these two places
         fileLengthInSeconds = transportSource.getLengthInSeconds();
-        appState.setLoadedFileLength(fileLengthInSeconds);
-
+        //loaded correctly
+        return true;
     }
+    return false;
 }
 
 

@@ -10,16 +10,21 @@
 
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
+/**
+ * This class just wraps around JUCE's audio processing.
+ * The AppState reference is read only to provide safety checks.
+ * This can potentially be removed in the future.
+ */
 class AudioEngine :  public  juce::AudioAppComponent,
                      //private juce::Timer,
                      private juce::ChangeListener,
-                    public juce::ChangeBroadcaster
+                     public juce::ChangeBroadcaster
 {
 
 public:
     //receiving references from MainComponent
     //this method gets called, takes a reference to the audio state
-    explicit AudioEngine(ApplicationState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
+    explicit AudioEngine(const ApplicationState& state, juce::AudioThumbnail& thumbnailIn, juce::AudioFormatManager& formatManagerIn):
             appState(state),
             thumbnail(thumbnailIn),
             formatManager(formatManagerIn)
@@ -33,7 +38,6 @@ public:
         //passing our Component object as a listener to respond
         //the class constructor must inherit from change listener for this to work
         transportSource.addChangeListener (this);
-        appState.addChangeListener(this);
         transportSource.setGain(1);
        //requestVolume(1);
 
@@ -46,19 +50,18 @@ public:
         //appState.removeChangeListener(this);
         //thumbnail.removeChangeListener(this);
         transportSource.removeChangeListener(this);
-        appState.removeChangeListener(this);
         shutdownAudio();
     }
     //! [prepareToPlay]
-    void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
+    void prepareToPlay      (int samplesPerBlockExpected, double sampleRate) override;
     //! [getNextAudioBlock]
-    void getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill) override;
+    void getNextAudioBlock  (const juce::AudioSourceChannelInfo& bufferToFill) override;
     //! [releaseResources]
     void releaseResources() override;
 
 
     double getFileLengthInSeconds() const {return fileLengthInSeconds;}
-
+    juce::String getFileName() const {return fileName;}
 
     bool requestPlaybackPosition(double time);
 
@@ -69,17 +72,20 @@ public:
                      double sourceSampleRateToCorrectFor,
                      int maxNumChannels);
                      */
-    void loadFile(const juce::File& file);
+    /**
+     * @param file the file to load
+     * @return Returns true if the file was loaded correctly.
+     */
+    bool loadFile(const juce::File& file);
 
-    void requestRestart();
     void requestStart();
-    void requestPause();
     void requestStop();
-    void requestVolume(double requestedVolume);
-    void requestPositionShift(double secondsToRewind);
+
+    void requestVolume          (double requestedVolume);
+    void requestPositionShift   (double secondsToRewind);
 
     bool isPlaying() const { return playing; }
-    double getCurrentPosition();
+    double getCurrentPosition() const;
 
     //retur TODO remove or relocate!!!!!!1
     //juce::AudioFormatManager& getFormatManager() { return formatManager; }
@@ -91,19 +97,17 @@ private:
     //void timerCallback() override;
     
     void updateTransportSourceState();
-    void requestPlaybackState(PlaybackState newPlaybackState);
+    void rrequestPlaybackState(PlaybackState newPlaybackState);
     //void thumbnailChanged();
 
     //Playback operations
-    void restartPlayback();
-    void pausePlayback();
     void stopPlayback();
     void startPlayback();
     
-    //reference to audio state from our main component
-    ApplicationState& appState;
-    juce::AudioThumbnail& thumbnail;
-    juce::AudioFormatManager& formatManager;
+    //Reference to audio state from our main component. Read only.
+    const ApplicationState&     appState;
+    juce::AudioThumbnail&       thumbnail;
+    juce::AudioFormatManager&   formatManager;
 
     //Creating the reader that will read from format manager
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
@@ -114,13 +118,10 @@ private:
      */
     juce::AudioTransportSource transportSource;
 
-    
-    //the updating of the actual state
-
-    //local variable for restartRequested
     // TODO address this later in a better spot
-    bool restartRequested = false;
+
     double fileLengthInSeconds = 0.0;
+    juce::String fileName = "";
     std::atomic<bool> playing { false };
     double currentPosition = 0.0;
    

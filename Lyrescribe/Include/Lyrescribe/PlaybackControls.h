@@ -82,17 +82,17 @@ public:
         whoever "this" points to executes onClick.
         "this" being our button in this case
          */
-        playButton.onClick = [this] {appController.playPressed();};
+        playButton.onClick = [this] {appController.playBtnPressed();};
         //playButton.onStateChange = {[this] {Haptics::tick();}};
         playButton.setEnabled(false);
 
         //same process for stop button
         addAndMakeVisible(&stopButton);
-        stopButton.onClick = [this] {appController.stopPressed();};
+        stopButton.onClick = [this] {appController.stopBtnPressed();};
         stopButton.setEnabled(false);
 
         addAndMakeVisible(&pauseButton);
-        pauseButton.onClick = [this] {appController.pausePressed();};
+        pauseButton.onClick = [this] {appController.pauseBtnPressed();};
         pauseButton.setEnabled(false);
 
         //sliders

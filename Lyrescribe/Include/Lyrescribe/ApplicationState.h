@@ -47,25 +47,25 @@ public:
     ApplicationState(){}
 
     //Getters===================================================
-    bool  getFileLoadedFlag() const {return fileLoadedCorrectly;}
-    double getLoadedFileLength() const{return loadedFileLength;}
-    juce::String getLoadedFileName(){return fileName;}
-    bool  getRestartPlaybackFlag() const {return restartRequested;}
+    bool            getFileLoadedFlag()         const {return fileLoadedCorrectly;}
+    double          getLoadedFileLength()       const{return loadedFileLength;}
+    juce::String    getLoadedFileName()         const {return fileName;}
+    bool            getRestartPlaybackFlag()    const {return restartRequested;}
 
-    PlaybackState getPlaybackState(){return playbackState;}
-    PlayheadMode getPlayheadMode(){return playheadMode;}
-    int getScrubDirection(){return scrubDirection;}
-    bool getWantsPlayback(){return wantsPlayback;}
+    PlaybackState   getPlaybackState()          const {return playbackState;}
+    PlayheadMode    getPlayheadMode()           const {return playheadMode;}
+    int             getScrubDirection()         const {return scrubDirection;}
+    bool            getWantsPlayback()          const {return wantsPlayback;}
 
     //Setters===================================================
-    void changePlaybackState(PlaybackState newPlaybackState);
-    void setPlayheadMode(PlayheadMode mode){playheadMode = mode;}
-    void setScrubDirection(int direction){scrubDirection = direction;}
-    void setWantsPlayback(bool want){wantsPlayback = want;}
-    void setRestartPlaybackFlag(bool restartFlag);
-    void setFileLoadedFlag(bool fileLoaded);
-    void setLoadedFileName(juce::String fileName);
-    void setLoadedFileLength(double length){loadedFileLength = length;}
+    void changePlaybackState    (PlaybackState newPlaybackState);
+    void setPlayheadMode        (PlayheadMode mode){playheadMode = mode;}
+    void setScrubDirection      (int direction){scrubDirection = direction;}
+    void setWantsPlayback       (bool want){wantsPlayback = want;}
+    void setRestartPlaybackFlag (bool restartFlag);
+    void setFileLoadedFlag      (bool fileLoaded);
+    void setLoadedFileName      (juce::String fileName);
+    void setLoadedFileLength    (double length){loadedFileLength = length;}
 
 
 private:
@@ -78,7 +78,7 @@ private:
     bool restartRequested = false;
 
 
-    //=============New helper variables
+    //=============TODO evaluate whether these should belong in the ValueTree
     //Intent
     bool wantsPlayback = false;
     //Interaction
@@ -91,8 +91,8 @@ private:
 
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState{PlaybackState::Stopped};
-
     PlayheadMode playheadMode{PlayheadMode::FollowingTransport};
+
     int scrubDirection = 0;//-1 for left, 1 for right
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ApplicationState)

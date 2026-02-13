@@ -65,21 +65,18 @@ void MainComponent::resized(){
 }
 
 
-void MainComponent::openBtnClicked()
-{
+void MainComponent::openBtnClicked(){
     chooser = std::make_unique<juce::FileChooser> ("Select a Wave file to play...",
                                                    juce::File{},
                                                    "*.wav,*.mp3");                     // [7]
     auto chooserFlags = juce::FileBrowserComponent::openMode
                         | juce::FileBrowserComponent::canSelectFiles;
 
-    chooser->launchAsync (chooserFlags, [this] (const juce::FileChooser& fc)     // [8]
-    {
+    chooser->launchAsync (chooserFlags, [this] (const juce::FileChooser& fc) {
         auto file = fc.getResult();
         //if valid file
-        if (file != juce::File{})                                                // [9]
-        {
-            audioEngine.loadFile(file);
+        if (file != juce::File{}){
+            appController.loadFile(file);
         }
     });
 }
