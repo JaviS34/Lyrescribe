@@ -22,7 +22,7 @@
 
 
 //must make our class definition inherit from the components we have
-class MainComponent  : public juce::Component, public juce::Timer
+class MainComponent  : public juce::Component, public juce::Timer, public juce::ApplicationCommandTarget
     
 {
 public:
@@ -34,10 +34,9 @@ public:
                         //this must be first since it's an argument to the following
 
                         audioEngine(appState, thumbnail, formatManager),
-                        appController(appState,audioEngine),
+                        appController(appState,audioEngine, appCommandManager),
                         playbackControls(appState,appController),
-                        waveformDisplay(appState,audioEngine,thumbnail)
-
+                        waveformDisplay(appState,appController,audioEngine,thumbnail)
                         {
 
         //setting our custom look and feel
@@ -46,7 +45,10 @@ public:
 
         //file chooser
         addAndMakeVisible (&openFileButton);
+        addAndMakeVisible(&playbackControls);
+        addAndMakeVisible(&waveformDisplay);
 
+        //Open File Button
         //openFileButton.setLookAndFeel(&customLookAndFeel);
         openFileButton.setButtonText ("Open Sound File...");
         openFileButton.onClick = [this] { openBtnClicked(); };
@@ -58,15 +60,24 @@ public:
         //adding wav and aiff as well as the ones in Projucer setup
         formatManager.registerBasicFormats();
 
-        addAndMakeVisible(&playbackControls);
-        addAndMakeVisible(&waveformDisplay);
         //float buttonOpacityOver = 0.8f;
         //float buttonOpacityDown = 0.5f;
         setSize(800,500);
 
         startTimerHz(165);
+        appCommandManager.setFirstCommandTarget(this);
+
+        //addKeyListener(appCommandManager.getKeyMappings());//directing all keyboard presses to our manager
+
 }
     ~MainComponent() override;
+
+    // ApplicationCommandTarget overrides===========================================
+    juce::ApplicationCommandTarget* getNextCommandTarget() override;
+    void                            getAllCommands(juce::Array<juce::CommandID>& commands) override;
+    void                            getCommandInfo(juce::CommandID commandID,
+                                                   juce::ApplicationCommandInfo& result) override;
+    bool                            perform(const juce::ApplicationCommandTarget::InvocationInfo& info) override;
      
     //==============================================================================
     void paint (juce::Graphics& g) override;
@@ -97,10 +108,17 @@ private:
     // WATCH THE ORDER - stuff relies on each other
     ApplicationState appState;              // 1. Initialized first - State and update container
     AudioEngine audioEngine;            // 2. Uses appState
-    AppController appController;
+    AppController appController;        //
     PlaybackControls playbackControls;  // 3. Uses appState & audioEngine
     WaveformDisplay waveformDisplay;    // 4. Uses appState & audioEngine
+    juce::ApplicationCommandManager appCommandManager; //This should give us a way to handle the commands.
+    //TODO command manager is only for discrete things! not continuous presses or anything like that.
+    //TODO think stuff like cmd+s, etc.
 
+    enum CommandIDs//TODO is this something that gets passed to the overriden function from JUCE?
+    {
+        togglePlayback = 0x2000 //the 2000 is to avoid reserved values that reside at lower numbhers.
+    };
 
     //OpenFile Button
     juce::TextButton openFileButton;

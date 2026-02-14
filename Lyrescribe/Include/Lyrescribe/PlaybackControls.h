@@ -17,18 +17,18 @@
 //does this need a timer?
 class PlaybackControls:
         public juce::Component,
-        private juce::ChangeListener,
-        private juce::Slider::Listener,
+        public juce::ChangeListener,
+        public juce::Slider::Listener,
         public juce::Timer{
     
 public:
     PlaybackControls(ApplicationState& state, AppController& controller):
         appState(state), appController(controller){
 
-        //should be enough for the controls
-        startTimerHz(60);
+        //Should be enough for the controls
+        startTimer(30);
 
-        //listening to audio state so we can update
+        //Listening to audio state so we can update
         appState.addChangeListener(this);
 
         //adding out buttons to the Component
@@ -46,7 +46,7 @@ public:
             stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
         };
 
-        //setting our buttons images=================================
+        //Setting our buttons images=================================
         playButton.setImages (
                 playBtnIcon.get(),        // normal
                 playBtnIconHover.get(),   // hover
@@ -71,7 +71,15 @@ public:
                 nullptr
         );
 
+        //Adding and making visible ==========================
         addAndMakeVisible(&playButton);
+        addAndMakeVisible(&stopButton);
+        addAndMakeVisible(&pauseButton);
+        addAndMakeVisible(&volumeSlider);
+        addAndMakeVisible(&volumeLabel);
+        addAndMakeVisible(&playbackLocationIndicator);
+
+        //Assigning lambdas===================================
         /*Binding our button to the function upon click
         accessible now that we've added the reference in add and make visible
         Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
@@ -84,19 +92,18 @@ public:
          */
         playButton.onClick = [this] {appController.playBtnPressed();};
         //playButton.onStateChange = {[this] {Haptics::tick();}};
-        playButton.setEnabled(false);
-
-        //same process for stop button
-        addAndMakeVisible(&stopButton);
         stopButton.onClick = [this] {appController.stopBtnPressed();};
-        stopButton.setEnabled(false);
-
-        addAndMakeVisible(&pauseButton);
         pauseButton.onClick = [this] {appController.pauseBtnPressed();};
-        pauseButton.setEnabled(false);
+        //TODO evaluate whether this is useful to handle outside of here or just use the callback.
+        //volumeSlider.onValueChange = [this] {(appController.volumeSliderChanged(volumeSlider.getValue()));};
 
-        //sliders
-        addAndMakeVisible(&volumeSlider);
+        //Setting enable state===============================
+        playButton.setEnabled(false);
+        stopButton.setEnabled(false);
+        pauseButton.setEnabled(false);
+        volumeSlider.setEnabled(false);
+
+        //Slider
         volumeSlider.addListener(this);
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
         volumeSlider.setRange(30,200,0.01);
@@ -106,12 +113,9 @@ public:
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
-
-        addAndMakeVisible(&volumeLabel);
         volumeLabel.setText("Volume",juce::dontSendNotification);
         //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
-        addAndMakeVisible(&playbackLocationIndicator);
     }
 
     ~PlaybackControls() override{
@@ -124,18 +128,13 @@ public:
     void updateFromState(PlaybackState currentPlaybackState);
 
     //=================Button Functions=====================================
-    void playPauseBtnClicked();
-
-    void playBtnClicked();
-    void stopBtnClicked();
-    void pauseBtnClicked();
     void sliderValueChanged (juce::Slider* slider) override;
     bool keyPressed(const juce::KeyPress &k) override;
 
     //Timer callback=========================================================
     void timerCallback() override;
     //Key change ============================================================
-    bool keyStateChanged(bool isKeyDown) override;
+   // bool keyStateChanged(bool isKeyDown) override;
 
     //Member variables getters ==============================================
     //TODO use this somewhere else and move them outside of here

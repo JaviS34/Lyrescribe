@@ -262,13 +262,15 @@ void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
 
 bool AudioEngine::loadFile(const juce::File &file)
 {
-    stopPlayback();
+    if (appState.getPlaybackState()==PlaybackState::Playing) {
+        stopPlayback();
+    }
     auto* reader = formatManager.createReaderFor (file);                 // [10]
 
     if (reader != nullptr)
     {
         auto newSource = std::make_unique<juce::AudioFormatReaderSource> (reader, true);   // [11]
-
+        //should handle resetting position to 0
         transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
         //TODO investigate release vs reset                                                     // [13]
         readerSource.reset (newSource.release());                                          // [14]

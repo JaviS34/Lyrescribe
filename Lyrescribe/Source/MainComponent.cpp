@@ -15,6 +15,35 @@
     // 4. Everything else (appState, audioEngine, playbackControls)
     //    is destroyed automatically in reverse order of construction
 }
+
+juce::ApplicationCommandTarget * MainComponent::getNextCommandTarget() {
+         return nullptr;//handling everything in main component for now, so we don't direct to the next one
+}
+
+void MainComponent::getAllCommands(juce::Array<juce::CommandID> &commands) {
+         commands.add(togglePlayback);
+}
+
+void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo &result) {
+
+         if (commandID == togglePlayback){
+             result.setInfo("Toggle Playback",
+                            "Starts or stops playback",
+                            "Transport",
+                            0);
+             result.addDefaultKeypress(juce::KeyPress::spaceKey, 0);
+         }
+}
+
+bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo &info) {
+         if (info.commandID == togglePlayback){
+             appController.togglePlayback();
+             DBG("Performed");
+             return true;
+         }
+         return false;
+}
+
 //==============================================================================
 
 
@@ -81,7 +110,9 @@ void MainComponent::openBtnClicked(){
     });
 }
 
-
+/*TODO fix the calls here. Move the handler call to the keystate changed, or remove
+ *TODO the keystatechanged being passed down. It prevents keyPressed from firing somehow.
+ */
 bool MainComponent::keyPressed(const juce::KeyPress &k) {
     return appController.keyPressHandler(k);
 }
@@ -106,3 +137,5 @@ void MainComponent::timerCallback() {
 
 
 }
+
+

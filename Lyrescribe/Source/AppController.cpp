@@ -27,11 +27,13 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster)
             //Were we trying to pause?
             if (appState.getPlaybackState() == PlaybackState::Pausing) {
                 appState.changePlaybackState(PlaybackState::Paused);
+                DBG("Paused");
             }
             //Were we trying to stop?
             else if (appState.getPlaybackState() == PlaybackState::Stopping) {
                 //Stopped needs to be coupled to playback position of 0
                 appState.changePlaybackState(PlaybackState::Stopped);
+                DBG("Stopped");
                 audioEngine.requestPlaybackPosition(0.0);
             }
         }
@@ -85,6 +87,16 @@ void AppController::startPlayback() {
     }
 }
 
+void AppController::togglePlayback() {
+    if (appState.getPlaybackState() == PlaybackState::Playing) {
+        pausePlayback();
+    }
+    else {
+        startPlayback();
+    }
+    DBG("Toggled");
+}
+
 void AppController::playBtnPressed() {
     //if we're stopped or paused, start playback
     if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
@@ -113,6 +125,9 @@ void AppController::pauseBtnPressed() {
         return;
     }
 }
+void AppController::volumeSliderChanged(double newValue) {
+    newValue/100;
+}
 void AppController::loadFile(const juce::File& file) {
     if  (audioEngine.loadFile(file)) {
         appState.setFileLoadedFlag(true);
@@ -121,6 +136,7 @@ void AppController::loadFile(const juce::File& file) {
     }
 }
 
+//TODO only allow one type of scrubbing (Ignore clicks while using keyboard)
 void AppController::waveformClicked(double position) {
     //TODO need to work on this
     audioEngine.requestPlaybackPosition(position);
@@ -167,10 +183,10 @@ bool AppController::keyPressHandler(const juce::KeyPress &k) {
                }
                return true;
             }
-            return false;
-        }
-}
 
+        }
+    return false;
+}
 
 bool AppController::keyStateChanged(bool isKeyDown) {
 
@@ -192,6 +208,14 @@ bool AppController::keyStateChanged(bool isKeyDown) {
     }
     //did not consume the event
     return false;
+}
+
+//Aux functions
+float dBToVolume(float const dB){
+    return powf(10.0f, 0.05f * dB);
+}
+float VolumeTodB(float const volume) {
+    return 20.0f * log10f(volume);
 }
 
 

@@ -1,8 +1,11 @@
 #include "PlaybackControls.h"
 
+
 void PlaybackControls::updateFromState(PlaybackState currentPlaybackState){
     //Only evaluate if we've loaded a file
     if(appState.getFileLoadedFlag()) {
+
+        volumeSlider.setEnabled(true);
 
         if (currentPlaybackState == PlaybackState::Playing){
             playButton.setEnabled(true);
@@ -27,8 +30,10 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState){
         playButton.setEnabled(false);
         stopButton.setEnabled(false);
         pauseButton.setEnabled(false);
+        volumeSlider.setEnabled(false);
         return;
     }
+
 }
 
 //=================Button Functions=====================================
@@ -40,6 +45,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
         if(int(volumeSlider.getValue()) % 25 == 0 && int(volumeLastValue) != int(volumeSlider.getValue())){
             Haptics::tick();
         }
+        appController.volumeSliderChanged(volumeSlider.getValue());
         //audioEngine.requestVolume(volumeSlider.getValue());
         volumeLastValue = volumeSlider.getValue();
     }
@@ -48,6 +54,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
 
 void PlaybackControls::paint(juce::Graphics& g){
     float const cornerRoundness =  LyreGlobals::CORNER_ROUNDNESS;
+
     g.setColour(LyreGlobals::PLAYBACK_CTRLS_BKG_COLOR);
     juce::Path clipPath;
     clipPath.addRoundedRectangle(getLocalBounds(), cornerRoundness);
@@ -56,11 +63,28 @@ void PlaybackControls::paint(juce::Graphics& g){
     g.fillAll();
     g.restoreState();
 
+    const juce::FontOptions fontOptionsEditing{LyreGlobals::TIME_LABEL_SIZE+3};
+    const juce::FontOptions fontOptionsNormal{LyreGlobals::TIME_LABEL_SIZE};
+    //Font settings
+    if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+        playbackLocationIndicator.setFont(fontOptionsEditing);
+        resized();
+        playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
+    }
+    else {
+        playbackLocationIndicator.setFont(fontOptionsNormal);
+        resized();
+        playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
+    }
+
+
 }
 void PlaybackControls::resized(){
     int playBtnSize  = 100;
     int sideBtnSize  = playBtnSize - 10;
     int spacing      = 12;
+
+
 
     //pauseButton.setSize(playBtnSize,playBtnSize);
     auto bounds = getLocalBounds().reduced(0);
@@ -75,7 +99,7 @@ void PlaybackControls::resized(){
     playbackLocationIndicator.setBounds(bounds.removeFromRight(100));
 }
 
-//TODO move to app controller
+//TODO check if this is worth keeping here or just getting rid of it completely.
 bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     /*
     //ignore if no file has been loaded
@@ -112,27 +136,6 @@ bool PlaybackControls::keyPressed(const juce::KeyPress &k) {
     */
     return true;
 }
-//TODO move to app controller
-bool PlaybackControls::keyStateChanged(bool isKeyDown) {
-
-    if(appState.getPlayheadMode()==PlayheadMode::Scrubbing){
-        if(! juce::KeyPress::isKeyCurrentlyDown(customRewindKey) &&
-        ! juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey)){
-
-            appState.setPlayheadMode(PlayheadMode::FollowingTransport);
-            //TODO move this to the app state interaction.
-            /*
-            if(appState.getWantsPlayback()) {
-                audioEngine.requestStart();
-            }
-             */
-        }
-        //consumed the event even though we didn't do anything yet.
-        return true;
-    }
-    //did not consume the event
-    return false;
-}
 
 //Listener Callbacks=======================================================================
 //TODO - use value tree to update: better way.
@@ -145,21 +148,25 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source){
 //Timer Callbacks=======================================================================
 void PlaybackControls::timerCallback(){
         //JUCES code to format our display( ONLY DISPLAY)
-        if (appState.getPlaybackState() == PlaybackState::Playing){
-            //TODO remove engine direct call
-           /* juce::RelativeTime position (appState.getCurrentPosition());
-            auto minutes = ((int) position.inMinutes()) % 60;
-            auto seconds = ((int) position.inSeconds()) % 60;
-            auto millis  = ((int) position.inMilliseconds()) % 1000;
+        if (appState.getFileLoadedFlag()) {
+            //TODO Don't see a reason why it's needed to actually check if we're playing
+            //if (appState.getPlaybackState() == PlaybackState::Playing)
+                {
 
-            auto positionString = juce::String::formatted ("%02d:%02d:%03d", minutes, seconds, millis);
+                juce::RelativeTime position (appState.getDispPlaybackPosSec());
+                auto minutes = ((int) position.inMinutes()) % 60;
+                auto seconds = ((int) position.inSeconds()) % 60;
+                auto millis  = ((int) position.inMilliseconds()) % 1000;
 
-            playbackLocationIndicator.setText (positionString, juce::dontSendNotification);
-            */
+                auto positionString = juce::String::formatted ("%02d:%02d:%03d", minutes, seconds, millis);
+                playbackLocationIndicator.setText (positionString, juce::dontSendNotification);
+
+                }
         }
-        else
-        {
-            playbackLocationIndicator.setText ("Stopped", juce::dontSendNotification);
+        else {
+            playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
+            playbackLocationIndicator.setText ("", juce::dontSendNotification);
+
         }
     repaint();
 }
