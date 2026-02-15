@@ -48,10 +48,10 @@ public:
 
     //Getters===================================================
     bool            getFileLoadedFlag()         const {return fileLoadedCorrectly;}
-    double          getLoadedFileLength()       const{return loadedFileLength;}
+    double          getLoadedFileLengthSeconds()const {return loadedFileLength;}
     juce::String    getLoadedFileName()         const {return fileName;}
     bool            getRestartPlaybackFlag()    const {return restartRequested;}
-    double          getDispPlaybackPosSec()     const {return displayedPositionSeconds;}
+    double          getVisualPlaybackPosition() const {return displayedPositionSeconds;}
     double          getPlaybackPosition()       const {return actualPlaybackPosition;}
 
     PlaybackState   getPlaybackState()          const {return playbackState;}
@@ -60,16 +60,16 @@ public:
     bool            getWantsPlayback()          const {return wantsPlayback;}
 
     //Setters===================================================
-    void changePlaybackState    (PlaybackState newPlaybackState);
-    void setPlayheadMode        (PlayheadMode mode){playheadMode = mode;}
-    void setScrubDirection      (int direction){scrubDirection = direction;}
-    void setWantsPlayback       (bool want){wantsPlayback = want;}
-    void setRestartPlaybackFlag (bool restartFlag);
-    void setFileLoadedFlag      (bool fileLoaded);
-    void setLoadedFileName      (juce::String fileName);
-    void setLoadedFileLength    (double length){loadedFileLength = length;}
-    void setDispPlaybackPosSec  (double seconds){displayedPositionSeconds = seconds;}
-    void setPlaybackPosition    (double playbackPosition){actualPlaybackPosition = playbackPosition;}
+    void setPlaybackState          (PlaybackState newPlaybackState);
+    void setPlayheadMode           (PlayheadMode mode);
+    void setScrubDirection         (int direction){scrubDirection = direction;}
+    void setWantsPlayback          (bool want){wantsPlayback = want;}
+    void setRestartPlaybackFlag    (bool restartFlag);
+    void setFileLoadedFlag         (bool fileLoaded);
+    void setLoadedFileName         (juce::String fileName);
+    void setLoadedFileLength       (double length){loadedFileLength = length;}
+    void setVisualPlaybackPosition (double seconds){displayedPositionSeconds = seconds;}
+    void setPlaybackPosition       (double playbackPosition){actualPlaybackPosition = playbackPosition;}
 
 
 private:
@@ -95,8 +95,8 @@ private:
     double actualPlaybackPosition = 0.0;
 
     //instantiating our enum for our main file with stopped
-    PlaybackState playbackState{PlaybackState::Stopped};
-    PlayheadMode playheadMode{PlayheadMode::FollowingTransport};
+    PlaybackState playbackState {PlaybackState::Stopped};
+    PlayheadMode playheadMode   {PlayheadMode::FollowingTransport};
 
     int scrubDirection = 0;//-1 for left, 1 for right
 

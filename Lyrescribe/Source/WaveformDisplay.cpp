@@ -108,17 +108,15 @@ void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
         //seekProgress = 0.0;
         //haptic feedback variable
         lastDragPos = targetTime;
-        audioEngine.requestPlaybackPosition(targetTime);
-        //TODO uncomment this and fix the modes!
-        //appState.setPlayheadMode(PlayheadMode::Scrubbing);
-        //TODO this moves to app state
-        /*
         wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
+        appController.setPlayheadMode(PlayheadMode::Scrubbing);
         if (wasPlaying) {
-            audioEngine.requestPause();
+            appController.pausePlayback();
         }
-        audioEngine.requestPlaybackPosition(targetTime);
-         */
+        appController.setStateVisualPlaybackPosition(targetTime);
+        //TODO uncomment this and fix the modes!
+
+        //TODO this moves to app state
     }
     
 }
@@ -131,10 +129,10 @@ void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
             checkForPeakCrossing(lastDragPos, currentTime);
 
         lastDragPos = currentTime;
-        //TODO uncomment and fix!
-        //appState.setPlayheadMode(PlayheadMode::Scrubbing);
+
+        appController.setPlayheadMode(PlayheadMode::Scrubbing);
         displayedTime = xToTime((float)e.position.x);
-        audioEngine.requestPlaybackPosition(targetTime);
+        appController.setStateVisualPlaybackPosition(targetTime);
     }
 
 }
@@ -145,18 +143,15 @@ void WaveformDisplay::mouseUp   (const juce::MouseEvent& e){
         if(seekProgress>=1.0){
             //playheadMode = PlayheadMode::FollowingTransport;
         }
-        audioEngine.requestPlaybackPosition(targetTime);
-        if (wasPlaying) {
-            audioEngine.requestStart();
-            wasPlaying = false;
-        }
+        appController.setStateVisualPlaybackPosition(targetTime);
+        appController.setPlayheadMode(PlayheadMode::FollowingTransport);
     }
 }
 
 void WaveformDisplay::requestPlayheadPosition(double timeInSeconds){
 
-    if (displayedTime > appState.getLoadedFileLength())
-        displayedTime = appState.getLoadedFileLength();
+    if (displayedTime > appState.getLoadedFileLengthSeconds())
+        displayedTime = appState.getLoadedFileLengthSeconds();
     if (displayedTime < 0)
         displayedTime = 0;
     displayedTime = timeInSeconds;
@@ -167,10 +162,10 @@ void WaveformDisplay::timerCallback(){
     //TODO possible better way to do this
     if(appState.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
        appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
-        displayedTime = appState.getDispPlaybackPosSec();
+        displayedTime = appState.getVisualPlaybackPosition();
     }
     if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport){
-        displayedTime = appState.getDispPlaybackPosSec();
+        displayedTime = appState.getVisualPlaybackPosition();
     }
     repaint();
 }
@@ -213,20 +208,20 @@ void WaveformDisplay::smoothScrub(double seconds){
     //isAnimatingSeek = true;
     //In case we repeat the action
 
-    double currentTime = audioEngine.getCurrentPosition();
+    double currentTime = appState.getPlaybackPosition();
 
     startTime = currentTime;
 
     targetTime = currentTime + seconds;
 
-    double fileLength = audioEngine.getFileLengthInSeconds();
+    double fileLength = appState.getLoadedFileLengthSeconds();
     if (targetTime > fileLength)
         targetTime = fileLength;
     if (targetTime < 0)
         targetTime = 0;
 
     //setting our mode
-    appState.setPlayheadMode(PlayheadMode::AnimatingSeek);
+    appController.setPlayheadMode(PlayheadMode::AnimatingSeek);
 
 
 }
@@ -238,7 +233,7 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
         seekProgress += timerRateHz / duration;
         seekProgress = juce::jmin (seekProgress, 1.0);
 
-        startTime=audioEngine.getCurrentPosition();
+        startTime=appState.getVisualPlaybackPosition();
         targetTime = startTime + timeToShift;
 
         displayedTime = juce::jmap(
@@ -247,7 +242,7 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
                 targetTime);
 
         if (seekProgress >= 1.0){
-           // appState.setPlayheadMode(PlayheadMode::FollowingTransport);
+           // appController.setPlayheadMode(PlayheadMode::FollowingTransport);
         }
     }
 }

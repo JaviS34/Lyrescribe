@@ -32,12 +32,13 @@ public:
                         //this value governs the resolution of the low quality view
                         thumbnail(1024,formatManager,thumbnailCache),
                         //this must be first since it's an argument to the following
-
                         audioEngine(appState, thumbnail, formatManager),
                         appController(appState,audioEngine, appCommandManager),
                         playbackControls(appState,appController),
-                        waveformDisplay(appState,appController,audioEngine,thumbnail)
+                        waveformDisplay(appState,appController,thumbnail)
                         {
+
+        grabKeyboardFocus();
 
         //setting our custom look and feel
         juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);

@@ -32,18 +32,24 @@ void AudioEngine::releaseResources()
  *
  * @return Returns the current transport source position in seconds.
  */
-double AudioEngine::getCurrentPosition() const {
+double AudioEngine::getPlaybackPositionSeconds() const {
     return transportSource.getCurrentPosition();
 }
 
-//TODO double check the variable used to verify is actually up to date
-bool AudioEngine::requestPlaybackPosition(double time) {
-
-    if(time > fileLengthInSeconds)
+/**
+ *
+ * @param time The time in seconds to set transport source position to.
+ * @return always returns true TODO need to make that handle errors.
+ */
+bool AudioEngine::setPlaybackPositionSeconds(double time) {
+    DBG("File length: "<< fileLengthInSeconds);
+    if(time > fileLengthInSeconds) {
         time = fileLengthInSeconds;
-    if(time < 0)
-        time = 0;
+    }
 
+    if(time < 0) {
+        time = 0;
+    }
     transportSource.setPosition(time);
     return true;
 }
@@ -64,15 +70,11 @@ we then just check if it's our transportsource
 //==============================Playback Functions=====================================
 
 //Public functions===========================
-/**
- * Starts playback from current playback position.
- */
+
 void AudioEngine::requestStart(){
     startPlayback();
 }
-/**
- * Stops playback and sets playback location to 0.
- */
+
 void AudioEngine::requestStop(){
     //TODO move these checks to app controller
     stopPlayback();
@@ -83,7 +85,7 @@ void AudioEngine::requestStop(){
  * @param volume must be a value between 0 and 200
  * else it will be coerced to that range.
  */
-void AudioEngine::requestVolume (double requestedVolume)
+void AudioEngine::setVolume (double requestedVolume)
 {
     float volume = float(requestedVolume);
     volume = juce::jlimit (0.0f, 200.0f, volume);
@@ -124,6 +126,7 @@ void AudioEngine::startPlayback() {
  * Moves the forward or backwards in time by the amount specified by secondToShift
  * @param secondsToShift the amount of second to shift in time. Negative values move backwards.
  */
+/*
 void AudioEngine::requestPositionShift(double secondsToShift) {
     //TODO this could be done in the process section, deferring the call to avoid clicks and pops
     bool wasPlaying;
@@ -144,6 +147,7 @@ void AudioEngine::requestPositionShift(double secondsToShift) {
     if(wasPlaying) requestStart();
 
 }
+*/
 
 
 void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster* source) {
@@ -236,7 +240,7 @@ void AudioEngine::timerCallback()
     if (transportSource.isPlaying())
     {
         // Auto-stop at end of file
-        if (transportSource.getCurrentPosition() >= double(transportSource.getTotalLength()) - 0.01)
+        if (transportSource.getPlaybackPositionSeconds() >= double(transportSource.getTotalLength()) - 0.01)
         {
             stopPlayback();
         }

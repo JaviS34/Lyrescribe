@@ -14,13 +14,16 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-                        private juce::ChangeListener,
+                        public juce::ChangeListener,
                         public juce::Timer
 {
 public:
 
-    WaveformDisplay(ApplicationState& state, AppController& controller, AudioEngine& engine, juce::AudioThumbnail& thumbnailIn)
-            : appState(state), appController(controller), audioEngine(engine), thumbnail(thumbnailIn) {
+    WaveformDisplay(ApplicationState& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
+            : appState(state), appController(controller), thumbnail(thumbnailIn) {
+
+        //TODO review whether this is the right solution to things
+        setWantsKeyboardFocus(false);
         appState.addChangeListener(this);
         thumbnail.addChangeListener(this);
         startTimerHz(160);
@@ -63,7 +66,6 @@ public:
 private:
     ApplicationState& appState;
     AppController& appController;
-    AudioEngine& audioEngine;
     juce::AudioThumbnail& thumbnail;
 
     void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);

@@ -2,8 +2,13 @@
 
 //===========Transport Source Functions=======================
 
-void ApplicationState::changePlaybackState(PlaybackState newPlaybackState){
+void ApplicationState::setPlaybackState(PlaybackState newPlaybackState){
     playbackState = newPlaybackState;
+    sendChangeMessage();
+}
+
+void ApplicationState::setPlayheadMode(PlayheadMode newPlayheadMode) {
+    playheadMode = newPlayheadMode;
     sendChangeMessage();
 }
 /**
@@ -23,4 +28,3 @@ void ApplicationState::setLoadedFileName(juce::String loadedFileName) {
     fileName = std::move(loadedFileName);
     sendChangeMessage();
 }
-

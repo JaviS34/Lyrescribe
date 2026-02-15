@@ -46,7 +46,7 @@ void PlaybackControls::sliderValueChanged (juce::Slider* slider){
             Haptics::tick();
         }
         appController.volumeSliderChanged(volumeSlider.getValue());
-        //audioEngine.requestVolume(volumeSlider.getValue());
+        //audioEngine.setVolume(volumeSlider.getValue());
         volumeLastValue = volumeSlider.getValue();
     }
 
@@ -153,7 +153,7 @@ void PlaybackControls::timerCallback(){
             //if (appState.getPlaybackState() == PlaybackState::Playing)
                 {
 
-                juce::RelativeTime position (appState.getDispPlaybackPosSec());
+                juce::RelativeTime position (appState.getVisualPlaybackPosition());
                 auto minutes = ((int) position.inMinutes()) % 60;
                 auto seconds = ((int) position.inSeconds()) % 60;
                 auto millis  = ((int) position.inMilliseconds()) % 1000;

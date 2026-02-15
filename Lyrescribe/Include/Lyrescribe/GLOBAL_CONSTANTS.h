@@ -41,4 +41,9 @@ namespace LyreGlobals{
     constexpr int  TIME_LABEL_SIZE                    = 20 ;
     constexpr int  TIME_LABEL_EDITING                 = TIME_LABEL_SIZE + 3;
 
+
+    //Controls' values
+    constexpr double SCRUB_DISCRETE_DURATION = 0.330;
+
+
 }

@@ -25,6 +25,8 @@ public:
     PlaybackControls(ApplicationState& state, AppController& controller):
         appState(state), appController(controller){
 
+        //TODO review whether this is the right solution to things
+        setWantsKeyboardFocus(false);
         //Should be enough for the controls
         startTimer(30);
 

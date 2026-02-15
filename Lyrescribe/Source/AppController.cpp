@@ -5,14 +5,45 @@
 
 #include "AppController.h"
 
-void AppController::timerCallback() {
-    //update our position and app state
-    appState.setPlaybackPosition(audioEngine.getCurrentPosition());
-    if ((appState.getPlayheadMode() == PlayheadMode::Scrubbing) & keyboardScrubbing) {
-        appState.setDispPlaybackPosSec(appState.getDispPlaybackPosSec()+(0.330*appState.getScrubDirection()));
+#include "GLOBAL_CONSTANTS.h"
+
+void AppController::setPlayheadMode(PlayheadMode mode) {
+    DBG("changing playhead mode");
+    PlayheadMode previousMode = appState.getPlayheadMode();
+    appState.setPlayheadMode(mode);
+    //This should be the only place we write to state directly on the playhead mode!!
+
+    //This means user finished scrubbing, sync position ONCE
+    if (previousMode == PlayheadMode::Scrubbing && mode == PlayheadMode::FollowingTransport) {
+        double const timeToSyncTo = appState.getVisualPlaybackPosition();
+        DBG("updating syncing to: "<<timeToSyncTo);
+        //TODO this caused me major race conditions issues with the timer. Probably needs a better implementation.
+        requestPlaybackPosition(timeToSyncTo);
+        setStatePlaybackPosition(timeToSyncTo);
     }
-    else if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport) {
-        appState.setDispPlaybackPosSec(appState.getPlaybackPosition());
+
+}
+
+void AppController::timerCallback() {
+    //DBG("Engine position: " << audioEngine.getPlaybackPositionSeconds());
+
+    const double enginePos = audioEngine.getPlaybackPositionSeconds();
+    //update our position in our app state. This always will be
+    setStatePlaybackPosition(enginePos);     //Actual Position written to State
+
+    //If no longer scrubbing: (should imply current mode is NOT scrubbing
+    if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport) {
+        setStateVisualPlaybackPosition(enginePos);   //Visual Position In State
+    }
+
+    else if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+        if (keyboardScrubbing) {
+            double newPos = appState.getVisualPlaybackPosition() +
+                (LyreGlobals::SCRUB_DISCRETE_DURATION * appState.getScrubDirection());
+
+            setStateVisualPlaybackPosition(newPos);
+            return;
+        }
     }
 }
 
@@ -20,21 +51,21 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster)
     if (broadcaster == &audioEngine) {
         //Playing audio?
         if (audioEngine.isPlaying()) {
-            appState.changePlaybackState(PlaybackState::Playing);
+            appState.setPlaybackState(PlaybackState::Playing);
         }
         //Not playing audio:
         else{
             //Were we trying to pause?
             if (appState.getPlaybackState() == PlaybackState::Pausing) {
-                appState.changePlaybackState(PlaybackState::Paused);
+                appState.setPlaybackState(PlaybackState::Paused);
                 DBG("Paused");
             }
             //Were we trying to stop?
             else if (appState.getPlaybackState() == PlaybackState::Stopping) {
                 //Stopped needs to be coupled to playback position of 0
-                appState.changePlaybackState(PlaybackState::Stopped);
+                appState.setPlaybackState(PlaybackState::Stopped);
                 DBG("Stopped");
-                audioEngine.requestPlaybackPosition(0.0);
+                audioEngine.setPlaybackPositionSeconds(0.0);
             }
         }
         //This should only notify about changes on whether playback is active or not
@@ -48,10 +79,17 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster)
     }
 }
 
+void AppController::requestPlaybackPosition(double position) {
+    DBG("Before set: " << audioEngine.getPlaybackPositionSeconds());
+    audioEngine.setPlaybackPositionSeconds(position);
+    DBG("After set: " << audioEngine.getPlaybackPositionSeconds());
+
+}
+
 void AppController::pausePlayback() {
     //If audio is playing, pause playback. Otherwise, do nothing
     if (appState.getPlaybackState() == PlaybackState::Playing) {
-        appState.changePlaybackState(PlaybackState::Pausing);
+        appState.setPlaybackState(PlaybackState::Pausing);
         audioEngine.requestStop();
     }
 }
@@ -59,30 +97,30 @@ void AppController::restartPlayback() {
     restartRequested = true;
     appState.setRestartPlaybackFlag(true);
     if (appState.getPlaybackState() == PlaybackState::Playing) {
-        appState.changePlaybackState(PlaybackState::Stopping);
+        appState.setPlaybackState(PlaybackState::Stopping);
         audioEngine.requestStop();
     }
     else {
-        appState.changePlaybackState(PlaybackState::Stopped);
+        appState.setPlaybackState(PlaybackState::Stopped);
     }
 }
 void AppController::stopPlayback() {
     if (appState.getPlaybackState() == PlaybackState::Playing) {
-        appState.changePlaybackState(PlaybackState::Stopping);
+        appState.setPlaybackState(PlaybackState::Stopping);
         //Only stop if playback is actually happening
         audioEngine.requestStop();
     }
     //If not playing sound, just change to stopped
     else {
-        appState.changePlaybackState(PlaybackState::Stopped);
+        appState.setPlaybackState(PlaybackState::Stopped);
     }
     //Reset position on all cases
-    audioEngine.requestPlaybackPosition(0.0);
+    audioEngine.setPlaybackPositionSeconds(0.0);
 }
 void AppController::startPlayback() {
     //TODO what if it times out or there's an error?
     if (appState.getPlaybackState() != PlaybackState::Playing) {
-        appState.changePlaybackState(PlaybackState::Starting);
+        appState.setPlaybackState(PlaybackState::Starting);
         audioEngine.requestStart();
     }
 }
@@ -136,11 +174,6 @@ void AppController::loadFile(const juce::File& file) {
     }
 }
 
-//TODO only allow one type of scrubbing (Ignore clicks while using keyboard)
-void AppController::waveformClicked(double position) {
-    //TODO need to work on this
-    audioEngine.requestPlaybackPosition(position);
-}
 
 /**
  *
@@ -155,29 +188,25 @@ bool AppController::keyPressHandler(const juce::KeyPress &k) {
 
             //ignore if no file has been loaded
             if(appState.getFileLoadedFlag() == 0)
-               return false;
+                return false;
             if (k.getKeyCode() == togglePlaybackKey) {
-               if(appState.getPlaybackState() == PlaybackState::Playing){
-                   pausePlayback();
-                   return true;
-               }
-               if(appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
-                   startPlayback();
-                   return true;
-               }
+                togglePlayback();
+                return true;
             }
             if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey){
-               if(appState.getPlayheadMode()!=PlayheadMode::Scrubbing){
+
+               if(appState.getPlayheadMode()!=PlayheadMode::Scrubbing) {
                    keyboardScrubbing = true;
-                   appState.setPlayheadMode(PlayheadMode::Scrubbing);
+                   setPlayheadMode(PlayheadMode::Scrubbing);
                    appState.setScrubDirection(k.getKeyCode() == customFastForwardKey? 1 : -1);
+
                    if(appState.getPlaybackState() == PlaybackState::Playing){
-                       appState.setWantsPlayback(true);
+                       //TODO check if we actually use the flag wants playback
+                       //appState.setWantsPlayback(true);
                        wasPlaying = true;
-                       //pausePlayback();
                    }
-                   else{
-                       appState.setWantsPlayback(false);
+                   else{//if not playing
+                       // appState.setWantsPlayback(false);
                        wasPlaying = false;
                    }
                }
@@ -193,15 +222,10 @@ bool AppController::keyStateChanged(bool isKeyDown) {
     if(appState.getPlayheadMode()==PlayheadMode::Scrubbing){
         if(! juce::KeyPress::isKeyCurrentlyDown(customRewindKey) &&
         ! juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey)){
+            DBG("Scrub release. Visual: " << appState.getVisualPlaybackPosition());
 
-            appState.setPlaybackPosition(appState.getDispPlaybackPosSec());
-            appState.setPlayheadMode(PlayheadMode::FollowingTransport);
-            audioEngine.requestPlaybackPosition(appState.getDispPlaybackPosSec());
+            setPlayheadMode(PlayheadMode::FollowingTransport);
             keyboardScrubbing = false;
-            //TODO move this to the app state interaction.
-            if(appState.getWantsPlayback()) {
-                startPlayback();
-            }
         }
         //consumed the event even though we didn't do anything yet.
         return true;

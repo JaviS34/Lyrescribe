@@ -6,7 +6,6 @@
 #include "AudioEngine.h"
 
 
-
 class AppController : public juce::ChangeListener, public juce::Timer {
 public:
     AppController(ApplicationState& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
@@ -23,7 +22,7 @@ public:
     void stopBtnPressed     ();
     void pauseBtnPressed    ();
     void volumeSliderChanged(double newValue);
-    void waveformClicked    (double position);
+    //void waveformClicked    (double position);
     void loadFile           (const juce::File& file);
     bool keyPressHandler    (const juce::KeyPress &k);
     bool keyStateChanged    (bool isKeyDown);
@@ -33,12 +32,27 @@ public:
     void startPlayback      ();
     void restartPlayback    ();
     void togglePlayback     ();
+    void setPlayheadMode    (PlayheadMode mode);
+
+    /**
+     * Sets the application state's visual position variable to the value give.
+     * Does NOT affect playback directly.
+     * @param position The VISUAL playback position to store in our app state
+     */
+    void setStateVisualPlaybackPosition  (double position){appState.setVisualPlaybackPosition(position);}
+
+    /**
+     *Sets the actual playback position by making a call to the audio engine.
+     * @param position The position to request playback from.
+     */
+    void requestPlaybackPosition(double position);
 
 private:
     //Keeping track of the internal restart request. May not need the AppState one.
     bool restartRequested       =    false;
     bool wasPlaying             =    false;
     bool keyboardScrubbing      =    false;
+
 
     ApplicationState& appState;
     AudioEngine& audioEngine;
@@ -48,5 +62,13 @@ private:
     int togglePlaybackKey       =    juce::KeyPress::spaceKey;
     int customFastForwardKey    =    juce::KeyPress::rightKey;
     int customRewindKey         =    juce::KeyPress::leftKey;
+
+
+    /**
+    * Sets the application state's "actual position" variable to the value give.
+    * Does NOT affect playback directly.
+    * @param position The  "actual playback position" to store in our app state
+    */
+    void setStatePlaybackPosition       (double position){appState.setPlaybackPosition(position);}
 
 };
