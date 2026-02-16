@@ -210,8 +210,12 @@ void AppController::timeLabelEdited(const juce::String &newTime) {
 
 }
 
-void AppController::loadFile(const juce::File& file) const {
+void AppController::loadFile(const juce::File& file) {
+    if (appState.getPlaybackState() == PlaybackState::Playing) {
+        stopPlayback();
+    }
     if  (audioEngine.loadFile(file)) {
+
         appState.setFileLoadedFlag(true);
         appState.setLoadedFileName(audioEngine.getFileName());
         appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());

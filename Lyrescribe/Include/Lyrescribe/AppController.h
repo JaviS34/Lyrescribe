@@ -25,7 +25,7 @@ public:
 
     void timeLabelEdited(const juce::String &newTime);
     //void waveformClicked    (double position);
-    void loadFile           (const juce::File& file) const;
+    void loadFile           (const juce::File& file);
     bool keyPressHandler    (const juce::KeyPress &k);
     bool keyStateChanged    (bool isKeyDown);
 

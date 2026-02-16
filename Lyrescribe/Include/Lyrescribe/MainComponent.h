@@ -38,7 +38,7 @@ public:
                         waveformDisplay(appState,appController,thumbnail)
                         {
 
-        grabKeyboardFocus();
+        
 
         //setting our custom look and feel
         juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);

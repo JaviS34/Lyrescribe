@@ -95,6 +95,7 @@ void MainComponent::resized(){
 
 
 void MainComponent::openBtnClicked(){
+    
     chooser = std::make_unique<juce::FileChooser> ("Select a Wave file to play...",
                                                    juce::File{},
                                                    "*.wav,*.mp3");                     // [7]

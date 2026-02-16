@@ -271,9 +271,7 @@ void AudioEngine::setSource(  juce::PositionableAudioSource * newSource,
 
 bool AudioEngine::loadFile(const juce::File &file)
 {
-    if (appState.getPlaybackState()==PlaybackState::Playing) {
-        stopPlayback();
-    }
+    
     auto* reader = formatManager.createReaderFor (file);                 // [10]
 
     if (reader != nullptr)
