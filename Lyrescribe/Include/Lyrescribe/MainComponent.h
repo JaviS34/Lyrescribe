@@ -19,6 +19,7 @@
 #include "WaveformDisplay.h"
 #include "CustomLookAndFeel.h"
 #include "AppController.h"
+#include "FocusDebugger.h"
 
 
 //must make our class definition inherit from the components we have
@@ -48,6 +49,8 @@ public:
         addAndMakeVisible (&openFileButton);
         addAndMakeVisible(&playbackControls);
         addAndMakeVisible(&waveformDisplay);
+        addAndMakeVisible(&focusDebugger);
+       
 
         //Open File Button
         //openFileButton.setLookAndFeel(&customLookAndFeel);
@@ -137,6 +140,7 @@ private:
     juce::Rectangle<int> openFileBtnBounds;
     juce::Rectangle<int> fileInfoBounds;
     juce::Rectangle<int> waveformBounds;
+    FocusDebugger focusDebugger;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 

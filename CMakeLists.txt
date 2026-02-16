@@ -80,11 +80,13 @@ set(SourceFiles
 
   Lyrescribe/Include/Lyrescribe/AudioEngine.h
   Lyrescribe/Include/Lyrescribe/ApplicationState.h
-        Lyrescribe/Include/Lyrescribe/AppController.h
+  Lyrescribe/Include/Lyrescribe/AppController.h
   Lyrescribe/Include/Lyrescribe/PlaybackControls.h
   Lyrescribe/Include/Lyrescribe/WaveformDisplay.h
   Lyrescribe/Include/Lyrescribe/CustomLookAndFeel.h
   Lyrescribe/Include/Lyrescribe/MainComponent.h
+
+  Lyrescribe/Include/Lyrescribe/FocusDebugger.h
 
 
   #Mac haptics

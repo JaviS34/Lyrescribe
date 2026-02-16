@@ -115,7 +115,7 @@ public:
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
-        volumeLabel.setText("Volume",juce::dontSendNotification);
+        //volumeLabel.setText("Volume",juce::dontSendNotification);
         volumeLabel.setEditable(true);
         volumeLabel.onTextChange = [this] {appController.timeLabelEdited(volumeLabel.getText());};
         //volumeLabel.attachToComponent(&volumeSlider,false);

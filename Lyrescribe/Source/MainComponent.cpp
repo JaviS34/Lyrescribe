@@ -132,7 +132,8 @@ bool MainComponent::keyStateChanged(bool isKeyDown) {
 }
 
 void MainComponent::timerCallback() {
-
+    //repaint();
+    focusDebugger.repaint();
     //waveformDisplay.repaint();
    // playbackControls.repaint();
 
