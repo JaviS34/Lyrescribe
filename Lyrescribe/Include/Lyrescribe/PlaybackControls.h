@@ -108,14 +108,16 @@ public:
         //Slider
         volumeSlider.addListener(this);
         volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
-        volumeSlider.setRange(30,200,0.01);
-        //volumeSlider.setSkewFactorFromMidPoint(100);
-        volumeSlider.setSkewFactor(1,true);
+        volumeSlider.setRange(0,200,0.1);
+        //volumeSlider.setSkewFactorFromMidPoint(50);
+        //volumeSlider.setSkewFactor(1,true);
         volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
 
         volumeSlider.setValue(100);
         volumeSlider.setNumDecimalPlacesToDisplay(2);
         volumeLabel.setText("Volume",juce::dontSendNotification);
+        volumeLabel.setEditable(true);
+        volumeLabel.onTextChange = [this] {appController.timeLabelEdited(volumeLabel.getText());};
         //volumeLabel.attachToComponent(&volumeSlider,false);
         //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
     }

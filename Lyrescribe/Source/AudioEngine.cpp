@@ -82,11 +82,15 @@ void AudioEngine::requestStop(){
 
 /**
  * Requests volume change to the audio engine
- * @param volume must be a value between 0 and 200
+ * @param requestedVolume must be a value between 0 and 200
  * else it will be coerced to that range.
  */
-void AudioEngine::setVolume (double requestedVolume)
+void AudioEngine::setVolume (const float requestedVolume)
 {
+    //WARNING!!!! Potential for distortion. Ensure we always subtract -6dB to have headroom.
+    auto gainWanted = juce::jlimit<float> (0.0, 2.0, requestedVolume);
+    float dB = juce::Decibels::gainToDecibels(gainWanted);
+    /*
     float volume = float(requestedVolume);
     volume = juce::jlimit (0.0f, 200.0f, volume);
 
@@ -104,8 +108,9 @@ void AudioEngine::setVolume (double requestedVolume)
         float norm = (volume - 100.0f) / 100.0f;
         dB = juce::jmap (norm, 0.0f, 6.0f); // or 12.0f
     }
+    */
     //basically always running at -6db
-    //transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
+    transportSource.setGain (juce::Decibels::decibelsToGain (dB-6.0f));
 }
 
 

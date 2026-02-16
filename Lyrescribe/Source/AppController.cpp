@@ -117,6 +117,10 @@ void AppController::stopPlayback() {
     //Reset position on all cases
     audioEngine.setPlaybackPositionSeconds(0.0);
 }
+
+/**
+ * If possible to do so, it will request the audio engine to start playback.
+ */
 void AppController::startPlayback() {
     //TODO what if it times out or there's an error?
     if (appState.getPlaybackState() != PlaybackState::Playing) {
@@ -163,10 +167,50 @@ void AppController::pauseBtnPressed() {
         return;
     }
 }
-void AppController::volumeSliderChanged(double newValue) {
-    newValue/100;
+void AppController::volumeSliderChanged(const double newValue) const {
+    const auto gainToRequest  = static_cast<float>(newValue / 100);
+    audioEngine.setVolume(gainToRequest);
 }
-void AppController::loadFile(const juce::File& file) {
+
+void AppController::timeLabelEdited(const juce::String &newTime) {
+
+    if (newTime.length() > 20) return;
+
+    const juce::String parseChars = "./|: ";
+
+    double newMillis=0;
+    double newSeconds=0;
+    double newMinutes=0;
+    double newHours=0;
+
+    if (newTime.containsAnyOf(parseChars)) {
+        int numSpecialChars    = 0;
+        int nextParseCharIndex = 0;
+
+        for (int i=0;i<newTime.length();i++) {
+            for (int j=0;j<parseChars.length();j++) {
+                if (newTime[i] == parseChars[j]) {
+                    switch (i) {
+                        case 0: newHours    = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 1: newMinutes  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 2: newSeconds  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 3: newMillis   = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        default: break;
+                    }
+                    numSpecialChars++;
+                    nextParseCharIndex++;
+                    if (numSpecialChars > 4) return;
+                }
+            }
+        }
+    }
+    const double newTimeSeconds = newHours * 3600 + newMinutes * 60 + newSeconds + newMillis / 1000;
+    requestPlaybackPosition(newTimeSeconds);
+
+
+}
+
+void AppController::loadFile(const juce::File& file) const {
     if  (audioEngine.loadFile(file)) {
         appState.setFileLoadedFlag(true);
         appState.setLoadedFileName(audioEngine.getFileName());

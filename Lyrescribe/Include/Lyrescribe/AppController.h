@@ -21,9 +21,11 @@ public:
     void playBtnPressed     ();
     void stopBtnPressed     ();
     void pauseBtnPressed    ();
-    void volumeSliderChanged(double newValue);
+    void volumeSliderChanged(double newValue) const;
+
+    void timeLabelEdited(const juce::String &newTime);
     //void waveformClicked    (double position);
-    void loadFile           (const juce::File& file);
+    void loadFile           (const juce::File& file) const;
     bool keyPressHandler    (const juce::KeyPress &k);
     bool keyStateChanged    (bool isKeyDown);
 

@@ -33,7 +33,7 @@ void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectan
     g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
     //Font
-    g.setColour(juce::Colours::black);
+    g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
     g.setFont (juce::FontOptions (25.0f));
     g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
@@ -50,8 +50,9 @@ void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangl
     int numWfms = thumbnail.getNumChannels();
     int areaPerWfm = (bounds.toNearestInt().getHeight())/(numWfms);
     //color to draw the actual waveforms
-    g.setColour (LyreGlobals::WFM_COLOR);
+
     for (int i=0;i<numWfms;i++){
+        g.setColour(LyreGlobals::WFM_COLOR);
         thumbnail.drawChannel (g,
                                 bounds.toNearestInt().
                                     withHeight(areaPerWfm).
@@ -106,11 +107,16 @@ void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
         wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
         appController.setPlayheadMode(PlayheadMode::Scrubbing);
         appController.setStateVisualPlaybackPosition(targetTime);
+        if (appState.getPlaybackState() == PlaybackState::Playing) {
+            wasPlaying = true;
+            appController.pausePlayback();
+        }
     }
 }
 
 void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
     if (e.mods.isLeftButtonDown()) {
+        //TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
         auto currentTime = xToTime((float)e.position.x);
 
         if (lastDragPos >= 0.00) {
@@ -129,6 +135,10 @@ void WaveformDisplay::mouseUp (const juce::MouseEvent& e){
     if (e.mods.isLeftButtonDown()) {  // This will be true on mouse-up per JUCE docs
         appController.setStateVisualPlaybackPosition(targetTime);
         appController.setPlayheadMode(PlayheadMode::FollowingTransport);
+        if (wasPlaying) {
+            wasPlaying = false;
+            appController.startPlayback();
+        }
         // This will trigger the sync logic in AppController::setPlayheadMode()
     }
 }

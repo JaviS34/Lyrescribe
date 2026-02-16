@@ -53,7 +53,7 @@ void MainComponent::paint (juce::Graphics& g)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
     g.setFont (juce::FontOptions (15.0f));//bottom txt size
-    g.setColour (juce::Colours::darkgrey);
+    g.setColour (LyreGlobals::GENERAL_FONT_COLOR);
    // WaveformDisplay::drawContainer(g, fileInfoBounds, true);
 
     g.fillRoundedRectangle(fileInfoBounds.toFloat(), LyreGlobals::CORNER_ROUNDNESS);

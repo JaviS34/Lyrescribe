@@ -67,7 +67,7 @@ public:
     bool            isPlaying() const { return playing; }
     //Setters===========================================================
     bool            setPlaybackPositionSeconds(double time);
-    void            setVolume(double requestedVolume);
+    void            setVolume(float requestedVolume);
 
 
     /**
