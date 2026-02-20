@@ -47,8 +47,8 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 //==============================================================================
 
 
-void MainComponent::paint (juce::Graphics& g)
-{
+void MainComponent::paint (juce::Graphics& g){
+
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     //g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
@@ -134,6 +134,9 @@ bool MainComponent::keyStateChanged(bool isKeyDown) {
 void MainComponent::timerCallback() {
     //repaint();
     focusDebugger.repaint();
+         if (!this->hasKeyboardFocus(true) && this->isVisible()){
+             this->grabKeyboardFocus();
+         }
     //waveformDisplay.repaint();
    // playbackControls.repaint();
 

@@ -44,7 +44,7 @@ enum class PlayheadMode{
 class ApplicationState: public juce::ChangeBroadcaster
 {
 public:
-    ApplicationState(){}
+    ApplicationState()= default;
 
     //Getters===================================================
     bool            getFileLoadedFlag()         const {return fileLoadedCorrectly;}
@@ -57,19 +57,17 @@ public:
     PlaybackState   getPlaybackState()          const {return playbackState;}
     PlayheadMode    getPlayheadMode()           const {return playheadMode;}
     int             getScrubDirection()         const {return scrubDirection;}
-    bool            getWantsPlayback()          const {return wantsPlayback;}
 
     //Setters===================================================
     void setPlaybackState          (PlaybackState newPlaybackState);
     void setPlayheadMode           (PlayheadMode mode);
-    void setScrubDirection         (int direction){scrubDirection = direction;}
-    void setWantsPlayback          (bool want){wantsPlayback = want;}
+    void setScrubDirection         (const int direction){scrubDirection = direction;}
     void setRestartPlaybackFlag    (bool restartFlag);
     void setFileLoadedFlag         (bool fileLoaded);
     void setLoadedFileName         (juce::String fileName);
-    void setLoadedFileLength       (double length){loadedFileLength = length;}
-    void setVisualPlaybackPosition (double seconds){displayedPositionSeconds = seconds;}
-    void setPlaybackPosition       (double playbackPosition){actualPlaybackPosition = playbackPosition;}
+    void setLoadedFileLength       (const double length){loadedFileLength = length;}
+    void setVisualPlaybackPosition (const double seconds){displayedPositionSeconds = seconds;}
+    void setPlaybackPosition       (const double playbackPosition){actualPlaybackPosition = playbackPosition;}
 
 
 private:
@@ -84,7 +82,6 @@ private:
 
     //=============TODO evaluate whether these should belong in the ValueTree
     //Intent
-    bool wantsPlayback = false;
     //Interaction
    // bool isPreviewing = false;
    // bool isDraggingPlayhead = false;

@@ -54,22 +54,11 @@ bool AudioEngine::setPlaybackPositionSeconds(double time) {
     return true;
 }
 
-//=============================================================
-/*
-Pass pointer variable called source to the function
-this function must be overriden, thus name cannot be named differently!
-this function essentially tells us something in JUCE happened, a state changed
-we then just check if it's our transportsource
-*/
-/*
- We need this function because we command playback to begin in the buttons' functions,
- however, until JUCE begins actual playback we won't see that in this overriden function.
- Once we do, isPlaying will be true and then we set the state to the correct thing.
- */
+//=====================================================================================
 
 //==============================Playback Functions=====================================
 
-//Public functions===========================
+//Public functions=====================================================================
 
 void AudioEngine::requestStart(){
     startPlayback();

@@ -1,15 +1,15 @@
 #pragma once
 #include <juce_core/juce_core.h>
-#include <juce_data_structures/juce_data_structures.h>
+//#include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 #include <juce_graphics/juce_graphics.h>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <juce_gui_extra/juce_gui_extra.h>
+//#include <juce_gui_extra/juce_gui_extra.h>
 
 #include "AppController.h"
 #include "ApplicationState.h"
 #include "AudioEngine.h"
-#include "WaveformDisplay.h"
+//#include "WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
 #include "Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
@@ -25,8 +25,6 @@ public:
     PlaybackControls(ApplicationState& state, AppController& controller):
         appState(state), appController(controller){
 
-        //TODO review whether this is the right solution to things
-        setWantsKeyboardFocus(false);
         //Should be enough for the controls
         startTimer(30);
 
@@ -142,8 +140,8 @@ public:
 
     //Member variables getters ==============================================
     //TODO use this somewhere else and move them outside of here
-    int getFastForwardKey(){return customFastForwardKey;}
-    int getRewindKey(){return customRewindKey;}
+    int getFastForwardKey() const{return customFastForwardKey;}
+    int getRewindKey() const{return customRewindKey;}
 
 private:
     

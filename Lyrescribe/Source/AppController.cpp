@@ -191,10 +191,10 @@ void AppController::timeLabelEdited(const juce::String &newTime) {
             for (int j=0;j<parseChars.length();j++) {
                 if (newTime[i] == parseChars[j]) {
                     switch (i) {
-                        case 0: newHours    = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
-                        case 1: newMinutes  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
-                        case 2: newSeconds  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
-                        case 3: newMillis   = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                       // case 0: newHours    = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 0: newMinutes  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 1: newSeconds  = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
+                        case 2: newMillis   = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
                         default: break;
                     }
                     numSpecialChars++;

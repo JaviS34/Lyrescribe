@@ -19,7 +19,10 @@
 #include "WaveformDisplay.h"
 #include "CustomLookAndFeel.h"
 #include "AppController.h"
+#include "MenuComponent.h"
+
 #include "FocusDebugger.h"
+
 
 
 //must make our class definition inherit from the components we have
@@ -50,6 +53,7 @@ public:
         addAndMakeVisible(&playbackControls);
         addAndMakeVisible(&waveformDisplay);
         addAndMakeVisible(&focusDebugger);
+        addAndMakeVisible(&mainMenuComponent);
        
 
         //Open File Button
@@ -119,9 +123,9 @@ private:
     //TODO command manager is only for discrete things! not continuous presses or anything like that.
     //TODO think stuff like cmd+s, etc.
 
-    enum CommandIDs//TODO is this something that gets passed to the overriden function from JUCE?
+    enum CommandIDs//TODO is this something that gets passed to the overridden function from JUCE?
     {
-        togglePlayback = 0x2000 //the 2000 is to avoid reserved values that reside at lower numbhers.
+        togglePlayback = 0x2000 //the 2000 is to avoid reserved values that reside at lower numbers.
     };
 
     //OpenFile Button
@@ -129,6 +133,7 @@ private:
     //Open file Operation
     void openBtnClicked();
 
+    MenuComponent mainMenuComponent;
     
     //File chooser
     std::unique_ptr<juce::FileChooser> chooser;
