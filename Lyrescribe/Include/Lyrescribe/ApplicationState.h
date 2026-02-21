@@ -42,10 +42,37 @@ enum class PlayheadMode{
  * actual actions performed.
  */
 class ApplicationState: public juce::ChangeBroadcaster
+   // private juce::ValueTree::Listener
 {
 public:
-    ApplicationState()= default;
+    ApplicationState() = default; //: appTreeState(IDs::appState) {
+    //    ApplicationState(); //defining a constructor with no arguments - fresh state
+   // }
 
+  //  juce::ValueTree getState()                  const { return appTreeState; }
+
+    /*
+    // ===== Getters =====
+    bool getFileLoadedFlag() const;
+    juce::String getLoadedFileName() const;
+    double getLoadedFileLengthSeconds() const;
+    double getVisualPlaybackPosition() const;
+    double getPlaybackPosition() const;
+    PlaybackState getPlaybackState() const;
+    PlayheadMode getPlayheadMode() const;
+    int getScrubDirection() const;
+
+    // ===== Setters =====
+    void setFileLoadedFlag(bool);
+    void setLoadedFileName(juce::String);
+    void setLoadedFileLength(double);
+    void setVisualPlaybackPosition(double);
+    void setPlaybackPosition(double);
+    void setPlaybackState(PlaybackState);
+    void setPlayheadMode(PlayheadMode);
+    void setScrubDirection(int);
+    */
+    
     //Getters===================================================
     bool            getFileLoadedFlag()         const {return fileLoadedCorrectly;}
     double          getLoadedFileLengthSeconds()const {return loadedFileLength;}
@@ -53,6 +80,7 @@ public:
     bool            getRestartPlaybackFlag()    const {return restartRequested;}
     double          getVisualPlaybackPosition() const {return displayedPositionSeconds;}
     double          getPlaybackPosition()       const {return actualPlaybackPosition;}
+    //juce::ValueTree getState()                  const {return appTreeState; }
 
     PlaybackState   getPlaybackState()          const {return playbackState;}
     PlayheadMode    getPlayheadMode()           const {return playheadMode;}
@@ -69,6 +97,7 @@ public:
     void setVisualPlaybackPosition (const double seconds){displayedPositionSeconds = seconds;}
     void setPlaybackPosition       (const double playbackPosition){actualPlaybackPosition = playbackPosition;}
 
+    
 
 private:
     /**
@@ -78,6 +107,12 @@ private:
     bool fileLoadedCorrectly = false;
     double loadedFileLength = 0.0;
     bool restartRequested = false;
+
+
+    //===========Value Tree===================
+   // void initializeDefaults();
+
+    //void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override;
 
 
     //=============TODO evaluate whether these should belong in the ValueTree
@@ -94,6 +129,7 @@ private:
     //instantiating our enum for our main file with stopped
     PlaybackState playbackState {PlaybackState::Stopped};
     PlayheadMode playheadMode   {PlayheadMode::FollowingTransport};
+    //juce::ValueTree appTreeState;
 
     int scrubDirection = 0;//-1 for left, 1 for right
 
