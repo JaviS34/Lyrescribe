@@ -68,7 +68,7 @@ private:
 	AppController& appController;
 	juce::AudioThumbnail& thumbnail;
 
-	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+	static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	//in case the thumbnail changes
 	void changeListenerCallback(juce::ChangeBroadcaster* source) override {

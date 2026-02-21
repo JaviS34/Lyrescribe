@@ -134,7 +134,7 @@ bool PlaybackControls::keyPressed(const juce::KeyPress& k) {
 	}
 	return false;
 	*/
-	return true;
+	return false;
 }
 
 //Listener Callbacks=======================================================================

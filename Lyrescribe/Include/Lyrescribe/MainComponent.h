@@ -39,7 +39,8 @@ public:
 		audioEngine(appState, thumbnail, formatManager),
 		appController(appState, audioEngine, appCommandManager),
 		playbackControls(appState, appController),
-		waveformDisplay(appState, appController, thumbnail)
+		waveformDisplay(appState, appController, thumbnail),
+		mainMenuComponent(appController, appCommandManager)
 	{
 
 
@@ -53,13 +54,14 @@ public:
 		addAndMakeVisible(&playbackControls);
 		addAndMakeVisible(&waveformDisplay);
 		addAndMakeVisible(&focusDebugger);
-		addAndMakeVisible(&mainMenuComponent);
+		addChildComponent(&mainMenuComponent);
+
 
 
 		//Open File Button
 		//openFileButton.setLookAndFeel(&customLookAndFeel);
 		openFileButton.setButtonText("Open Sound File...");
-		openFileButton.onClick = [this] { openBtnClicked(); };
+		openFileButton.onClick = [this] { appController.loadFile(); };
 		//don't need the bottom one now since we're defining it globally, though we can override it still like below
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
@@ -73,8 +75,15 @@ public:
 		setSize(800, 500);
 
 		startTimerHz(165);
+		//appCommandManager.setFirstCommandTarget(this);
+
+		appCommandManager.registerAllCommandsForTarget(this);
 		appCommandManager.setFirstCommandTarget(this);
 
+		addKeyListener(appCommandManager.getKeyMappings());
+		setWantsKeyboardFocus(true);
+
+		//appCommandManager.registerAllCommandsForTarget(this);
 		//addKeyListener(appCommandManager.getKeyMappings());//directing all keyboard presses to our manager
 
 	}
@@ -93,6 +102,10 @@ public:
 	void timerCallback() override;
 	bool keyPressed(const juce::KeyPress& k) override;
 	bool keyStateChanged(bool isKeyDown) override;
+
+	//Open file Operation
+
+	void closeFile();
 
 	//unused at the moment
 	//void changeListenerCallback (juce::ChangeBroadcaster* source) override;
@@ -121,22 +134,14 @@ private:
 	WaveformDisplay waveformDisplay;    // 4. Uses appState & audioEngine
 	juce::ApplicationCommandManager appCommandManager; //This should give us a way to handle the commands.
 	//TODO command manager is only for discrete things! not continuous presses or anything like that.
-	//TODO think stuff like cmd+s, etc.
 
-	enum CommandIDs//TODO is this something that gets passed to the overridden function from JUCE?
-	{
-		togglePlayback = 0x2000 //the 2000 is to avoid reserved values that reside at lower numbers.
-	};
+	//Commands are now obtained/stored in the menu component (for now)
 
 	//OpenFile Button
 	juce::TextButton openFileButton;
-	//Open file Operation
-	void openBtnClicked();
 
 	MenuComponent mainMenuComponent;
 
-	//File chooser
-	std::unique_ptr<juce::FileChooser> chooser;
 	CustomLookAndFeel customLookAndFeel;
 
 	//Bounds containers ====================================

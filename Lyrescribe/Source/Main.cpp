@@ -16,14 +16,14 @@ class LyrescribeApplication : public juce::JUCEApplication
 {
 public:
 	//==============================================================================
-	LyrescribeApplication() {}
+	LyrescribeApplication() = default;
 
 	const juce::String getApplicationName() override { return JUCE_APPLICATION_NAME_STRING; }
 	const juce::String getApplicationVersion() override { return JUCE_APPLICATION_VERSION_STRING; }
 	bool moreThanOneInstanceAllowed() override { return true; }
 
 	//==============================================================================
-	void initialise(const juce::String& commandLine) override
+	void initialise(const juce::String&) override
 	{
 		// This method is where you should put your application's initialisation code..
 		//will be initialied as soon as the app launches
@@ -45,7 +45,8 @@ public:
 		quit();
 	}
 
-	void anotherInstanceStarted(const juce::String& commandLine) override
+	//can add a string as the thing to read, but not used at the moment
+	void anotherInstanceStarted(const juce::String&) override
 	{
 		// When another instance of the app is launched while this one is running,
 		// this method is invoked, and the commandLine parameter tells you what
@@ -60,7 +61,8 @@ public:
 	class MainWindow : public juce::DocumentWindow
 	{
 	public:
-		MainWindow(juce::String name)
+		//Changed to be reference instead of copy of the string, ensure this is okay
+		MainWindow(const juce::String& name)
 			: DocumentWindow(name,
 				juce::Desktop::getInstance().getDefaultLookAndFeel()
 				.findColour(juce::ResizableWindow::backgroundColourId),
@@ -70,6 +72,7 @@ public:
 			setUsingNativeTitleBar(true);
 			setWantsKeyboardFocus(true);
 			setContentOwned(new MainComponent(), true);
+
 			centreWithSize(getWidth(), getHeight());
 
 #if JUCE_IOS || JUCE_ANDROID
@@ -83,7 +86,7 @@ public:
 			centreWithSize(getWidth(), getHeight());
 #endif
 
-			setVisible(true);
+			Component::setVisible(true);
 		}
 
 		void closeButtonPressed() override

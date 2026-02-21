@@ -37,9 +37,10 @@ void AppController::timerCallback() {
 
 	else if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
 		if (keyboardScrubbing) {
-			double newPos = appState.getVisualPlaybackPosition() +
-				(LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
-
+			//IDEA should try not changing the position if we detect a toggle in direction, that small little bit
+			double newPos = appState.getVisualPlaybackPosition() + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
+			//Constraining to a region
+			newPos = juce::jlimit<double> (0.0f, appState.getLoadedFileLengthSeconds(), newPos);
 			setStateVisualPlaybackPosition(newPos);
 			return;
 		}
@@ -78,11 +79,8 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster* broadcaster)
 	}
 }
 
-void AppController::requestPlaybackPosition(double position) {
-	DBG("Before set: " << audioEngine.getPlaybackPositionSeconds());
+void AppController::requestPlaybackPosition(double position) const {
 	audioEngine.setPlaybackPositionSeconds(position);
-	DBG("After set: " << audioEngine.getPlaybackPositionSeconds());
-
 }
 
 void AppController::pausePlayback() {
@@ -213,18 +211,32 @@ void AppController::timeLabelEdited(const juce::String& newTime) {
 
 }
 
-void AppController::loadFile(const juce::File& file) {
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
-		stopPlayback();
-	}
-	if (audioEngine.loadFile(file)) {
+void AppController::loadFile() {
 
-		appState.setFileLoadedFlag(true);
-		appState.setLoadedFileName(audioEngine.getFileName());
-		appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
-	}
+	chooser = std::make_unique<juce::FileChooser>("Select a Wave file to play...",
+		juce::File{},
+		"*.wav,*.mp3");                     // [7]
+	auto chooserFlags = juce::FileBrowserComponent::openMode
+		| juce::FileBrowserComponent::canSelectFiles;
+
+	chooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc) {
+		auto file = fc.getResult();
+		//if valid file
+		if (file != juce::File{}) {
+			if (appState.getPlaybackState() == PlaybackState::Playing) {
+			stopPlayback();
+			}
+			if (audioEngine.loadFile(file)) {
+
+				appState.setFileLoadedFlag(true);
+				appState.setLoadedFileName(audioEngine.getFileName());
+				appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+
+			}
+		}
+	});
+
 }
-
 
 /**
  *
@@ -245,11 +257,11 @@ bool AppController::keyPressHandler(const juce::KeyPress& k) {
 			return true;
 		}
 		if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey) {
-
+			previousScrubDir = scrubDirection;
+			scrubDirection = (k.getKeyCode() == customFastForwardKey ? 1 : -1);
 			if (appState.getPlayheadMode() != PlayheadMode::Scrubbing) {
 				keyboardScrubbing = true;
 				setPlayheadMode(PlayheadMode::Scrubbing);
-				scrubDirection = (k.getKeyCode() == customFastForwardKey ? 1 : -1);
 
 				if (appState.getPlaybackState() == PlaybackState::Playing) {
 					wasPlaying = true;
@@ -268,13 +280,18 @@ bool AppController::keyPressHandler(const juce::KeyPress& k) {
 
 bool AppController::keyStateChanged(bool isKeyDown) {
 
-	if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
-		if (!juce::KeyPress::isKeyCurrentlyDown(customRewindKey) &&
-			!juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey)) {
-			DBG("Scrub release. Visual: " << appState.getVisualPlaybackPosition());
 
+	if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+
+		if (!juce::KeyPress::isKeyCurrentlyDown(customRewindKey) && scrubDirection == -1) {
 			setPlayheadMode(PlayheadMode::FollowingTransport);
 			keyboardScrubbing = false;
+			return true;
+		}
+		if (!juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey) && scrubDirection == 1) {
+			setPlayheadMode(PlayheadMode::FollowingTransport);
+			keyboardScrubbing = false;
+			return true;
 		}
 		//consumed the event even though we didn't do anything yet.
 		return true;

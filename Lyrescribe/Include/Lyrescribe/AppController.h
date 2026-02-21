@@ -25,7 +25,7 @@ public:
 
 	void timeLabelEdited(const juce::String& newTime);
 	//void waveformClicked    (double position);
-	void loadFile(const juce::File& file);
+	void loadFile();
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
 
@@ -47,7 +47,7 @@ public:
 	 *Sets the actual playback position by making a call to the audio engine.
 	 * @param position The position to request playback from.
 	 */
-	void requestPlaybackPosition(double position);
+	void requestPlaybackPosition(double position) const;
 
 private:
 	//Keeping track of the internal restart request. May not need the AppState one.
@@ -55,6 +55,7 @@ private:
 	bool wasPlaying = false;
 	bool keyboardScrubbing = false;
 	int  scrubDirection = 0;
+	int  previousScrubDir = 0;
 
 
 	ApplicationState& appState;
@@ -65,6 +66,9 @@ private:
 	int togglePlaybackKey = juce::KeyPress::spaceKey;
 	int customFastForwardKey = juce::KeyPress::rightKey;
 	int customRewindKey = juce::KeyPress::leftKey;
+
+	//File chooser
+	std::unique_ptr<juce::FileChooser> chooser;
 
 
 	/**

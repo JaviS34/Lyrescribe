@@ -1,16 +1,9 @@
 #pragma once
-#include <juce_audio_basics/juce_audio_basics.h>
-#include <juce_audio_devices/juce_audio_devices.h>
-#include <juce_audio_formats/juce_audio_formats.h>
-#include <juce_audio_processors/juce_audio_processors.h>
-//#include <juce_audio_processors_headless/juce_audio_processors_headless.h>
-#include <juce_audio_utils/juce_audio_utils.h>
+
 #include <juce_core/juce_core.h>
-//#include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 #include <juce_graphics/juce_graphics.h>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <juce_gui_extra/juce_gui_extra.h>
 
 struct FocusDebugger : public juce::Component, public juce::Timer, public juce::DeletedAtShutdown {
 	juce::WeakReference<juce::Component> currently_focused_component;
@@ -46,13 +39,12 @@ struct FocusDebugger : public juce::Component, public juce::Timer, public juce::
 
 	void paint(juce::Graphics& g) override {
 		//g.fillAll(Colours::yellow.withAlpha(0.1f));
-		juce::Colour outline_colour(0xffff0000);
+		const juce::Colour outline_colour(0xffff0000);
 		g.setColour(outline_colour);
 		g.drawRect(outline_r);
-		g.setFont(juce::Font(11.f));
+		g.setFont(juce::FontOptions(11.f));
 		juce::String txt = "null";
-		juce::Component* c = currently_focused_component;
-		if (c) {
+		if (juce::Component* c = currently_focused_component) {
 			std::string classname = typeid(*c).name(); //cxxDemangle(typeid(*c).name());
 			classname = classname.substr(0, 30);
 			txt = "";

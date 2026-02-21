@@ -3,6 +3,7 @@
 //==============================================================================
 
 MainComponent::~MainComponent() {
+//TODO check that we are cleaning everything up correctly.
 	// juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 
 // 2. Remove change listeners (prevent callbacks to destroyed object)
@@ -21,27 +22,62 @@ juce::ApplicationCommandTarget* MainComponent::getNextCommandTarget() {
 }
 
 void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
-	commands.add(togglePlayback);
+	commands.add(CommandIDs::togglePlayback);
+	commands.add(CommandIDs::openFile);
+	commands.add(CommandIDs::closeFile);
+	commands.add(CommandIDs::settings);
+	commands.add(CommandIDs::closeApp);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
 
-	if (commandID == togglePlayback) {
-		result.setInfo("Toggle Playback",
-			"Starts or stops playback",
-			"Transport",
-			0);
-		result.addDefaultKeypress(juce::KeyPress::spaceKey, 0);
+	switch (commandID)
+	{
+		case togglePlayback:
+			result.setInfo("Toggle Playback","Starts or stops playback","Transport",0);
+			result.addDefaultKeypress(juce::KeyPress::spaceKey, 0);
+			break;
+		case CommandIDs::openFile:
+			result.setInfo ("Open File", "Opens a file", "Transport", 0);
+			result.addDefaultKeypress ('o', juce::ModifierKeys::commandModifier);
+			break;
+		case CommandIDs::closeFile:
+			result.setInfo ("Close File", "Closes the current file", "Transport", 0);
+			break;
+		case CommandIDs::closeApp:
+			result.setInfo ("Exit", "Closes the current app instance", "Application", 0);
+			//TODO change default exit key if on windows
+			result.addDefaultKeypress ('q', juce::ModifierKeys::commandModifier);
+			break;
+		default:
+			break;
 	}
 }
 
 bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo& info) {
 	if (info.commandID == togglePlayback) {
-		appController.togglePlayback();
-		DBG("Performed");
-		return true;
+
 	}
-	return false;
+	switch (info.commandID)
+	{
+		case CommandIDs::togglePlayback:
+			appController.togglePlayback();
+			DBG("Performed");
+			break;
+		case CommandIDs::openFile:
+			appController.loadFile();
+			break;
+		case CommandIDs::closeFile:
+			//mainComponent.closeFile();
+			break;
+		case CommandIDs::closeApp:
+			//mainComponent.closeFile();
+			juce::JUCEApplication::getInstance()->systemRequestedQuit();
+			break;
+		default:
+			return false;
+	}
+	return true;
 }
 
 //==============================================================================
@@ -89,36 +125,28 @@ void MainComponent::resized() {
 
 	waveformDisplay.setBounds(waveformBounds);
 
-	float aspect = float(getWidth()) / float(getHeight());
-	float normAspect = juce::jlimit(0.0f, 1.0f, (aspect - 0.5f) / 2.0f);
+
 }
 
-
-void MainComponent::openBtnClicked() {
-
-	chooser = std::make_unique<juce::FileChooser>("Select a Wave file to play...",
-		juce::File{},
-		"*.wav,*.mp3");                     // [7]
-	auto chooserFlags = juce::FileBrowserComponent::openMode
-		| juce::FileBrowserComponent::canSelectFiles;
-
-	chooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc) {
-		auto file = fc.getResult();
-		//if valid file
-		if (file != juce::File{}) {
-			appController.loadFile(file);
-		}
-		});
+void MainComponent::closeFile() {
+	//TODO find out how to properly close a file
 }
 
 /*TODO fix the calls here. Move the handler call to the keystate changed, or remove
  *TODO the keystatechanged being passed down. It prevents keyPressed from firing somehow.
  */
+/*
 bool MainComponent::keyPressed(const juce::KeyPress& k) {
+
+}
+*/
+bool MainComponent::keyPressed (const juce::KeyPress& k){
+
 	return appController.keyPressHandler(k);
 }
 
-bool MainComponent::keyStateChanged(bool isKeyDown) {
+bool MainComponent::keyStateChanged(bool) {
+
 	if (
 		juce::KeyPress::isKeyCurrentlyDown(playbackControls.getRewindKey()) ||
 		juce::KeyPress::isKeyCurrentlyDown(playbackControls.getFastForwardKey())) {
