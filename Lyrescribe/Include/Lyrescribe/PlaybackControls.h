@@ -15,179 +15,179 @@
 #include "GLOBAL_CONSTANTS.h"
 
 //does this need a timer?
-class PlaybackControls:
-        public juce::Component,
-        public juce::ChangeListener,
-        public juce::Slider::Listener,
-        public juce::Timer{
-    
+class PlaybackControls :
+	public juce::Component,
+	public juce::ChangeListener,
+	public juce::Slider::Listener,
+	public juce::Timer {
+
 public:
-    PlaybackControls(ApplicationState& state, AppController& controller):
-        appState(state), appController(controller){
+	PlaybackControls(ApplicationState& state, AppController& controller) :
+		appState(state), appController(controller) {
 
-        //Should be enough for the controls
-        startTimer(30);
+		//Should be enough for the controls
+		startTimer(30);
 
-        //Listening to audio state so we can update
-        appState.addChangeListener(this);
+		//Listening to audio state so we can update
+		appState.addChangeListener(this);
 
-        //adding out buttons to the Component
-        using namespace Lyrescribe::BinaryData; {
-            playBtnIcon      = juce::Drawable::createFromImageData(playButton_svg, playButton_svgSize);
-            playBtnIconHover = juce::Drawable::createFromImageData(playButtonLight_svg, playButtonLight_svgSize);
-            playBtnIconDown  = juce::Drawable::createFromImageData(playButtonDark_svg, playButtonDark_svgSize);
+		//adding out buttons to the Component
+		using namespace Lyrescribe::BinaryData; {
+			playBtnIcon = juce::Drawable::createFromImageData(playButton_svg, playButton_svgSize);
+			playBtnIconHover = juce::Drawable::createFromImageData(playButtonLight_svg, playButtonLight_svgSize);
+			playBtnIconDown = juce::Drawable::createFromImageData(playButtonDark_svg, playButtonDark_svgSize);
 
-            pauseBtnIcon      = juce::Drawable::createFromImageData(pauseButton_svg,pauseButton_svgSize);
-            pauseBtnIconHover = juce::Drawable::createFromImageData(pauseButtonLight_svg,pauseButtonLight_svgSize);
-            pauseBtnIconDown  = juce::Drawable::createFromImageData(pauseButtonDark_svg,pauseButtonDark_svgSize);
+			pauseBtnIcon = juce::Drawable::createFromImageData(pauseButton_svg, pauseButton_svgSize);
+			pauseBtnIconHover = juce::Drawable::createFromImageData(pauseButtonLight_svg, pauseButtonLight_svgSize);
+			pauseBtnIconDown = juce::Drawable::createFromImageData(pauseButtonDark_svg, pauseButtonDark_svgSize);
 
-            stopBtnIcon      = juce::Drawable::createFromImageData(stopButton_svg,stopButton_svgSize);
-            stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg,stopButtonLight_svgSize);
-            stopBtnIconDown  = juce::Drawable::createFromImageData(stopButtonDark_svg,stopButtonDark_svgSize);
-        };
+			stopBtnIcon = juce::Drawable::createFromImageData(stopButton_svg, stopButton_svgSize);
+			stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg, stopButtonLight_svgSize);
+			stopBtnIconDown = juce::Drawable::createFromImageData(stopButtonDark_svg, stopButtonDark_svgSize);
+		};
 
-        //Setting our buttons images=================================
-        playButton.setImages (
-                playBtnIcon.get(),        // normal
-                playBtnIconHover.get(),   // hover
-                playBtnIconDown.get(),    // down
-                nullptr,               // disabled
-                nullptr
-        );
+		//Setting our buttons images=================================
+		playButton.setImages(
+			playBtnIcon.get(),        // normal
+			playBtnIconHover.get(),   // hover
+			playBtnIconDown.get(),    // down
+			nullptr,               // disabled
+			nullptr
+		);
 
-        pauseButton.setImages (
-                pauseBtnIcon.get(),        // normal
-                pauseBtnIconHover.get(),   // hover
-                pauseBtnIconDown.get(),    // down
-                nullptr,               // disabled
-                nullptr
-        );
+		pauseButton.setImages(
+			pauseBtnIcon.get(),        // normal
+			pauseBtnIconHover.get(),   // hover
+			pauseBtnIconDown.get(),    // down
+			nullptr,               // disabled
+			nullptr
+		);
 
-        stopButton.setImages(
-                stopBtnIcon.get(),        // normal
-                stopBtnIconHover.get(),   // hover
-                stopBtnIconDown.get(),    // down
-                nullptr,               // disabled
-                nullptr
-        );
+		stopButton.setImages(
+			stopBtnIcon.get(),        // normal
+			stopBtnIconHover.get(),   // hover
+			stopBtnIconDown.get(),    // down
+			nullptr,               // disabled
+			nullptr
+		);
 
-        //Adding and making visible ==========================
-        addAndMakeVisible(&playButton);
-        addAndMakeVisible(&stopButton);
-        addAndMakeVisible(&pauseButton);
-        addAndMakeVisible(&volumeSlider);
-        addAndMakeVisible(&volumeLabel);
-        addAndMakeVisible(&playbackLocationIndicator);
+		//Adding and making visible ==========================
+		addAndMakeVisible(&playButton);
+		addAndMakeVisible(&stopButton);
+		addAndMakeVisible(&pauseButton);
+		addAndMakeVisible(&volumeSlider);
+		addAndMakeVisible(&volumeLabel);
+		addAndMakeVisible(&playbackLocationIndicator);
 
-        //Assigning lambdas===================================
-        /*Binding our button to the function upon click
-        accessible now that we've added the reference in add and make visible
-        Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
-        onClick belongs to the button and will be overwritten with the lambda.
-        Only one callback can exist at a time.
-        [this] is a lambda capture list, it defines what the function can access.
-        We make playBtnClicked function to be what happens when
-        whoever "this" points to executes onClick.
-        "this" being our button in this case
-         */
-        playButton.onClick = [this] {appController.playBtnPressed();};
-        //playButton.onStateChange = {[this] {Haptics::tick();}};
-        stopButton.onClick = [this] {appController.stopBtnPressed();};
-        pauseButton.onClick = [this] {appController.pauseBtnPressed();};
-        //TODO evaluate whether this is useful to handle outside of here or just use the callback.
-        //volumeSlider.onValueChange = [this] {(appController.volumeSliderChanged(volumeSlider.getValue()));};
+		//Assigning lambdas===================================
+		/*Binding our button to the function upon click
+		accessible now that we've added the reference in add and make visible
+		Creating lambda function object. Will assign to data member onClick, meaning it can change dynamically
+		onClick belongs to the button and will be overwritten with the lambda.
+		Only one callback can exist at a time.
+		[this] is a lambda capture list, it defines what the function can access.
+		We make playBtnClicked function to be what happens when
+		whoever "this" points to executes onClick.
+		"this" being our button in this case
+		 */
+		playButton.onClick = [this] {appController.playBtnPressed(); };
+		//playButton.onStateChange = {[this] {Haptics::tick();}};
+		stopButton.onClick = [this] {appController.stopBtnPressed(); };
+		pauseButton.onClick = [this] {appController.pauseBtnPressed(); };
+		//TODO evaluate whether this is useful to handle outside of here or just use the callback.
+		//volumeSlider.onValueChange = [this] {(appController.volumeSliderChanged(volumeSlider.getValue()));};
 
-        //Setting enable state===============================
-        playButton.setEnabled(false);
-        stopButton.setEnabled(false);
-        pauseButton.setEnabled(false);
-        volumeSlider.setEnabled(false);
+		//Setting enable state===============================
+		playButton.setEnabled(false);
+		stopButton.setEnabled(false);
+		pauseButton.setEnabled(false);
+		volumeSlider.setEnabled(false);
 
-        //Slider
-        volumeSlider.addListener(this);
-        volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
-        volumeSlider.setRange(0,200,0.1);
-        //volumeSlider.setSkewFactorFromMidPoint(50);
-        //volumeSlider.setSkewFactor(1,true);
-        volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight,false,60,32);
+		//Slider
+		volumeSlider.addListener(this);
+		volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+		volumeSlider.setRange(0, 200, 0.1);
+		//volumeSlider.setSkewFactorFromMidPoint(50);
+		//volumeSlider.setSkewFactor(1,true);
+		volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 60, 32);
 
-        volumeSlider.setValue(100);
-        volumeSlider.setNumDecimalPlacesToDisplay(2);
-        //volumeLabel.setText("Volume",juce::dontSendNotification);
-        volumeLabel.setEditable(true);
-        volumeLabel.onTextChange = [this] {appController.timeLabelEdited(volumeLabel.getText());};
-        //volumeLabel.attachToComponent(&volumeSlider,false);
-        //volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
-    }
+		volumeSlider.setValue(100);
+		volumeSlider.setNumDecimalPlacesToDisplay(2);
+		//volumeLabel.setText("Volume",juce::dontSendNotification);
+		volumeLabel.setEditable(true);
+		volumeLabel.onTextChange = [this] {appController.timeLabelEdited(volumeLabel.getText()); };
+		//volumeLabel.attachToComponent(&volumeSlider,false);
+		//volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
+	}
 
-    ~PlaybackControls() override{
-        // Important: remove listener in destructor!
-        appState.removeChangeListener(this);
-        volumeSlider.removeListener(this);
-    }
+	~PlaybackControls() override {
+		// Important: remove listener in destructor!
+		appState.removeChangeListener(this);
+		volumeSlider.removeListener(this);
+	}
 
-    //updating based on the state that we will receive from AudioEngine
-    void updateFromState(PlaybackState currentPlaybackState);
+	//updating based on the state that we will receive from AudioEngine
+	void updateFromState(PlaybackState currentPlaybackState);
 
-    //=================Button Functions=====================================
-    void sliderValueChanged (juce::Slider* slider) override;
-    bool keyPressed(const juce::KeyPress &k) override;
+	//=================Button Functions=====================================
+	void sliderValueChanged(juce::Slider* slider) override;
+	bool keyPressed(const juce::KeyPress& k) override;
 
-    //Timer callback=========================================================
-    void timerCallback() override;
-    //Key change ============================================================
+	//Timer callback=========================================================
+	void timerCallback() override;
+	//Key change ============================================================
    // bool keyStateChanged(bool isKeyDown) override;
 
-    //Member variables getters ==============================================
-    //TODO use this somewhere else and move them outside of here
-    int getFastForwardKey() const{return customFastForwardKey;}
-    int getRewindKey() const{return customRewindKey;}
+	//Member variables getters ==============================================
+	//TODO use this somewhere else and move them outside of here
+	int getFastForwardKey() const { return customFastForwardKey; }
+	int getRewindKey() const { return customRewindKey; }
 
 private:
-    
-    //initializing our Buttons
-    //juce::DrawableButton playPauseButton;
-    juce::DrawableButton stopButton  { "Stop Button",  juce::DrawableButton::ImageFitted };
-    std::unique_ptr<juce::Drawable> stopBtnIcon;
-    std::unique_ptr<juce::Drawable> stopBtnIconHover;
-    std::unique_ptr<juce::Drawable> stopBtnIconDown;
-    
-    juce::DrawableButton playButton  { "Play Button",  juce::DrawableButton::ImageFitted };
-    std::unique_ptr<juce::Drawable> playBtnIcon;
-    std::unique_ptr<juce::Drawable> playBtnIconHover;
-    std::unique_ptr<juce::Drawable> playBtnIconDown;
-    
-    juce::DrawableButton pauseButton { "Pause Button", juce::DrawableButton::ImageFitted };
-    std::unique_ptr<juce::Drawable> pauseBtnIcon;
-    std::unique_ptr<juce::Drawable> pauseBtnIconHover;
-    std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
-    juce::Rectangle<int> playbackButtons;
-    juce::Label playbackLocationIndicator;
-    juce::Slider volumeSlider;
-    juce::Label volumeLabel;
-    //double volumeCurrentValue = 0.0f;
+	//initializing our Buttons
+	//juce::DrawableButton playPauseButton;
+	juce::DrawableButton stopButton{ "Stop Button",  juce::DrawableButton::ImageFitted };
+	std::unique_ptr<juce::Drawable> stopBtnIcon;
+	std::unique_ptr<juce::Drawable> stopBtnIconHover;
+	std::unique_ptr<juce::Drawable> stopBtnIconDown;
 
-    //Scrubbing Variables =======================================================
-    double volumeLastValue = 0.0f;
-    //double scrubDuration = 0.330;//in seconds
-    int scrubDirection = 0; //1 for forward, -1 for backwards
+	juce::DrawableButton playButton{ "Play Button",  juce::DrawableButton::ImageFitted };
+	std::unique_ptr<juce::Drawable> playBtnIcon;
+	std::unique_ptr<juce::Drawable> playBtnIconHover;
+	std::unique_ptr<juce::Drawable> playBtnIconDown;
 
-    //==================Keyboard Control Mappings================================
-    int customRewindKey = juce::KeyPress::leftKey;
-    int customFastForwardKey = juce::KeyPress::rightKey;
-    int togglePlaybackKey = juce::KeyPress::spaceKey;
+	juce::DrawableButton pauseButton{ "Pause Button", juce::DrawableButton::ImageFitted };
+	std::unique_ptr<juce::Drawable> pauseBtnIcon;
+	std::unique_ptr<juce::Drawable> pauseBtnIconHover;
+	std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
-    void changeListenerCallback(juce::ChangeBroadcaster*) override;
-    
-    //must override these
-    void paint (juce::Graphics&) override;
-    void resized() override;
+	juce::Rectangle<int> playbackButtons;
+	juce::Label playbackLocationIndicator;
+	juce::Slider volumeSlider;
+	juce::Label volumeLabel;
+	//double volumeCurrentValue = 0.0f;
 
-    //our appState
-    ApplicationState& appState;
-    AppController& appController;
-    
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
+	//Scrubbing Variables =======================================================
+	double volumeLastValue = 0.0f;
+	//double scrubDuration = 0.330;//in seconds
+	int scrubDirection = 0; //1 for forward, -1 for backwards
+
+	//==================Keyboard Control Mappings================================
+	int customRewindKey = juce::KeyPress::leftKey;
+	int customFastForwardKey = juce::KeyPress::rightKey;
+	int togglePlaybackKey = juce::KeyPress::spaceKey;
+
+	void changeListenerCallback(juce::ChangeBroadcaster*) override;
+
+	//must override these
+	void paint(juce::Graphics&) override;
+	void resized() override;
+
+	//our appState
+	ApplicationState& appState;
+	AppController& appController;
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };
 

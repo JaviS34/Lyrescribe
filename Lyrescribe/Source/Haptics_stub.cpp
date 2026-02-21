@@ -2,8 +2,8 @@
 
 namespace Haptics
 {
-    void tick()
-    {
-        // no-op on non-mac platforms
-    }
+	void tick()
+	{
+		// no-op on non-mac platforms
+	}
 }

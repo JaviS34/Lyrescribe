@@ -14,94 +14,94 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-                        public juce::ChangeListener,
-                        public juce::Timer
+	public juce::ChangeListener,
+	public juce::Timer
 {
 public:
 
-    WaveformDisplay(ApplicationState& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
-            : appState(state), appController(controller), thumbnail(thumbnailIn) {
+	WaveformDisplay(ApplicationState& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
+		: appState(state), appController(controller), thumbnail(thumbnailIn) {
 
-        //TODO review whether this is the right solution to things
-        setWantsKeyboardFocus(false);
-        appState.addChangeListener(this);
-        thumbnail.addChangeListener(this);
-        startTimerHz(160);
-    }
+		//TODO review whether this is the right solution to things
+		setWantsKeyboardFocus(false);
+		appState.addChangeListener(this);
+		thumbnail.addChangeListener(this);
+		startTimerHz(160);
+	}
 
-    ~WaveformDisplay() override{
-        appState.removeChangeListener(this);
-        thumbnail.removeChangeListener(this);
-    }
+	~WaveformDisplay() override {
+		appState.removeChangeListener(this);
+		thumbnail.removeChangeListener(this);
+	}
 
-    void timerCallback() override;
-    void paint(juce::Graphics& g) override{
-        
-        //Our bounds for the waveform
-        auto thumbnailBounds = getLocalBounds();
+	void timerCallback() override;
+	void paint(juce::Graphics& g) override {
 
-        // Check if file is loaded via our appState (can also use thumbnail.getNumChannels() == 0)
-        if (!appState.getFileLoadedFlag()) {
-            paintIfNoFileLoaded(g, thumbnailBounds);
-        }
-            
-        else {
-            paintIfFileLoaded(g, thumbnailBounds);
-        }
-            
-    }
+		//Our bounds for the waveform
+		auto thumbnailBounds = getLocalBounds();
 
-    void mouseDown (const juce::MouseEvent& e) override;
-    void mouseDrag (const juce::MouseEvent& e) override;
-    void mouseUp   (const juce::MouseEvent& e) override;
-    void smoothScrub (double seconds);
+		// Check if file is loaded via our appState (can also use thumbnail.getNumChannels() == 0)
+		if (!appState.getFileLoadedFlag()) {
+			paintIfNoFileLoaded(g, thumbnailBounds);
+		}
 
-    //void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
+		else {
+			paintIfFileLoaded(g, thumbnailBounds);
+		}
 
-    //getting our private playhead mode
-    void requestPlayheadPosition(double timeInSeconds);
+	}
+
+	void mouseDown(const juce::MouseEvent& e) override;
+	void mouseDrag(const juce::MouseEvent& e) override;
+	void mouseUp(const juce::MouseEvent& e) override;
+	void smoothScrub(double seconds);
+
+	//void drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded);
+
+	//getting our private playhead mode
+	void requestPlayheadPosition(double timeInSeconds);
 
 
 
 private:
-    ApplicationState& appState;
-    AppController& appController;
-    juce::AudioThumbnail& thumbnail;
+	ApplicationState& appState;
+	AppController& appController;
+	juce::AudioThumbnail& thumbnail;
 
-    void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-    void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-    //in case the thumbnail changes
-    void changeListenerCallback(juce::ChangeBroadcaster* source) override{
-       if(source == &thumbnail){
-           repaint();
-       }
-    }
+	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+	//in case the thumbnail changes
+	void changeListenerCallback(juce::ChangeBroadcaster* source) override {
+		if (source == &thumbnail) {
+			repaint();
+		}
+	}
 
-    //peak detection for haptics
-    void checkForPeakCrossing(double lastTime, double currentTime);
-    void tryTriggerHaptic();
+	//peak detection for haptics
+	void checkForPeakCrossing(double lastTime, double currentTime);
+	void tryTriggerHaptic();
 
 
-    //================Play Head ===========================
-    juce::Rectangle<int> playHeadArea;
-    bool wasPlaying = false;
-    double lastDragPos = -1.0;
-    juce::uint32 lastHapticTime = 0;
+	//================Play Head ===========================
+	juce::Rectangle<int> playHeadArea;
+	bool wasPlaying = false;
+	double lastDragPos = -1.0;
+	juce::uint32 lastHapticTime = 0;
 
-    double displayedTime = 0.0;
-    double targetTime = 0.0;
-    double startTime = 0.0;
+	double displayedTime = 0.0;
+	double targetTime = 0.0;
+	double startTime = 0.0;
 
-    double seekProgress = 1.0; // 1 = not animating
-    double const seekDuration = 0.1; //seek duration in seconds
-    int scrubDirection = 0; //1 for forwards, -1 for backwards
+	double seekProgress = 1.0; // 1 = not animating
+	double const seekDuration = 0.1; //seek duration in seconds
+	int scrubDirection = 0; //1 for forwards, -1 for backwards
 
-    int timerRateHz = 160;
+	int timerRateHz = 160;
 
-    //animating our playhead movement
-    void animatePlayhead(double timeToShift, double duration);
-    //PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
+	//animating our playhead movement
+	void animatePlayhead(double timeToShift, double duration);
+	//PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
-    double xToTime (float mouseX) const;
+	double xToTime(float mouseX) const;
 
 };

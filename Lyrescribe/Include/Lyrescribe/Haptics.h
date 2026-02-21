@@ -2,7 +2,7 @@
 
 namespace Haptics
 {
-    void tick();
+	void tick();
 
 }
 

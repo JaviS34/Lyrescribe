@@ -18,7 +18,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set(CMAKE_XCODE_GENERATE_SCHEME ON)
 
 # Sets a few variables, like PROJECT_NAME.
-project(Lyrescribe VERSION 0.0.0)
+project(Lyrescribe VERSION 0.1.0)
 
 
 # Set the C++ standard only if this project is standalone;

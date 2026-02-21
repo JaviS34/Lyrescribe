@@ -2,242 +2,242 @@
 
 /*
 inline void WaveformDisplay::drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded) {
-    //bounds.toFloat();
-    g.saveState();
-    g.setColour(LyreGlobals::WFM_BCK_COLOR);
-    if (isRounded) {
-        g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-        g.setColour(juce::Colours::black);
-        g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
-    }
-    else {
-        g.fillRect(bounds);
-        g.setColour(juce::Colours::black);
-        g.drawRect(bounds, LyreGlobals::BORDER_THICKNESS);
-    }
-    g.restoreState();
-    return;
+	//bounds.toFloat();
+	g.saveState();
+	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+	if (isRounded) {
+		g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+		g.setColour(juce::Colours::black);
+		g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	}
+	else {
+		g.fillRect(bounds);
+		g.setColour(juce::Colours::black);
+		g.drawRect(bounds, LyreGlobals::BORDER_THICKNESS);
+	}
+	g.restoreState();
+	return;
 }
 */
 
-void WaveformDisplay::paintIfNoFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
+void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
-    //need to convert to float for the other bounds to work since they're ints.
-    auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+	//need to convert to float for the other bounds to work since they're ints.
+	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
 
-    //calling function to draw since we need to reuse
+	//calling function to draw since we need to reuse
    // drawContainer(g, bounds, drawRoundedCorners);
-    g.setColour(LyreGlobals::WFM_BCK_COLOR);
-    g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-    g.setColour(juce::Colours::black);
-    g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.setColour(juce::Colours::black);
+	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
-    //Font
-    g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
-    g.setFont (juce::FontOptions (25.0f));
-    g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
+	//Font
+	g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
+	g.setFont(juce::FontOptions(25.0f));
+	g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
-void WaveformDisplay::paintIfFileLoaded (juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
+void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
-    auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
-    //Background
-    //drawContainer(g, bounds, drawRoundedCorners);
-    g.setColour(LyreGlobals::WFM_BCK_COLOR);
-    g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-    g.setColour(juce::Colours::black);
-    g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+	//Background
+	//drawContainer(g, bounds, drawRoundedCorners);
+	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.setColour(juce::Colours::black);
+	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
-    int numWfms = thumbnail.getNumChannels();
-    int areaPerWfm = (bounds.toNearestInt().getHeight())/(numWfms);
-    //color to draw the actual waveforms
+	int numWfms = thumbnail.getNumChannels();
+	int areaPerWfm = (bounds.toNearestInt().getHeight()) / (numWfms);
+	//color to draw the actual waveforms
 
-    for (int i=0;i<numWfms;i++){
-        g.setColour(LyreGlobals::WFM_COLOR);
-        thumbnail.drawChannel (g,
-                                bounds.toNearestInt().
-                                    withHeight(areaPerWfm).
-                                    withY(areaPerWfm*(i)),
-                                0.0, // start time
-                                thumbnail.getTotalLength(), // end time
-                                0,  //channel num
-                                0.95f); // vertical zoom, leaving some padding
+	for (int i = 0; i < numWfms; i++) {
+		g.setColour(LyreGlobals::WFM_COLOR);
+		thumbnail.drawChannel(g,
+			bounds.toNearestInt().
+			withHeight(areaPerWfm).
+			withY(areaPerWfm * (i)),
+			0.0, // start time
+			thumbnail.getTotalLength(), // end time
+			0,  //channel num
+			0.95f); // vertical zoom, leaving some padding
 
-    }
-    //=======================================Playhead===========================================
-    // 
-    //creating clipping path for the playhead to work with the rounded corners
-    juce::Path clipPath;
-    clipPath.addRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-    g.saveState();
-    g.reduceClipRegion(clipPath);
+	}
+	//=======================================Playhead===========================================
+	// 
+	//creating clipping path for the playhead to work with the rounded corners
+	juce::Path clipPath;
+	clipPath.addRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.saveState();
+	g.reduceClipRegion(clipPath);
 
-    //length in seconds
-    auto audioLength = thumbnail.getTotalLength();
-    auto audioPosition = displayedTime;
-    //percentage of file in seconds in scaled by our width, offset by out x coordinate
-    auto drawPosition = (audioPosition / audioLength) * thumbnailBounds.getWidth()
-                        + thumbnailBounds.getX();
-    playHeadArea = { 
-        int(drawPosition), 
-        thumbnailBounds.getY(), 
-        LyreGlobals::PLAY_HEAD_THICKNESS, 
-        thumbnailBounds.getHeight()};
-    //g.drawLine(drawPosition, float(thumbnailBounds.getY()), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
+	//length in seconds
+	auto audioLength = thumbnail.getTotalLength();
+	auto audioPosition = displayedTime;
+	//percentage of file in seconds in scaled by our width, offset by out x coordinate
+	auto drawPosition = (audioPosition / audioLength) * thumbnailBounds.getWidth()
+		+ thumbnailBounds.getX();
+	playHeadArea = {
+		int(drawPosition),
+		thumbnailBounds.getY(),
+		LyreGlobals::PLAY_HEAD_THICKNESS,
+		thumbnailBounds.getHeight() };
+	//g.drawLine(drawPosition, float(thumbnailBounds.getY()), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
 
-    g.setColour(juce::Colours::darkorange.darker(0.3f));
-    g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
+	g.setColour(juce::Colours::darkorange.darker(0.3f));
+	g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
 
-    //need to restore the original clip region
-    g.restoreState();
+	//need to restore the original clip region
+	g.restoreState();
 
 }
 
-double WaveformDisplay::xToTime(float mouseX) const{
-    auto bounds = getLocalBounds().toFloat();
-    auto proportion =
-            (mouseX - bounds.getX()) / bounds.getWidth();
-    proportion = juce::jlimit (0.0f, 1.0f, proportion);
-    return proportion * thumbnail.getTotalLength();
+double WaveformDisplay::xToTime(float mouseX) const {
+	auto bounds = getLocalBounds().toFloat();
+	auto proportion =
+		(mouseX - bounds.getX()) / bounds.getWidth();
+	proportion = juce::jlimit(0.0f, 1.0f, proportion);
+	return proportion * thumbnail.getTotalLength();
 }
 
-void WaveformDisplay::mouseDown (const juce::MouseEvent& e){
-    if (e.mods.isLeftButtonDown()) {
-        targetTime = xToTime((float)e.position.x);
-        lastDragPos = targetTime;
-        wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
-        appController.setPlayheadMode(PlayheadMode::Scrubbing);
-        appController.setStateVisualPlaybackPosition(targetTime);
-        if (appState.getPlaybackState() == PlaybackState::Playing) {
-            wasPlaying = true;
-            appController.pausePlayback();
-        }
-    }
+void WaveformDisplay::mouseDown(const juce::MouseEvent& e) {
+	if (e.mods.isLeftButtonDown()) {
+		targetTime = xToTime((float)e.position.x);
+		lastDragPos = targetTime;
+		wasPlaying = (appState.getPlaybackState() == PlaybackState::Playing);
+		appController.setPlayheadMode(PlayheadMode::Scrubbing);
+		appController.setStateVisualPlaybackPosition(targetTime);
+		if (appState.getPlaybackState() == PlaybackState::Playing) {
+			wasPlaying = true;
+			appController.pausePlayback();
+		}
+	}
 }
 
-void WaveformDisplay::mouseDrag (const juce::MouseEvent& e){
-    if (e.mods.isLeftButtonDown()) {
-        //TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
-        auto currentTime = xToTime((float)e.position.x);
+void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
+	if (e.mods.isLeftButtonDown()) {
+		//TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
+		auto currentTime = xToTime((float)e.position.x);
 
-        if (lastDragPos >= 0.00) {
-            checkForPeakCrossing(lastDragPos, currentTime);
-        }
+		if (lastDragPos >= 0.00) {
+			checkForPeakCrossing(lastDragPos, currentTime);
+		}
 
-        lastDragPos = currentTime;
-        targetTime = currentTime;
-        displayedTime = currentTime;
+		lastDragPos = currentTime;
+		targetTime = currentTime;
+		displayedTime = currentTime;
 
-        appController.setStateVisualPlaybackPosition(currentTime);
-    }
+		appController.setStateVisualPlaybackPosition(currentTime);
+	}
 }
 
-void WaveformDisplay::mouseUp (const juce::MouseEvent& e){
-    if (e.mods.isLeftButtonDown()) {  // This will be true on mouse-up per JUCE docs
-        appController.setStateVisualPlaybackPosition(targetTime);
-        appController.setPlayheadMode(PlayheadMode::FollowingTransport);
-        if (wasPlaying) {
-            wasPlaying = false;
-            appController.startPlayback();
-        }
-        // This will trigger the sync logic in AppController::setPlayheadMode()
-    }
+void WaveformDisplay::mouseUp(const juce::MouseEvent& e) {
+	if (e.mods.isLeftButtonDown()) {  // This will be true on mouse-up per JUCE docs
+		appController.setStateVisualPlaybackPosition(targetTime);
+		appController.setPlayheadMode(PlayheadMode::FollowingTransport);
+		if (wasPlaying) {
+			wasPlaying = false;
+			appController.startPlayback();
+		}
+		// This will trigger the sync logic in AppController::setPlayheadMode()
+	}
 }
 
-void WaveformDisplay::requestPlayheadPosition(double timeInSeconds){
+void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 
-    if (displayedTime > appState.getLoadedFileLengthSeconds())
-        displayedTime = appState.getLoadedFileLengthSeconds();
-    if (displayedTime < 0)
-        displayedTime = 0;
-    displayedTime = timeInSeconds;
+	if (displayedTime > appState.getLoadedFileLengthSeconds())
+		displayedTime = appState.getLoadedFileLengthSeconds();
+	if (displayedTime < 0)
+		displayedTime = 0;
+	displayedTime = timeInSeconds;
 }
-void WaveformDisplay::timerCallback(){
-    const double frameTime = 1.0 / timerRateHz;
+void WaveformDisplay::timerCallback() {
+	const double frameTime = 1.0 / timerRateHz;
 
-    //TODO possible better way to do this
-    if(appState.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
-       appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
-        displayedTime = appState.getVisualPlaybackPosition();
-    }
-    if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport){
-        displayedTime = appState.getVisualPlaybackPosition();
-    }
-    repaint();
+	//TODO possible better way to do this
+	if (appState.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
+		appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+		displayedTime = appState.getVisualPlaybackPosition();
+	}
+	if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport) {
+		displayedTime = appState.getVisualPlaybackPosition();
+	}
+	repaint();
 }
 
 //TODO REVIEW HAPTIC LOGIC, EVERYTHING IS PRETTY MUCH VIBE CODED!!!!!!
 //===================Haptics-Mac==========================================
 void WaveformDisplay::checkForPeakCrossing(double lastTime, double currentTime) {
-    if (currentTime <= lastTime)
-        return;
-    constexpr float peakThreshold = 0.7f; // tweak
-    constexpr int channel = 0;
+	if (currentTime <= lastTime)
+		return;
+	constexpr float peakThreshold = 0.7f; // tweak
+	constexpr int channel = 0;
 
-    float minAmp = 0.0f, maxAmp = 0.0f;
+	float minAmp = 0.0f, maxAmp = 0.0f;
 
-    thumbnail.getApproximateMinMax(
-            lastTime,
-            currentTime,
-            channel,
-            minAmp,
-            maxAmp
-    );
+	thumbnail.getApproximateMinMax(
+		lastTime,
+		currentTime,
+		channel,
+		minAmp,
+		maxAmp
+	);
 
-    if (maxAmp >= peakThreshold)
-        tryTriggerHaptic();
+	if (maxAmp >= peakThreshold)
+		tryTriggerHaptic();
 
 }
-void WaveformDisplay::tryTriggerHaptic(){
-    auto now = juce::Time::getMillisecondCounter();
+void WaveformDisplay::tryTriggerHaptic() {
+	auto now = juce::Time::getMillisecondCounter();
 
-    constexpr juce::uint32 minIntervalMs = 100; // ~12 Hz max
+	constexpr juce::uint32 minIntervalMs = 100; // ~12 Hz max
 
-    if (now - lastHapticTime < minIntervalMs)
-        return;
+	if (now - lastHapticTime < minIntervalMs)
+		return;
 
-    lastHapticTime = now;
-    Haptics::tick();
+	lastHapticTime = now;
+	Haptics::tick();
 }
 //===================PlayHead Functions===================================
-void WaveformDisplay::smoothScrub(double seconds){
-    //isAnimatingSeek = true;
-    //In case we repeat the action
+void WaveformDisplay::smoothScrub(double seconds) {
+	//isAnimatingSeek = true;
+	//In case we repeat the action
 
-    double currentTime = appState.getPlaybackPosition();
+	double currentTime = appState.getPlaybackPosition();
 
-    startTime = currentTime;
+	startTime = currentTime;
 
-    targetTime = currentTime + seconds;
+	targetTime = currentTime + seconds;
 
-    double fileLength = appState.getLoadedFileLengthSeconds();
-    if (targetTime > fileLength)
-        targetTime = fileLength;
-    if (targetTime < 0)
-        targetTime = 0;
+	double fileLength = appState.getLoadedFileLengthSeconds();
+	if (targetTime > fileLength)
+		targetTime = fileLength;
+	if (targetTime < 0)
+		targetTime = 0;
 
-    //setting our mode
-    appController.setPlayheadMode(PlayheadMode::AnimatingSeek);
+	//setting our mode
+	appController.setPlayheadMode(PlayheadMode::AnimatingSeek);
 
 
 }
 
-void WaveformDisplay::animatePlayhead(double timeToShift, double duration){
-    //if animating, may be unnecessary
-    if (appState.getPlayheadMode() == PlayheadMode::AnimatingSeek)
-    {
-        seekProgress += timerRateHz / duration;
-        seekProgress = juce::jmin (seekProgress, 1.0);
+void WaveformDisplay::animatePlayhead(double timeToShift, double duration) {
+	//if animating, may be unnecessary
+	if (appState.getPlayheadMode() == PlayheadMode::AnimatingSeek)
+	{
+		seekProgress += timerRateHz / duration;
+		seekProgress = juce::jmin(seekProgress, 1.0);
 
-        startTime=appState.getVisualPlaybackPosition();
-        targetTime = startTime + timeToShift;
+		startTime = appState.getVisualPlaybackPosition();
+		targetTime = startTime + timeToShift;
 
-        displayedTime = juce::jmap(
-                seekProgress,
-                startTime,
-                targetTime);
+		displayedTime = juce::jmap(
+			seekProgress,
+			startTime,
+			targetTime);
 
-        if (seekProgress >= 1.0){
-           // appController.setPlayheadMode(PlayheadMode::FollowingTransport);
-        }
-    }
+		if (seekProgress >= 1.0) {
+			// appController.setPlayheadMode(PlayheadMode::FollowingTransport);
+		}
+	}
 }
