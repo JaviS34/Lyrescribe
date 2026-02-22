@@ -44,6 +44,8 @@ public:
 			stopBtnIcon = juce::Drawable::createFromImageData(stopButton_svg, stopButton_svgSize);
 			stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg, stopButtonLight_svgSize);
 			stopBtnIconDown = juce::Drawable::createFromImageData(stopButtonDark_svg, stopButtonDark_svgSize);
+
+			speakerLoud = juce::Drawable::createFromImageData(speakerOn_svg,speakerOn_svgSize);
 		};
 
 		//Setting our buttons images=================================
@@ -161,6 +163,10 @@ private:
 	std::unique_ptr<juce::Drawable> pauseBtnIcon;
 	std::unique_ptr<juce::Drawable> pauseBtnIconHover;
 	std::unique_ptr<juce::Drawable> pauseBtnIconDown;
+
+
+	std::unique_ptr<juce::Drawable> speakerLoud;
+	std::unique_ptr<juce::Drawable> speakerQuiet;
 
 	juce::Rectangle<int> playbackButtons;
 	juce::Label playbackLocationIndicator;

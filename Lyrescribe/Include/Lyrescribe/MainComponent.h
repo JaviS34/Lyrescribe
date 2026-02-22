@@ -45,15 +45,18 @@ public:
 
 
 
+		ThemeManager::getInstance().loadSavedTheme();
 		//setting our custom look and feel
 		juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
 		//juce::LookAndFeel_V4::setDefaultLookAndFeel(&customLookAndFeel);
 
 		//file chooser
 		addAndMakeVisible(&openFileButton);
+		addAndMakeVisible(&lightTheme);
+		addAndMakeVisible(&darkTheme);
 		addAndMakeVisible(&playbackControls);
 		addAndMakeVisible(&waveformDisplay);
-		addAndMakeVisible(&focusDebugger);
+		//addAndMakeVisible(&focusDebugger);
 		addChildComponent(&mainMenuComponent);
 
 
@@ -66,6 +69,13 @@ public:
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
 		openFileButton.setEnabled(true);
+		lightTheme.onClick = [] {ThemeManager::getInstance().setTheme(ThemeManager::lightTheme());};
+		lightTheme.setButtonText("Light Theme");
+		lightTheme.setEnabled(true);
+		darkTheme.onClick = []  {ThemeManager::getInstance().setTheme(ThemeManager::darkTheme());};
+		darkTheme.setButtonText("Dark Theme");
+		darkTheme.setEnabled(true);
+
 
 		//adding wav and aiff as well as the ones in Projucer setup
 		formatManager.registerBasicFormats();
@@ -139,6 +149,8 @@ private:
 
 	//OpenFile Button
 	juce::TextButton openFileButton;
+	juce::TextButton darkTheme;
+	juce::TextButton lightTheme;
 
 	MenuComponent mainMenuComponent;
 
@@ -150,7 +162,7 @@ private:
 	juce::Rectangle<int> openFileBtnBounds;
 	juce::Rectangle<int> fileInfoBounds;
 	juce::Rectangle<int> waveformBounds;
-	FocusDebugger focusDebugger;
+	//FocusDebugger focusDebugger;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 

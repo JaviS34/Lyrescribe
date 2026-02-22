@@ -112,7 +112,12 @@ void MainComponent::resized() {
 	//Playback controls bounds first
 	playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight);
 	//Open file button
-	openFileBtnBounds = bounds.removeFromTop(40);
+	auto upperButtons = bounds.removeFromTop(40);
+	auto buttonWidth = upperButtons.getWidth()/3;
+	openFileBtnBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
+	auto lightThemeBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
+	auto darkThemeBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
+
 	// fileInfoBounds = bounds.removeFromTop(playbackControlsHeight).reduced(0,LyreGlobals::BORDER_DIST_Y);
 	//Waveform 
 	waveformBounds = bounds;
@@ -122,6 +127,8 @@ void MainComponent::resized() {
 
 	playbackControls.setBounds(playbackCtrlsBounds/*.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y)*/);
 	openFileButton.setBounds(openFileBtnBounds/*.withWidth(bounds.getWidth()/2)*/);
+	lightTheme.setBounds(lightThemeBounds);
+	darkTheme.setBounds(darkThemeBounds);
 
 	waveformDisplay.setBounds(waveformBounds);
 
@@ -161,10 +168,12 @@ bool MainComponent::keyStateChanged(bool) {
 
 void MainComponent::timerCallback() {
 	//repaint();
-	focusDebugger.repaint();
+	//focusDebugger.repaint();
+	/*
 	if (!this->hasKeyboardFocus(true) && this->isVisible()) {
 		this->grabKeyboardFocus();
 	}
+	*/
 	//waveformDisplay.repaint();
    // playbackControls.repaint();
 

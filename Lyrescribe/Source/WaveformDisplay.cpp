@@ -27,9 +27,12 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 
 	//calling function to draw since we need to reuse
    // drawContainer(g, bounds, drawRoundedCorners);
-	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+	const auto& theme = ThemeManager::getInstance().getCurrent();
+	g.setColour(theme.waveformBackground);
+//	g.setColour(LyreGlobals::WFM_BCK_COLOR);
 	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-	g.setColour(juce::Colours::black);
+	g.setColour(theme.waveformColor);
+	//g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
 	//Font

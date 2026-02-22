@@ -7,6 +7,7 @@
 #include "AudioEngine.h"
 #include "ApplicationState.h"
 #include "AppController.h"
+#include "CustomLookAndFeel.h"
 #include "GLOBAL_CONSTANTS.h"
 #include "Haptics.h"
 
@@ -15,12 +16,16 @@
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
 	public juce::ChangeListener,
-	public juce::Timer
+	public juce::Timer,
+	public ThemeManager::Listener
 {
 public:
 
 	WaveformDisplay(ApplicationState& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
 		: appState(state), appController(controller), thumbnail(thumbnailIn) {
+
+		ThemeManager::getInstance().addListener(this);
+		applyTheme(ThemeManager::getInstance().getCurrent());
 
 		//TODO review whether this is the right solution to things
 		setWantsKeyboardFocus(false);
@@ -32,6 +37,12 @@ public:
 	~WaveformDisplay() override {
 		appState.removeChangeListener(this);
 		thumbnail.removeChangeListener(this);
+		ThemeManager::getInstance().removeListener(this);
+	}
+
+	void themeChanged(const Theme& t) override
+	{
+		applyTheme(t);
 	}
 
 	void timerCallback() override;
@@ -76,6 +87,12 @@ private:
 			repaint();
 		}
 	}
+	void applyTheme(const Theme& t)
+	{
+		currentTheme = t;
+		repaint(); // triggers paint() with new colours
+	}
+	Theme currentTheme;
 
 	//peak detection for haptics
 	void checkForPeakCrossing(double lastTime, double currentTime);

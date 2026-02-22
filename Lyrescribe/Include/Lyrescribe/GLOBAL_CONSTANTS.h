@@ -61,3 +61,38 @@ namespace LyreGlobals {
 
 
 }
+
+struct Theme
+{
+	juce::String name;
+
+	juce::Colour primary;
+	juce::Colour secondary;
+	juce::Colour background;
+	juce::Colour accent;
+	juce::Colour text;
+	juce::Colour playbackBackground;
+	juce::Colour waveformBackground;
+	juce::Colour waveformColor;
+	// ... all your colours and maybe font sizes
+
+	// Serialise to/from JSON for saving
+	[[nodiscard]] juce::var toVar() const
+	{
+		auto* obj = new juce::DynamicObject();
+		obj->setProperty("name", name);
+		obj->setProperty("background", background.toString());
+		obj->setProperty("accent", accent.toString());
+		// etc.
+		return juce::var(obj);
+	}
+
+	static Theme fromVar(const juce::var& v)
+	{
+		Theme t;
+		t.name       = v["name"].toString();
+		t.background = juce::Colour::fromString(v["background"].toString());
+		t.accent     = juce::Colour::fromString(v["accent"].toString());
+		return t;
+	}
+};

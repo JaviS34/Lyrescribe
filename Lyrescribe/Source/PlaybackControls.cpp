@@ -68,14 +68,28 @@ void PlaybackControls::paint(juce::Graphics& g) {
 	//Font settings
 	if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
 		playbackLocationIndicator.setFont(fontOptionsEditing);
-		resized();
+	//	resized();
 		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
 	}
 	else {
 		playbackLocationIndicator.setFont(fontOptionsNormal);
-		resized();
+		//resized();
 		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
 	}
+
+	if (speakerLoud!= nullptr) {
+
+
+		speakerLoud->drawWithin(g,
+				volumeSlider.getBounds().withX(volumeSlider.getRight()+5).withWidth(25).toFloat(),
+				juce::RectanglePlacement::centred,
+				1.0f); // opacity
+
+	}
+
+
+
+
 
 
 }
@@ -97,6 +111,8 @@ void PlaybackControls::resized() {
 	playButton.setBounds(bounds.removeFromRight(50));
 	stopButton.setBounds(bounds.removeFromRight(50));
 	playbackLocationIndicator.setBounds(bounds.removeFromRight(100));
+
+
 }
 
 //TODO check if this is worth keeping here or just getting rid of it completely.
