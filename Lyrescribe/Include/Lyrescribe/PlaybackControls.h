@@ -7,7 +7,7 @@
 //#include <juce_gui_extra/juce_gui_extra.h>
 
 #include "AppController.h"
-#include "ApplicationState.h"
+#include "AppSettings.h"
 #include "AudioEngine.h"
 //#include "WaveformDisplay.h"
 #include "LyrescribeBinaryData.h"
@@ -22,7 +22,7 @@ class PlaybackControls :
 	public juce::Timer {
 
 public:
-	PlaybackControls(ApplicationState& state, AppController& controller) :
+	PlaybackControls(AppSettings& state, AppController& controller) :
 		appState(state), appController(controller) {
 
 		//Should be enough for the controls
@@ -30,6 +30,7 @@ public:
 
 		//Listening to audio state so we can update
 		appState.addChangeListener(this);
+		appController.addChangeListener(this);
 
 		//adding out buttons to the Component
 		using namespace Lyrescribe::BinaryData; {
@@ -125,6 +126,7 @@ public:
 	~PlaybackControls() override {
 		// Important: remove listener in destructor!
 		appState.removeChangeListener(this);
+		appController.removeChangeListener(this);
 		volumeSlider.removeListener(this);
 	}
 
@@ -191,7 +193,7 @@ private:
 	void resized() override;
 
 	//our appState
-	ApplicationState& appState;
+	AppSettings& appState;
 	AppController& appController;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)

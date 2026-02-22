@@ -66,7 +66,7 @@ void PlaybackControls::paint(juce::Graphics& g) {
 	const juce::FontOptions fontOptionsEditing{ LyreGlobals::TIME_LABEL_SIZE + 3 };
 	const juce::FontOptions fontOptionsNormal{ LyreGlobals::TIME_LABEL_SIZE };
 	//Font settings
-	if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+	if (appController.getPlayheadMode() == PlayheadMode::Scrubbing) {
 		playbackLocationIndicator.setFont(fontOptionsEditing);
 	//	resized();
 		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
@@ -156,20 +156,21 @@ bool PlaybackControls::keyPressed(const juce::KeyPress& k) {
 //Listener Callbacks=======================================================================
 //TODO - use value tree to update: better way.
 void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source) {
-	if (source == &appState) {
-		updateFromState(appState.getPlaybackState());
+	if (source == &appController) {
+		//updateFromState(appController.getPlaybackState());
 	}
 }
 
 //Timer Callbacks=======================================================================
 void PlaybackControls::timerCallback() {
 	//JUCES code to format our display( ONLY DISPLAY)
+	updateFromState(appController.getPlaybackState());
 	if (appState.getFileLoadedFlag()) {
 		//TODO Don't see a reason why it's needed to actually check if we're playing
 		//if (appState.getPlaybackState() == PlaybackState::Playing)
 		{
 
-			juce::RelativeTime position(appState.getVisualPlaybackPosition());
+			juce::RelativeTime position(appController.getVisualPlaybackPosition());
 			auto minutes = ((int)position.inMinutes()) % 60;
 			auto seconds = ((int)position.inSeconds()) % 60;
 			auto millis = ((int)position.inMilliseconds()) % 1000;

@@ -49,6 +49,8 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
 			//TODO change default exit key if on windows
 			result.addDefaultKeypress ('q', juce::ModifierKeys::commandModifier);
 			break;
+		case CommandIDs::settings:
+			result.setInfo("Settings", "Open the app settings menu", "Application", 0);
 		default:
 			break;
 	}

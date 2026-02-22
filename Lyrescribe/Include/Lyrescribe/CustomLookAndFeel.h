@@ -3,37 +3,10 @@
 //
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
-#include "GLOBAL_CONSTANTS.h"
+#include "AppSettings.h"
 
-static Theme defaultDarkTheme()
-{
-	Theme t;
-	t.name                = "Dark";
-	t.primary             = juce::Colour(0xFF1E1E2E); // deep navy-charcoal
-	t.secondary           = juce::Colour(0xFF2A2A3D); // slightly lifted surface
-	t.background          = juce::Colour(0xFF13131F); // near-black with blue tint
-	t.accent              = juce::Colour(0xFF7C6AF7); // soft purple
-	t.text                = juce::Colour(0xFFE2E2F0); // cool off-white
-	t.playbackBackground  = juce::Colour(0xFF1A1A2A); // subtle distinction from bg
-	t.waveformBackground  = juce::Colour(0xFF0F0F1A); // darkest layer
-	t.waveformColor       = juce::Colour(0xFF7C6AF7); // matches accent
-	return t;
-}
 
-static Theme defaultLightTheme()
-{
-	Theme t;
-	t.name                = "Light";
-	t.primary             = juce::Colour(0xFFF4F4FB); // warm off-white
-	t.secondary           = juce::Colour(0xFFE8E8F5); // slightly darker surface
-	t.background          = juce::Colour(0xFFFFFFFF); // clean white
-	t.accent              = juce::Colour(0xFF5A47E0); // deeper purple for contrast on light
-	t.text                = juce::Colour(0xFF1A1A2E); // near-black with hue
-	t.playbackBackground  = juce::Colour(0xFFEEEEFA); // soft distinction
-	t.waveformBackground  = juce::Colour(0xFFE0E0F0); // muted base
-	t.waveformColor       = juce::Colour(0xFF5A47E0); // matches accent
-	return t;
-}
+
 
 class CustomLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -70,77 +43,265 @@ public:
 
 };
 
-class ThemeManager
+
+
+
+class Theme
 {
 public:
-	struct Listener {
-		virtual ~Listener() = default;
-		virtual void themeChanged(const Theme& newTheme) = 0;
-	};
+    Theme()
+        : state(ThemeIDs::theme)
+    {
+    }
 
-	static ThemeManager& getInstance()
-	{
-		static ThemeManager instance;
-		return instance;
-	}
+    explicit Theme(juce::ValueTree tree)
+        : state(std::move(tree))
+    {
+        jassert(state.hasType(ThemeIDs::theme));
+    }
 
-	const Theme& getCurrent() const { return currentTheme; }
+    //====================================================
+// Defaults
 
-	void setTheme(const Theme& theme)
-	{
-		currentTheme = theme;
-		for (auto* l : listeners)
-			l->themeChanged(currentTheme);
-		saveCurrentTheme();
-	}
+    static Theme createDefaultLight()
+    {
+        Theme t;
 
-	void addListener(Listener* l)    { listeners.addIfNotAlreadyThere(l); }
-	void removeListener(Listener* l) { listeners.removeAllInstancesOf(l); }
+        t.setName("Light");
 
-	// Built-in presets
-	static Theme darkTheme()  {return defaultDarkTheme();}
-	static Theme lightTheme() {return defaultLightTheme();}
+        t.setPrimary(juce::Colour(0xFFF4F4FB));
+        t.setSecondary(juce::Colour(0xFFE8E8F5));
+        t.setBackground(juce::Colour(0xFFFFFFFF));
+        t.setAccent(juce::Colour(0xFF5A47E0));
+        t.setText(juce::Colour(0xFF1A1A2E));
+        t.setPlaybackBackground(juce::Colour(0xFFEEEEFA));
+        t.setWaveformBackground(juce::Colour(0xFFE0E0F0));
+        t.setWaveformColour(juce::Colour(0xFF5A47E0));
 
-	// Persist to app data dir
-	void saveCurrentTheme()
-	{
-		auto file = getThemeFile();
-		file.replaceWithText(juce::JSON::toString(currentTheme.toVar()));
-	}
+        return t;
+    }
 
-	void loadSavedTheme()
-	{
-		auto file = getThemeFile();
-		if (file.existsAsFile())
-		{
-			auto v = juce::JSON::parse(file.loadFileAsString());
-			if (!v.isVoid())
-				currentTheme = Theme::fromVar(v);
-		}
-		else {
-			currentTheme = defaultLightTheme();
-		}
-	}
+    static Theme createDefaultDark()
+    {
+        Theme t;
 
-	// Save/load user's custom theme library
-	void saveCustomTheme(const Theme& t)
-	{
-		customThemes.add(t);
-		// serialize the full list similarly
-	}
+        t.setName("Dark");
 
-	const juce::Array<Theme>& getCustomThemes() const { return customThemes; }
+        t.setPrimary(juce::Colour(0xFF1E1E2E));
+        t.setSecondary(juce::Colour(0xFF2A2A3D));
+        t.setBackground(juce::Colour(0xFF13131F));
+        t.setAccent(juce::Colour(0xFF7C6AF7));
+        t.setText(juce::Colour(0xFFE2E2F0));
+        t.setPlaybackBackground(juce::Colour(0xFF1A1A2A));
+        t.setWaveformBackground(juce::Colour(0xFF0F0F1A));
+        t.setWaveformColour(juce::Colour(0xFF7C6AF7));
+
+        return t;
+    }
+
+    //====================================================
+    // Name
+
+    juce::String getName() const
+    {
+        return state[ThemeIDs::name].toString();
+    }
+
+    void setName(const juce::String& name, juce::UndoManager* um = nullptr)
+    {
+        state.setProperty(ThemeIDs::name, name, um);
+    }
+
+    //====================================================
+    // Primary
+
+    juce::Colour getPrimary() const
+    {
+        return getColourProperty(ThemeIDs::primary);
+    }
+
+    void setPrimary(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::primary, c, um);
+    }
+
+    //====================================================
+    // Secondary
+
+    juce::Colour getSecondary() const
+    {
+        return getColourProperty(ThemeIDs::secondary);
+    }
+
+    void setSecondary(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::secondary, c, um);
+    }
+
+    //====================================================
+    // Background
+
+    juce::Colour getBackground() const
+    {
+        return getColourProperty(ThemeIDs::background);
+    }
+
+    void setBackground(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::background, c, um);
+    }
+
+    //====================================================
+    // Accent
+
+    juce::Colour getAccent() const
+    {
+        return getColourProperty(ThemeIDs::accent);
+    }
+
+    void setAccent(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::accent, c, um);
+    }
+
+    //====================================================
+    // Text
+
+    juce::Colour getText() const
+    {
+        return getColourProperty(ThemeIDs::text);
+    }
+
+    void setText(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::text, c, um);
+    }
+
+    //====================================================
+    // Playback Background
+
+    juce::Colour getPlaybackBackground() const
+    {
+        return getColourProperty(ThemeIDs::playbackBg);
+    }
+
+    void setPlaybackBackground(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::playbackBg, c, um);
+    }
+
+    //====================================================
+    // Waveform Background
+
+    juce::Colour getWaveformBackground() const
+    {
+        return getColourProperty(ThemeIDs::waveformBg);
+    }
+
+    void setWaveformBackground(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::waveformBg, c, um);
+    }
+
+    //====================================================
+    // Waveform Colour
+
+    juce::Colour getWaveformColour() const
+    {
+        return getColourProperty(ThemeIDs::waveform);
+    }
+
+    void setWaveformColour(juce::Colour c, juce::UndoManager* um = nullptr)
+    {
+        setColourProperty(ThemeIDs::waveform, c, um);
+    }
+
+    //====================================================
+    // Access underlying tree
+
+    juce::ValueTree getState() const { return state; }
 
 private:
-	ThemeManager() = default;
-	Theme currentTheme = darkTheme();
-	juce::Array<Theme> customThemes;
-	juce::Array<Listener*> listeners;
+    juce::ValueTree state;
 
-	juce::File getThemeFile()
-	{
-		return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-				   .getChildFile("YourApp/theme.json");
-	}
+    //====================================================
+    // Helpers
+
+    juce::Colour getColourProperty(const juce::Identifier& id) const
+    {
+        if (!state.hasProperty(id))
+            return juce::Colours::transparentBlack;
+
+        return juce::Colour::fromString(state[id].toString());
+    }
+
+    void setColourProperty(const juce::Identifier& id,
+        juce::Colour c,
+        juce::UndoManager* um)
+    {
+        state.setProperty(id, c.toString(), um);
+    }
 };
 
+class ThemeManager : public juce::ValueTree::Listener,
+    public juce::ChangeBroadcaster
+{
+public:
+    explicit ThemeManager(juce::ValueTree appSettingsRoot)
+        : appState(appSettingsRoot)
+    {
+        jassert(appState.isValid());
+
+        themesTree = appState.getChildWithName(IDs::themes);
+        settingsTree = appState.getChildWithName(IDs::settings);
+
+        jassert(themesTree.isValid());
+        jassert(settingsTree.isValid());
+
+        settingsTree.addListener(this);
+    }
+
+    ~ThemeManager() override
+    {
+        if (settingsTree.isValid())
+            settingsTree.removeListener(this);
+    }
+
+    //==========================================================
+
+    Theme getCurrentTheme() const
+    {
+        auto currentName = settingsTree[IDs::currentTheme].toString();
+
+        for (auto child : themesTree)
+        {
+            if (child[IDs::name].toString() == currentName)
+                return Theme(child);
+        }
+
+        // Fallback
+        return Theme::createDefaultDark();
+    }
+
+    void setCurrentTheme(const juce::String& name)
+    {
+        if (settingsTree[IDs::currentTheme].toString() != name)
+            settingsTree.setProperty(IDs::currentTheme, name, nullptr);
+    }
+
+private:
+    //==========================================================
+
+    void valueTreePropertyChanged(juce::ValueTree& tree,
+        const juce::Identifier& property) override
+    {
+        if (tree == settingsTree && property == IDs::currentTheme)
+            sendChangeMessage();
+    }
+
+    //==========================================================
+
+    juce::ValueTree appState;
+    juce::ValueTree themesTree;
+    juce::ValueTree settingsTree;
+};

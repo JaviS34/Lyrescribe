@@ -5,7 +5,7 @@
 #include <juce_graphics/juce_graphics.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "AudioEngine.h"
-#include "ApplicationState.h"
+#include "AppSettings.h"
 #include "AppController.h"
 #include "CustomLookAndFeel.h"
 #include "GLOBAL_CONSTANTS.h"
@@ -21,11 +21,11 @@ class WaveformDisplay : public juce::Component,
 {
 public:
 
-	WaveformDisplay(ApplicationState& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
+	WaveformDisplay(AppSettings& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
 		: appState(state), appController(controller), thumbnail(thumbnailIn) {
 
-		ThemeManager::getInstance().addListener(this);
-		applyTheme(ThemeManager::getInstance().getCurrent());
+		//ThemeManager::getInstance().addListener(this);
+		//applyTheme(ThemeManager::getInstance().getCurrent());
 
 		//TODO review whether this is the right solution to things
 		setWantsKeyboardFocus(false);
@@ -37,13 +37,10 @@ public:
 	~WaveformDisplay() override {
 		appState.removeChangeListener(this);
 		thumbnail.removeChangeListener(this);
-		ThemeManager::getInstance().removeListener(this);
+		//ThemeManager::getInstance().removeListener(this);
 	}
 
-	void themeChanged(const Theme& t) override
-	{
-		applyTheme(t);
-	}
+
 
 	void timerCallback() override;
 	void paint(juce::Graphics& g) override {
@@ -75,7 +72,7 @@ public:
 
 
 private:
-	ApplicationState& appState;
+	AppSettings& appState;
 	AppController& appController;
 	juce::AudioThumbnail& thumbnail;
 

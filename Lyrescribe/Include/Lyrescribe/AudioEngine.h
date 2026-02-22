@@ -6,7 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#include "ApplicationState.h"
+#include "AppSettings.h"
 
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
@@ -22,8 +22,8 @@ class AudioEngine : public juce::AudioAppComponent,
 public:
 	//receiving references from MainComponent
 	//this method gets called, takes a reference to the audio state
-	explicit AudioEngine(const ApplicationState& state, juce::AudioThumbnail& thumbnailIn,
-		juce::AudioFormatManager& formatManagerIn) : appState(state),
+	explicit AudioEngine(const AppSettings& appsettings, juce::AudioThumbnail& thumbnailIn,
+		juce::AudioFormatManager& formatManagerIn) : appSettings(appsettings),
 		thumbnail(thumbnailIn),
 		formatManager(formatManagerIn) {
 		//We don't need to subscribe to appState changes since the only place we write appState is through AudioEngine
@@ -36,10 +36,7 @@ public:
 		//the class constructor must inherit from change listener for this to work
 		transportSource.addChangeListener(this);
 		transportSource.setGain(1);
-		//setVolume(1);
 
-		//TODO THIS TIMER MAY NOT BE NEEDED
-		//startTimer(40);
 	}
 
 	//destructor for removing listener
@@ -64,7 +61,7 @@ public:
 	double          getFileLengthInSeconds() const { return transportSource.getLengthInSeconds(); }
 	juce::String    getFileName() const { return fileName; }
 	double          getPlaybackPositionSeconds() const;
-	bool            isPlaying() const { return playing; }
+	bool            isPlaying() const { return transportSource.isPlaying(); }
 	//Setters===========================================================
 	bool            setPlaybackPositionSeconds(double time);
 	void            setVolume(float requestedVolume);
@@ -90,19 +87,24 @@ public:
 
 	//void    requestPositionShift   (double secondsToRewind);
 
+	PlaybackState getPlaybackState() const { return playbackState; }
+
+
+	PlaybackState playbackState{ PlaybackState::Stopped };
+
 
 
 private:
 	void changeListenerCallback(juce::ChangeBroadcaster*) override;
 
-	void updateTransportSourceState();
+
 
 	//Playback operations
 	void stopPlayback();
 	void startPlayback();
 
 	//Reference to audio state from our main component. Read only.
-	const ApplicationState& appState;
+	const AppSettings& appSettings;
 	juce::AudioThumbnail& thumbnail;
 	juce::AudioFormatManager& formatManager;
 
@@ -119,8 +121,8 @@ private:
 	//internal variables
 	double fileLengthInSeconds = 0.0;
 	juce::String fileName = "";
-	std::atomic<bool> playing{ false };
 	double currentPosition = 0.0;
+	bool fileLoaded = false;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 };

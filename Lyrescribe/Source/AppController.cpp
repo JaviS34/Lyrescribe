@@ -9,17 +9,17 @@
 
 void AppController::setPlayheadMode(PlayheadMode mode) {
 	DBG("changing playhead mode");
-	PlayheadMode previousMode = appState.getPlayheadMode();
-	appState.setPlayheadMode(mode);
+	previousMode = playheadMode;
+	playheadMode = mode;
 	//This should be the only place we write to state directly on the playhead mode!!
 
 	//This means user finished scrubbing, sync position ONCE
 	if (previousMode == PlayheadMode::Scrubbing && mode == PlayheadMode::FollowingTransport) {
-		double const timeToSyncTo = appState.getVisualPlaybackPosition();
+		double const timeToSyncTo = visualPlaybackPosition;
 		DBG("updating syncing to: " << timeToSyncTo);
 		//TODO this caused me major race conditions issues with the timer. Probably needs a better implementation.
 		requestPlaybackPosition(timeToSyncTo);
-		setStatePlaybackPosition(timeToSyncTo);
+		visualPlaybackPosition = (timeToSyncTo);
 	}
 
 }
@@ -27,21 +27,21 @@ void AppController::setPlayheadMode(PlayheadMode mode) {
 void AppController::timerCallback() {
 
 	const double enginePos = audioEngine.getPlaybackPositionSeconds();
-	//update our position in our app state. This always will be
-	setStatePlaybackPosition(enginePos);     //Actual Position written to State
+
+	//visualPlaybackPosition = (enginePos);   
 
 	//If no longer scrubbing: (should imply current mode is NOT scrubbing
-	if (appState.getPlayheadMode() == PlayheadMode::FollowingTransport) {
-		setStateVisualPlaybackPosition(enginePos);   //Visual Position In State
+	if (playheadMode == PlayheadMode::FollowingTransport) {
+		visualPlaybackPosition = (enginePos);   //Visual Position In State
 	}
 
-	else if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+	else if (playheadMode == PlayheadMode::Scrubbing) {
 		if (keyboardScrubbing) {
 			//IDEA should try not changing the position if we detect a toggle in direction, that small little bit
-			double newPos = appState.getVisualPlaybackPosition() + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
+			double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
 			//Constraining to a region
 			newPos = juce::jlimit<double> (0.0f, appState.getLoadedFileLengthSeconds(), newPos);
-			setStateVisualPlaybackPosition(newPos);
+			visualPlaybackPosition = (newPos);
 			return;
 		}
 	}
@@ -49,33 +49,8 @@ void AppController::timerCallback() {
 
 void AppController::changeListenerCallback(juce::ChangeBroadcaster* broadcaster) {
 	if (broadcaster == &audioEngine) {
-		//Playing audio?
-		if (audioEngine.isPlaying()) {
-			appState.setPlaybackState(PlaybackState::Playing);
-		}
-		//Not playing audio:
-		else {
-			//Were we trying to pause?
-			if (appState.getPlaybackState() == PlaybackState::Pausing) {
-				appState.setPlaybackState(PlaybackState::Paused);
-				DBG("Paused");
-			}
-			//Were we trying to stop?
-			else if (appState.getPlaybackState() == PlaybackState::Stopping) {
-				//Stopped needs to be coupled to playback position of 0
-				appState.setPlaybackState(PlaybackState::Stopped);
-				DBG("Stopped");
-				audioEngine.setPlaybackPositionSeconds(0.0);
-			}
-		}
-		//This should only notify about changes on whether playback is active or not
-		//TODO implement updating of the state
-		//TODO potentially move out of the listener callback section
-		//Restart logic
-		if (restartRequested && appState.getPlaybackState() == PlaybackState::Stopped) {
-			restartRequested = false;
-			audioEngine.requestStart();
-		}
+		
+		sendChangeMessage();
 	}
 }
 
@@ -85,35 +60,27 @@ void AppController::requestPlaybackPosition(double position) const {
 
 void AppController::pausePlayback() {
 	//If audio is playing, pause playback. Otherwise, do nothing
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
-		appState.setPlaybackState(PlaybackState::Pausing);
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		audioEngine.requestStop();
 	}
 }
 
 /**
- * Restarts playback from the beginning if audio is currently playing.
+ * Sets playback position to 0.
  */
-void AppController::restartPlayback() {
-	restartRequested = true;
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
-		appState.setPlaybackState(PlaybackState::Stopping);
-		audioEngine.requestStop();
-	}
-	else {
-		appState.setPlaybackState(PlaybackState::Stopped);
-	}
+void AppController::resetPlaybackPosition() {
+	audioEngine.setPlaybackPositionSeconds(0.0);
+
 }
+/**
+ * @brief Stops audio playback and sets position to 0.
+ */
 void AppController::stopPlayback() {
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
-		appState.setPlaybackState(PlaybackState::Stopping);
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		//Only stop if playback is actually happening
 		audioEngine.requestStop();
 	}
-	//If not playing sound, just change to stopped
-	else {
-		appState.setPlaybackState(PlaybackState::Stopped);
-	}
+
 	//Reset position on all cases
 	audioEngine.setPlaybackPositionSeconds(0.0);
 }
@@ -124,15 +91,14 @@ void AppController::stopPlayback() {
 void AppController::startPlayback()
 {
 	//TODO what if it times out or there's an error?
-	if (appState.getPlaybackState() != PlaybackState::Playing)
+	if (!audioEngine.isPlaying())
 	{
-		appState.setPlaybackState(PlaybackState::Starting);
 		audioEngine.requestStart();
 	}
 }
 
 void AppController::togglePlayback() {
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
 	}
 	else {
@@ -142,18 +108,18 @@ void AppController::togglePlayback() {
 
 void AppController::playBtnPressed() {
 	//if we're stopped or paused, start playback
-	if (appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused) {
+	if (audioEngine.getPlaybackState() == PlaybackState::Stopped || audioEngine.getPlaybackState() == PlaybackState::Paused) {
 		startPlayback();
 		return;
 	}
 	//If playing, we will restart
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
-		restartPlayback();
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
+		resetPlaybackPosition();
 	}
 }
 void AppController::stopBtnPressed() {
 	//If playing, first pause playback
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
 	}
 	//If audio is not playing, stop the playback (reset playback to 0)
@@ -163,7 +129,7 @@ void AppController::stopBtnPressed() {
 }
 void AppController::pauseBtnPressed() {
 	//If audio is playing, pause playback. Otherwise, do nothing
-	if (appState.getPlaybackState() == PlaybackState::Playing) {
+	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
 		return;
 	}
@@ -223,7 +189,7 @@ void AppController::loadFile() {
 		auto file = fc.getResult();
 		//if valid file
 		if (file != juce::File{}) {
-			if (appState.getPlaybackState() == PlaybackState::Playing) {
+			if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 			stopPlayback();
 			}
 			if (audioEngine.loadFile(file)) {
@@ -259,11 +225,11 @@ bool AppController::keyPressHandler(const juce::KeyPress& k) {
 		if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey) {
 			previousScrubDir = scrubDirection;
 			scrubDirection = (k.getKeyCode() == customFastForwardKey ? 1 : -1);
-			if (appState.getPlayheadMode() != PlayheadMode::Scrubbing) {
+			if (playheadMode != PlayheadMode::Scrubbing) {
 				keyboardScrubbing = true;
 				setPlayheadMode(PlayheadMode::Scrubbing);
 
-				if (appState.getPlaybackState() == PlaybackState::Playing) {
+				if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 					wasPlaying = true;
 				}
 				else {//if not playing
@@ -281,7 +247,7 @@ bool AppController::keyPressHandler(const juce::KeyPress& k) {
 bool AppController::keyStateChanged(bool isKeyDown) {
 
 
-	if (appState.getPlayheadMode() == PlayheadMode::Scrubbing) {
+	if (playheadMode == PlayheadMode::Scrubbing) {
 
 		if (!juce::KeyPress::isKeyCurrentlyDown(customRewindKey) && scrubDirection == -1) {
 			setPlayheadMode(PlayheadMode::FollowingTransport);

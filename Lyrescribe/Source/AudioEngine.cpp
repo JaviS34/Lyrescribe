@@ -59,11 +59,13 @@ bool AudioEngine::setPlaybackPositionSeconds(double time) {
 
 
 void AudioEngine::requestStart() {
+	playbackState = PlaybackState::Starting;
 	startPlayback();
 }
 
 void AudioEngine::requestStop() {
 	//TODO move these checks to app controller
+	playbackState = PlaybackState::Stopping;
 	stopPlayback();
 }
 
@@ -93,38 +95,33 @@ void AudioEngine::stopPlayback() {
 }
 void AudioEngine::startPlayback() {
 	//TODO this probably should be handled somewhere else
-	if (appState.getFileLoadedFlag() == true)
+	if (fileLoaded)
 		transportSource.start();
 }
 
 
 
 void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster* source) {
-	//input argument points to a change in our appState
+
 	if (source == &transportSource) {
+		//Playing audio?
+		if (isPlaying()) {
+			playbackState = (PlaybackState::Playing);
+		}
+		//Not playing audio:
+		else {
+			//Were we trying to stop?
+			if (playbackState == PlaybackState::Stopping) {
+				//Stopped needs to be coupled to playback position of 0
+				playbackState = (PlaybackState::Stopped);
+				DBG("Stopped");
+			}
+		}
 		//update our state
-		updateTransportSourceState();
 		sendChangeMessage();
 	}
 }
 
-/**
- * Updates the internal parameter playing according to the actual state of the transportSource.
- */
-void AudioEngine::updateTransportSourceState()
-{
-	if (transportSource.isPlaying()) {
-		playing = true;
-	}
-	//If NOT playing and Pausing was our previous state:
-	else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Pausing) {
-		playing = false;
-	}
-	//If NOT playing and Stopping was our previous state:
-	else if (!transportSource.isPlaying() && appState.getPlaybackState() == PlaybackState::Stopping) {
-		playing = false;
-	}
-}
 
 
 bool AudioEngine::loadFile(const juce::File& file)
@@ -146,6 +143,7 @@ bool AudioEngine::loadFile(const juce::File& file)
 		//TODO may need to consolidate these two places
 		fileLengthInSeconds = transportSource.getLengthInSeconds();
 		//loaded correctly
+		fileLoaded = true;
 		return true;
 	}
 	return false;

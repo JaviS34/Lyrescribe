@@ -2,13 +2,13 @@
 // Created by Javier Sauceda on 2/11/26.
 //
 #pragma once
-#include "ApplicationState.h"
+#include "AppSettings.h"
 #include "AudioEngine.h"
 
 
-class AppController : public juce::ChangeListener, public juce::Timer {
+class AppController : public juce::ChangeListener, public juce::Timer, public juce::ChangeBroadcaster{
 public:
-	AppController(ApplicationState& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
+	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
 		appState(state), audioEngine(engine), appCommandManager(commandManager) {
 		audioEngine.addChangeListener(this);
 		startTimerHz(30);
@@ -32,16 +32,27 @@ public:
 	void pausePlayback();
 	void stopPlayback();
 	void startPlayback();
-	void restartPlayback();
+	void resetPlaybackPosition();
 	void togglePlayback();
 	void setPlayheadMode(PlayheadMode mode);
+
+	PlayheadMode getPlayheadMode() const { return playheadMode; }
+	
+	PlaybackState getPlaybackState() const { return audioEngine.getPlaybackState(); }
+
+	double getPlaybackPosition() const { return audioEngine.getPlaybackPositionSeconds(); }
+	double getVisualPlaybackPosition() const { return visualPlaybackPosition; }
+
+	
+	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };
+	PlayheadMode playheadMode{ PlayheadMode::FollowingTransport };
 
 	/**
 	 * Sets the application state's visual position variable to the value give.
 	 * Does NOT affect playback directly.
 	 * @param position The VISUAL playback position to store in our app state
 	 */
-	void setStateVisualPlaybackPosition(double position) { appState.setVisualPlaybackPosition(position); }
+	void setStateVisualPlaybackPosition(double position) { visualPlaybackPosition = position; }
 
 	/**
 	 *Sets the actual playback position by making a call to the audio engine.
@@ -56,11 +67,14 @@ private:
 	bool keyboardScrubbing = false;
 	int  scrubDirection = 0;
 	int  previousScrubDir = 0;
+	double visualPlaybackPosition = 0.0;
 
 
-	ApplicationState& appState;
+
+	AppSettings& appState;
 	AudioEngine& audioEngine;
 	juce::ApplicationCommandManager& appCommandManager;
+	
 
 	//Keyboard bindings
 	int togglePlaybackKey = juce::KeyPress::spaceKey;
@@ -70,12 +84,5 @@ private:
 	//File chooser
 	std::unique_ptr<juce::FileChooser> chooser;
 
-
-	/**
-	* Sets the application state's "actual position" variable to the value give.
-	* Does NOT affect playback directly.
-	* @param position The  "actual playback position" to store in our app state
-	*/
-	void setStatePlaybackPosition(double position) { appState.setPlaybackPosition(position); }
 
 };

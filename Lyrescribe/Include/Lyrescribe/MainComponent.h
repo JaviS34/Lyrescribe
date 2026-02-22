@@ -14,7 +14,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "AudioEngine.h"
-#include "ApplicationState.h"
+#include "AppSettings.h"
 #include "PlaybackControls.h"
 #include "WaveformDisplay.h"
 #include "CustomLookAndFeel.h"
@@ -45,7 +45,7 @@ public:
 
 
 
-		ThemeManager::getInstance().loadSavedTheme();
+		//ThemeManager::getInstance().loadSavedTheme();
 		//setting our custom look and feel
 		juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
 		//juce::LookAndFeel_V4::setDefaultLookAndFeel(&customLookAndFeel);
@@ -69,10 +69,10 @@ public:
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
 		openFileButton.setEnabled(true);
-		lightTheme.onClick = [] {ThemeManager::getInstance().setTheme(ThemeManager::lightTheme());};
+		//lightTheme.onClick = [] {ThemeManager::getInstance().setTheme(ThemeManager::lightTheme());};
 		lightTheme.setButtonText("Light Theme");
 		lightTheme.setEnabled(true);
-		darkTheme.onClick = []  {ThemeManager::getInstance().setTheme(ThemeManager::darkTheme());};
+		//darkTheme.onClick = []  {ThemeManager::getInstance().setTheme(ThemeManager::darkTheme());};
 		darkTheme.setButtonText("Dark Theme");
 		darkTheme.setEnabled(true);
 
@@ -137,7 +137,7 @@ private:
 	//initializing format manager. Allows reading different audio file types
 	juce::AudioFormatManager formatManager;
 	// WATCH THE ORDER - stuff relies on each other
-	ApplicationState appState;              // 1. Initialized first - State and update container
+	AppSettings appState;              // 1. Initialized first - State and update container
 	AudioEngine audioEngine;            // 2. Uses appState
 	AppController appController;        //
 	PlaybackControls playbackControls;  // 3. Uses appState & audioEngine
