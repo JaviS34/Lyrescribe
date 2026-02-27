@@ -52,7 +52,7 @@ public:
 	 * Does NOT affect playback directly.
 	 * @param position The VISUAL playback position to store in our app state
 	 */
-	void setStateVisualPlaybackPosition(double position) { visualPlaybackPosition = position; }
+	void setVisualPlaybackPosition(double position) { visualPlaybackPosition = position; }
 
 	/**
 	 *Sets the actual playback position by making a call to the audio engine.
@@ -62,11 +62,15 @@ public:
 
 private:
 	//Keeping track of the internal restart request. May not need the AppState one.
+	void updateScrubState();
 	bool restartRequested = false;
 	bool wasPlaying = false;
 	bool keyboardScrubbing = false;
+	bool fastForwardKeyDown = false;
+	bool rewindKeyDown = false;
+	int lastPressedDirection = 0; // -1 = rewind, +1 = forward
 	int  scrubDirection = 0;
-	int  previousScrubDir = 0;
+
 	double visualPlaybackPosition = 0.0;
 
 

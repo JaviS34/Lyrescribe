@@ -103,46 +103,51 @@ double WaveformDisplay::xToTime(float mouseX) const {
 	return proportion * thumbnail.getTotalLength();
 }
 
-void WaveformDisplay::mouseDown(const juce::MouseEvent& e) {
-	if (e.mods.isLeftButtonDown()) {
-		targetTime = xToTime((float)e.position.x);
-		lastDragPos = targetTime;
-		wasPlaying = (appController.getPlaybackState() == PlaybackState::Playing);
-		appController.setPlayheadMode(PlayheadMode::Scrubbing);
-		appController.setStateVisualPlaybackPosition(targetTime);
-		if (appController.getPlaybackState() == PlaybackState::Playing) {
-			wasPlaying = true;
-			appController.pausePlayback();
-		}
-	}
+void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
+{
+	if (!e.mods.isLeftButtonDown())
+		return;
+
+	const double clickTime = xToTime((float)e.position.x);
+
+	wasPlaying = (appController.getPlaybackState() == PlaybackState::Playing);
+
+	if (wasPlaying)
+		appController.pausePlayback();
+
+	appController.setPlayheadMode(PlayheadMode::Scrubbing);
+	appController.setVisualPlaybackPosition(clickTime);
+	displayedTime = appController.getVisualPlaybackPosition();
 }
 
 void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
-	if (e.mods.isLeftButtonDown()) {
+
+	if (!e.mods.isLeftButtonDown())
+		return;
+
 		//TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
-		auto currentTime = xToTime((float)e.position.x);
+	auto dragTime = xToTime(e.position.x);
+	
+	appController.setVisualPlaybackPosition(dragTime);
+	displayedTime = appController.getVisualPlaybackPosition();
 
-		if (lastDragPos >= 0.00) {
-			checkForPeakCrossing(lastDragPos, currentTime);
-		}
-
-		lastDragPos = currentTime;
-		targetTime = currentTime;
-		displayedTime = currentTime;
-
-		appController.setStateVisualPlaybackPosition(currentTime);
+	if (lastDragPos >= 0.00) {
+		checkForPeakCrossing(lastDragPos, dragTime);
 	}
+	lastDragPos = dragTime;
 }
 
-void WaveformDisplay::mouseUp(const juce::MouseEvent& e) {
-	if (e.mods.isLeftButtonDown()) {  // This will be true on mouse-up per JUCE docs
-		appController.setStateVisualPlaybackPosition(targetTime);
-		appController.setPlayheadMode(PlayheadMode::FollowingTransport);
-		if (wasPlaying) {
-			wasPlaying = false;
-			appController.startPlayback();
-		}
-		// This will trigger the sync logic in AppController::setPlayheadMode()
+void WaveformDisplay::mouseUp(const juce::MouseEvent& e)
+{
+	if (!e.mods.isLeftButtonDown())
+		return;
+
+	appController.setPlayheadMode(PlayheadMode::FollowingTransport);
+
+	if (wasPlaying)
+	{
+		wasPlaying = false;
+		appController.startPlayback();
 	}
 }
 
@@ -155,16 +160,7 @@ void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 	displayedTime = timeInSeconds;
 }
 void WaveformDisplay::timerCallback() {
-	const double frameTime = 1.0 / timerRateHz;
-
-	//TODO possible better way to do this
-	if (appController.getPlayheadMode() == PlayheadMode::AnimatingSeek ||
-		appController.getPlayheadMode() == PlayheadMode::Scrubbing) {
-		displayedTime = appController.getVisualPlaybackPosition();
-	}
-	if (appController.getPlayheadMode() == PlayheadMode::FollowingTransport) {
-		displayedTime = appController.getVisualPlaybackPosition();
-	}
+	displayedTime = appController.getVisualPlaybackPosition();
 	repaint();
 }
 

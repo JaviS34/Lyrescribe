@@ -58,8 +58,9 @@ void AppController::requestPlaybackPosition(double position) const {
 	audioEngine.setPlaybackPositionSeconds(position);
 }
 
+//If audio is playing, pause playback. Otherwise, do nothing
 void AppController::pausePlayback() {
-	//If audio is playing, pause playback. Otherwise, do nothing
+	
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		audioEngine.requestStop();
 	}
@@ -209,61 +210,83 @@ void AppController::loadFile() {
  * @param k Reference to the key pressed
  * @return Returns true if press was handled/consumed by the function.
  */
-bool AppController::keyPressHandler(const juce::KeyPress& k) {
-	//Passing these keys to our playback controls to handle
-	if (k.getKeyCode() == togglePlaybackKey
-		|| k.getKeyCode() == customFastForwardKey
-		|| k.getKeyCode() == customRewindKey) {
+bool AppController::keyPressHandler(const juce::KeyPress& k)
+{
+	if (appState.getFileLoadedFlag() == 0)
+		return false;
 
-		//ignore if no file has been loaded
-		if (appState.getFileLoadedFlag() == 0)
-			return false;
-		if (k.getKeyCode() == togglePlaybackKey) {
-			togglePlayback();
-			return true;
-		}
-		if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey) {
-			previousScrubDir = scrubDirection;
-			scrubDirection = (k.getKeyCode() == customFastForwardKey ? 1 : -1);
-			if (playheadMode != PlayheadMode::Scrubbing) {
-				keyboardScrubbing = true;
-				setPlayheadMode(PlayheadMode::Scrubbing);
-
-				if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
-					wasPlaying = true;
-				}
-				else {//if not playing
-					//this flag may be configurable to change playback behaviour
-					wasPlaying = false;
-				}
-			}
-			return true;
-		}
-
-	}
-	return false;
-}
-
-bool AppController::keyStateChanged(bool isKeyDown) {
-
-
-	if (playheadMode == PlayheadMode::Scrubbing) {
-
-		if (!juce::KeyPress::isKeyCurrentlyDown(customRewindKey) && scrubDirection == -1) {
-			setPlayheadMode(PlayheadMode::FollowingTransport);
-			keyboardScrubbing = false;
-			return true;
-		}
-		if (!juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey) && scrubDirection == 1) {
-			setPlayheadMode(PlayheadMode::FollowingTransport);
-			keyboardScrubbing = false;
-			return true;
-		}
-		//consumed the event even though we didn't do anything yet.
+	if (k.getKeyCode() == togglePlaybackKey)
+	{
+		togglePlayback();
 		return true;
 	}
-	//did not consume the event
-	return false;
+
+	if (k.getKeyCode() == customRewindKey)
+	{
+		rewindKeyDown = true;
+		lastPressedDirection = -1;
+	}
+	else if (k.getKeyCode() == customFastForwardKey)
+	{
+		fastForwardKeyDown = true;
+		lastPressedDirection = +1;
+	}
+	else
+		return false;
+
+	updateScrubState();
+	return true;
+}
+
+bool AppController::keyStateChanged(bool isKeyDown)
+	{
+		rewindKeyDown = juce::KeyPress::isKeyCurrentlyDown(customRewindKey);
+		fastForwardKeyDown = juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey);
+
+		updateScrubState();
+		return true;
+	}
+
+
+void AppController::updateScrubState()
+{
+	int newDirection = 0;
+
+	if (rewindKeyDown && fastForwardKeyDown)
+	{
+		// Both down → last pressed wins
+		newDirection = lastPressedDirection;
+	}
+	else if (rewindKeyDown)
+	{
+		newDirection = -1;
+	}
+	else if (fastForwardKeyDown)
+	{
+		newDirection = +1;
+	}
+
+	if (newDirection != 0)
+	{
+		scrubDirection = newDirection;
+
+		if (playheadMode != PlayheadMode::Scrubbing)
+		{
+			keyboardScrubbing = true;
+			setPlayheadMode(PlayheadMode::Scrubbing);
+
+			wasPlaying = (audioEngine.getPlaybackState() == PlaybackState::Playing);
+		}
+	}
+	else
+	{
+		// No keys held → exit scrubbing
+		if (playheadMode == PlayheadMode::Scrubbing)
+		{
+			keyboardScrubbing = false;
+			setPlayheadMode(PlayheadMode::FollowingTransport);
+		}
+	}
 }
 
 //Aux functions
