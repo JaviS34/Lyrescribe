@@ -104,37 +104,26 @@ void MainComponent::paint(juce::Graphics& g) {
 	*/
 }
 
-void MainComponent::resized() {
-	// This is called when the MainComponent is resized.
-	// If you add any child components, this is where you should
-	int playbackControlsHeight = 50;
-	// update their positions.
-	auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X, LyreGlobals::BORDER_DIST_Y);
+void MainComponent::resized()
+{
+    constexpr int playbackControlsHeight = 50;
+    constexpr int openFileButtonHeight   = 40;
+	constexpr int reduceValue = 3;
 
-	//Playback controls bounds first
-	playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight);
-	//Open file button
-	auto upperButtons = bounds.removeFromTop(40);
-	auto buttonWidth = upperButtons.getWidth()/3;
-	openFileBtnBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
-	auto lightThemeBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
-	auto darkThemeBounds = upperButtons.removeFromRight(buttonWidth).reduced(1);
+    auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X, LyreGlobals::BORDER_DIST_Y);
 
-	// fileInfoBounds = bounds.removeFromTop(playbackControlsHeight).reduced(0,LyreGlobals::BORDER_DIST_Y);
-	//Waveform 
-	waveformBounds = bounds;
+    // 1. Playback controls — anchored to the bottom
+    playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight).reduced(reduceValue);
 
+    // 2. Open file button — anchored to the top
+    openFileBtnBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
 
-	//the area that will correspond to the controls
+    // 3. Waveform — fills whatever remains in the middle
+    waveformBounds = bounds.reduced(reduceValue);
 
-	playbackControls.setBounds(playbackCtrlsBounds/*.reduced(LyreGlobals::BORDER_DIST_X,LyreGlobals::BORDER_DIST_Y)*/);
-	openFileButton.setBounds(openFileBtnBounds/*.withWidth(bounds.getWidth()/2)*/);
-	lightTheme.setBounds(lightThemeBounds);
-	darkTheme.setBounds(darkThemeBounds);
-
-	waveformDisplay.setBounds(waveformBounds);
-
-
+    playbackControls.setBounds(playbackCtrlsBounds);
+    openFileButton.setBounds(openFileBtnBounds);
+    waveformDisplay.setBounds(waveformBounds);
 }
 
 void MainComponent::closeFile() {
@@ -178,7 +167,6 @@ void MainComponent::timerCallback() {
 	*/
 	//waveformDisplay.repaint();
    // playbackControls.repaint();
-
 
 }
 

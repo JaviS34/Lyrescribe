@@ -13,7 +13,6 @@
 //#include <juce_gui_extra/juce_gui_extra.h>
 
 
-
 /**
  * Enum for the state of the audio file playback.
  */
@@ -69,7 +68,6 @@ public:
 
 	AppSettings(); //defining a constructor with no arguments - fresh state
 
-
 	juce::ValueTree getState()                  const { return appTreeState; }
 
 
@@ -78,37 +76,20 @@ public:
 	juce::String getLoadedFileName() const;
 	double getLoadedFileLengthSeconds() const;
 
-
 	// ===== Setters =====
 	void setFileLoadedFlag(bool);
 	void setLoadedFileName(juce::String);
 	void setLoadedFileLength(double);
 
-
-
 private:
-	/**
-	 * @brief The name of the file currently loaded. Equals "" if no file has been loaded.
-	 */
-
-
 
 	 //===========Value Tree===================
 	void initializeDefaults();
 
 	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override;
 
-
-	//Timeline
-	//double displayedPositionSeconds = 0.0;
-	//double actualPlaybackPosition = 0.0;
-
-	//instantiating our enum for our main file with stopped
-	//PlaybackState playbackState{ PlaybackState::Stopped };
-	//PlayheadMode playheadMode{ PlayheadMode::FollowingTransport };
 	//This should never be called from the audio engine as it isn't RT safe
 	juce::ValueTree appTreeState;
-
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AppSettings)
 

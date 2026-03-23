@@ -5,7 +5,9 @@
 #include "AppSettings.h"
 #include "AudioEngine.h"
 
-
+/**
+ * This class handles all interactions/requests between the UI and the data structures and audio engine
+ */
 class AppController : public juce::ChangeListener, public juce::Timer, public juce::ChangeBroadcaster{
 public:
 	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
