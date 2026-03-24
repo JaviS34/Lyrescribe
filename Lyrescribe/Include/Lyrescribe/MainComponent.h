@@ -24,6 +24,88 @@
 #include "FocusDebugger.h"
 
 
+class ThemeEditorComponent
+	: public juce::Component,
+	  public juce::ChangeListener
+{
+public:
+	ThemeEditorComponent(ThemeSettings& t)
+		: theme(t)
+	{
+		addAndMakeVisible(primaryPicker);
+		addAndMakeVisible(backgroundPicker);
+		addAndMakeVisible(accentPicker);
+
+		// Initial values
+		primaryPicker.setCurrentColour(theme.getPlayhead());
+		backgroundPicker.setCurrentColour(theme.getWaveformBackground());
+		accentPicker.setCurrentColour(theme.getWaveform());
+
+		// Register listeners
+		primaryPicker.addChangeListener(this);
+		backgroundPicker.addChangeListener(this);
+		accentPicker.addChangeListener(this);
+	}
+
+	~ThemeEditorComponent() override
+	{
+		primaryPicker.removeChangeListener(this);
+		backgroundPicker.removeChangeListener(this);
+		accentPicker.removeChangeListener(this);
+	}
+
+	void changeListenerCallback(juce::ChangeBroadcaster* source) override
+	{
+		if (source == &primaryPicker)
+			theme.setPlayhead(primaryPicker.getCurrentColour());
+
+		else if (source == &backgroundPicker)
+			theme.setWaveformBackground(backgroundPicker.getCurrentColour());
+
+		else if (source == &accentPicker)
+			theme.setWaveform(accentPicker.getCurrentColour());
+	}
+
+	void resized() override
+	{
+		auto area = getLocalBounds().reduced(10);
+		auto height = area.getHeight() / 3;
+
+		primaryPicker.setBounds(area.removeFromTop(height));
+		backgroundPicker.setBounds(area.removeFromTop(height));
+		accentPicker.setBounds(area);
+	}
+
+private:
+	ThemeSettings& theme;
+
+	juce::ColourSelector primaryPicker;
+	juce::ColourSelector backgroundPicker;
+	juce::ColourSelector accentPicker;
+};
+
+class ThemeEditorWindow : public juce::DocumentWindow
+{
+public:
+	ThemeEditorWindow(ThemeSettings& theme)
+		: DocumentWindow("Theme Editor",
+						 juce::Colours::darkgrey,
+						 DocumentWindow::allButtons)
+	{
+		setUsingNativeTitleBar(true);
+		setResizable(true, true);
+
+		setContentOwned(new ThemeEditorComponent(theme), true);
+
+		centreWithSize(400, 600);
+		setVisible(true);
+	}
+
+	void closeButtonPressed() override
+	{
+		setVisible(false); // or delete if you prefer
+	}
+};
 
 //must make our class definition inherit from the components we have
 class MainComponent : public juce::Component, public juce::Timer, public juce::ApplicationCommandTarget
@@ -36,15 +118,15 @@ public:
 		//this value governs the resolution of the low quality view
 		thumbnail(1024, formatManager, thumbnailCache),
 		//this must be first since it's an argument to the following
-		audioEngine(appState, thumbnail, formatManager),
-		appController(appState, audioEngine, appCommandManager),
-		playbackControls(appState, appController),
-		waveformDisplay(appState, appController, thumbnail),
+		audioEngine(appSettings, thumbnail, formatManager),
+		appController(appSettings, audioEngine, appCommandManager),
+		playbackControls(appSettings, appController),
+		waveformDisplay(appSettings, appController, thumbnail),
 		mainMenuComponent(appController, appCommandManager)
 	{
 
 
-
+		appController.setDarkTheme();
 		//ThemeManager::getInstance().loadSavedTheme();
 		//setting our custom look and feel
 		juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
@@ -69,13 +151,27 @@ public:
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
 		openFileButton.setEnabled(true);
-		//lightTheme.onClick = [] {ThemeManager::getInstance().setTheme(ThemeManager::lightTheme());};
+		lightTheme.onClick = [this] {appController.setLightTheme();};
 		lightTheme.setButtonText("Light Theme");
 		lightTheme.setEnabled(true);
-		//darkTheme.onClick = []  {ThemeManager::getInstance().setTheme(ThemeManager::darkTheme());};
+		darkTheme.onClick = [this]  {appController.setDarkTheme();};
 		darkTheme.setButtonText("Dark Theme");
 		darkTheme.setEnabled(true);
-
+		addAndMakeVisible(&themePicker);
+		themePicker.setEnabled(true);
+		themePicker.setButtonText("Theme Picker");
+		themePicker.onClick = [this]()
+		{
+			if (themeWindow == nullptr)
+			{
+				themeWindow = std::make_unique<ThemeEditorWindow>(appSettings.theme);
+			}
+			else
+			{
+				themeWindow->setVisible(true);
+				themeWindow->toFront(true);
+			}
+		};
 
 		//adding wav and aiff as well as the ones in Projucer setup
 		formatManager.registerBasicFormats();
@@ -137,11 +233,11 @@ private:
 	//initializing format manager. Allows reading different audio file types
 	juce::AudioFormatManager formatManager;
 	// WATCH THE ORDER - stuff relies on each other
-	AppSettings appState;              // 1. Initialized first - State and update container
-	AudioEngine audioEngine;            // 2. Uses appState
+	AppSettings appSettings;              // 1. Initialized first - State and update container
+	AudioEngine audioEngine;            // 2. Uses appSettings
 	AppController appController;        //
-	PlaybackControls playbackControls;  // 3. Uses appState & audioEngine
-	WaveformDisplay waveformDisplay;    // 4. Uses appState & audioEngine
+	PlaybackControls playbackControls;  // 3. Uses appSettings & audioEngine
+	WaveformDisplay waveformDisplay;    // 4. Uses appSettings & audioEngine
 	juce::ApplicationCommandManager appCommandManager; //This should give us a way to handle the commands.
 	//TODO command manager is only for discrete things! not continuous presses or anything like that.
 
@@ -151,6 +247,7 @@ private:
 	juce::TextButton openFileButton;
 	juce::TextButton darkTheme;
 	juce::TextButton lightTheme;
+	juce::TextButton themePicker;
 
 	MenuComponent mainMenuComponent;
 
@@ -164,6 +261,8 @@ private:
 	juce::Rectangle<int> waveformBounds;
 	//FocusDebugger focusDebugger;
 
+
+	std::unique_ptr<ThemeEditorWindow> themeWindow;
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 
 };

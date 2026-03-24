@@ -11,7 +11,7 @@
 class AppController : public juce::ChangeListener, public juce::Timer, public juce::ChangeBroadcaster{
 public:
 	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
-		appState(state), audioEngine(engine), appCommandManager(commandManager) {
+		appSettings(state), audioEngine(engine), themeSettings(appSettings.theme), appCommandManager(commandManager)  {
 		audioEngine.addChangeListener(this);
 		startTimerHz(30);
 	}
@@ -62,6 +62,49 @@ public:
 	 */
 	void requestPlaybackPosition(double position) const;
 
+
+	void setDarkTheme()
+	{
+		auto& t = themeSettings;
+
+		t.setName("Dark");
+
+		t.setPrimary   (juce::Colour(0xff1e1e1e)); // main panels
+		t.setSecondary (juce::Colour(0xff2a2a2a)); // secondary panels
+		t.setBackground(juce::Colour(0xff121212)); // app background
+
+		t.setText      (juce::Colours::white.withAlpha(0.9f));
+		t.setAccent    (juce::Colour(0xff3a86ff)); // soft blue
+
+		t.setPlaybackBackground(juce::Colour(0xff181818));
+
+		t.setWaveformBackground(juce::Colour(0xff101010));
+		t.setWaveform          (juce::Colour(0xff4cc9f0)); // cyan-ish waveform
+
+		t.setPlayhead          (juce::Colour(0xffff006e)); // pink/red for visibility
+	}
+
+	void setLightTheme()
+	{
+		auto& t = themeSettings;
+
+		t.setName("Light");
+
+		t.setPrimary   (juce::Colour(0xfff5f5f5)); // main panels
+		t.setSecondary (juce::Colour(0xffe8e8e8)); // secondary panels
+		t.setBackground(juce::Colour(0xffffffff)); // app background
+
+		t.setText      (juce::Colour(0xff111111));
+		t.setAccent    (juce::Colour(0xff3a86ff)); // same accent for consistency
+
+		t.setPlaybackBackground(juce::Colour(0xfff0f0f0));
+
+		t.setWaveformBackground(juce::Colour(0xfffafafa));
+		t.setWaveform          (juce::Colour(0xff4361ee)); // deeper blue
+
+		t.setPlayhead          (juce::Colour(0xffd90429)); // strong red
+	}
+
 private:
 	//Keeping track of the internal restart request. May not need the AppState one.
 	void updateScrubState();
@@ -77,8 +120,9 @@ private:
 
 
 
-	AppSettings& appState;
+	AppSettings& appSettings;
 	AudioEngine& audioEngine;
+	ThemeSettings themeSettings;
 	juce::ApplicationCommandManager& appCommandManager;
 	
 

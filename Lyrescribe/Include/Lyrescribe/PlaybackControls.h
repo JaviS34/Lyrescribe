@@ -192,7 +192,7 @@ private:
 	void paint(juce::Graphics&) override;
 	void resized() override;
 
-	//our appState
+	//our appSettings
 	AppSettings& appState;
 	AppController& appController;
 

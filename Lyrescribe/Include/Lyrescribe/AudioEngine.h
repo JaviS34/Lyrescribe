@@ -26,9 +26,9 @@ public:
 		juce::AudioFormatManager& formatManagerIn) : appSettings(appsettings),
 		thumbnail(thumbnailIn),
 		formatManager(formatManagerIn) {
-		//We don't need to subscribe to appState changes since the only place we write appState is through AudioEngine
+		//We don't need to subscribe to appSettings changes since the only place we write appSettings is through AudioEngine
 		//  thumbnail.addChangeListener(this);
-		// appState.addChangeListener(this);
+		// appSettings.addChangeListener(this);
 		//0 audio inputs, 2 audio outputs
 		setAudioChannels(0, 2);
 
@@ -41,7 +41,7 @@ public:
 
 	//destructor for removing listener
 	~AudioEngine() override {
-		//appState.removeChangeListener(this);
+		//appSettings.removeChangeListener(this);
 		//thumbnail.removeChangeListener(this);
 		transportSource.removeChangeListener(this);
 		shutdownAudio();

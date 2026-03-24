@@ -40,7 +40,7 @@ void AppController::timerCallback() {
 			//IDEA should try not changing the position if we detect a toggle in direction, that small little bit
 			double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
 			//Constraining to a region
-			newPos = juce::jlimit<double> (0.0f, appState.getLoadedFileLengthSeconds(), newPos);
+			newPos = juce::jlimit<double> (0.0f, appSettings.getLoadedFileLengthSeconds(), newPos);
 			visualPlaybackPosition = (newPos);
 			return;
 		}
@@ -195,9 +195,9 @@ void AppController::loadFile() {
 			}
 			if (audioEngine.loadFile(file)) {
 
-				appState.setFileLoadedFlag(true);
-				appState.setLoadedFileName(audioEngine.getFileName());
-				appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+				appSettings.setFileLoadedFlag(true);
+				appSettings.setLoadedFileName(audioEngine.getFileName());
+				appSettings.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
 
 			}
 		}
@@ -212,7 +212,7 @@ void AppController::loadFile() {
  */
 bool AppController::keyPressHandler(const juce::KeyPress& k)
 {
-	if (appState.getFileLoadedFlag() == 0)
+	if (appSettings.getFileLoadedFlag() == 0)
 		return false;
 
 	if (k.getKeyCode() == togglePlaybackKey)

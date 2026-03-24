@@ -26,17 +26,17 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
 
 	//calling function to draw since we need to reuse
-   // drawContainer(g, bounds, drawRoundedCorners);
-	//const auto& theme = ThemeManager::getInstance().getCurrent();
-	//g.setColour(theme.waveformBackground);
-	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+
+	g.setColour(themeSettings.getWaveformBackground());
+	//g.setColour(LyreGlobals::WFM_BCK_COLOR);
 	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
 	//g.setColour(theme.waveformColor);
 	g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
 	//Font
-	g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
+	//g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
+	g.setColour(themeSettings.getText());
 	g.setFont(juce::FontOptions(25.0f));
 	g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
@@ -45,7 +45,8 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
 	//Background
 	//drawContainer(g, bounds, drawRoundedCorners);
-	g.setColour(LyreGlobals::WFM_BCK_COLOR);
+	g.setColour(themeSettings.getWaveformBackground());
+	//g.setColour(LyreGlobals::WFM_BCK_COLOR);
 	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
 	g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
@@ -55,7 +56,8 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	//color to draw the actual waveforms
 
 	for (int i = 0; i < numWfms; i++) {
-		g.setColour(LyreGlobals::WFM_COLOR);
+		g.setColour(themeSettings.getWaveform());
+		//g.setColour(LyreGlobals::WFM_COLOR);
 		thumbnail.drawChannel(g,
 			bounds.toNearestInt().
 			withHeight(areaPerWfm).
@@ -87,7 +89,8 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 		thumbnailBounds.getHeight() };
 	//g.drawLine(drawPosition, float(thumbnailBounds.getY()), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
 
-	g.setColour(juce::Colours::darkorange.darker(0.3f));
+	//g.setColour(juce::Colours::darkorange.darker(0.3f));
+	g.setColour(themeSettings.getPlayhead());
 	g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
 
 	//need to restore the original clip region
@@ -153,8 +156,8 @@ void WaveformDisplay::mouseUp(const juce::MouseEvent& e)
 
 void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 
-	if (displayedTime > appState.getLoadedFileLengthSeconds())
-		displayedTime = appState.getLoadedFileLengthSeconds();
+	if (displayedTime > appSettings.getLoadedFileLengthSeconds())
+		displayedTime = appSettings.getLoadedFileLengthSeconds();
 	if (displayedTime < 0)
 		displayedTime = 0;
 	displayedTime = timeInSeconds;
@@ -208,7 +211,7 @@ void WaveformDisplay::smoothScrub(double seconds) {
 
 	targetTime = currentTime + seconds;
 
-	double fileLength = appState.getLoadedFileLengthSeconds();
+	double fileLength = appSettings.getLoadedFileLengthSeconds();
 	if (targetTime > fileLength)
 		targetTime = fileLength;
 	if (targetTime < 0)

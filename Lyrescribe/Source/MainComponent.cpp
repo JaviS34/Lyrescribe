@@ -7,13 +7,13 @@ MainComponent::~MainComponent() {
 	// juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 
 // 2. Remove change listeners (prevent callbacks to destroyed object)
-//appState.removeChangeListener(this);
+//appSettings.removeChangeListener(this);
 
 // 3. Shutdown audio system (AudioAppComponent method)
 //    This is CRITICAL - must happen before audioEngine is destroyed
 //shutdownAudio();
 
-// 4. Everything else (appState, audioEngine, playbackControls)
+// 4. Everything else (appSettings, audioEngine, playbackControls)
 //    is destroyed automatically in reverse order of construction
 }
 
@@ -100,7 +100,7 @@ void MainComponent::paint(juce::Graphics& g) {
 	//Font
 	g.setColour(juce::Colours::black);
 	g.setFont(juce::FontOptions(12.0f));
-	g.drawFittedText(appState.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
+	g.drawFittedText(appSettings.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
 	*/
 }
 
@@ -116,13 +116,21 @@ void MainComponent::resized()
     playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight).reduced(reduceValue);
 
     // 2. Open file button — anchored to the top
-    openFileBtnBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
+	auto btnsBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
+	auto btnWidth = btnsBounds.getWidth()/4;
+    openFileBtnBounds = btnsBounds.removeFromRight(btnWidth);
+	auto ligthThemeBounds = btnsBounds.removeFromRight(btnWidth);
+	auto darkThemeBounds = btnsBounds.removeFromRight(btnWidth);
+	auto themePickerBounds = btnsBounds;
 
     // 3. Waveform — fills whatever remains in the middle
     waveformBounds = bounds.reduced(reduceValue);
 
     playbackControls.setBounds(playbackCtrlsBounds);
     openFileButton.setBounds(openFileBtnBounds);
+	lightTheme.setBounds(ligthThemeBounds);
+	darkTheme.setBounds(darkThemeBounds);
+	themePicker.setBounds(themePickerBounds);
     waveformDisplay.setBounds(waveformBounds);
 }
 

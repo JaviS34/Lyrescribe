@@ -119,31 +119,31 @@ void PlaybackControls::resized() {
 bool PlaybackControls::keyPressed(const juce::KeyPress& k) {
 	/*
 	//ignore if no file has been loaded
-	if(appState.getFileLoadedFlag() == 0)
+	if(appSettings.getFileLoadedFlag() == 0)
 		return false;
 
 	if (k.getKeyCode() == togglePlaybackKey) {
-		if(appState.getPlaybackState() == PlaybackState::Playing){
+		if(appSettings.getPlaybackState() == PlaybackState::Playing){
 			audioEngine.requestPause();
 			return true;
 		}
-		if(appState.getPlaybackState() == PlaybackState::Stopped || appState.getPlaybackState() == PlaybackState::Paused){
+		if(appSettings.getPlaybackState() == PlaybackState::Stopped || appSettings.getPlaybackState() == PlaybackState::Paused){
 			audioEngine.requestStart();
 			return true;
 		}
 	}
 	if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey){
-		if(appState.getPlayheadMode()!=PlayheadMode::Scrubbing){
-			appState.setPlayheadMode(PlayheadMode::Scrubbing);
+		if(appSettings.getPlayheadMode()!=PlayheadMode::Scrubbing){
+			appSettings.setPlayheadMode(PlayheadMode::Scrubbing);
 
-			appState.setScrubDirection(k.getKeyCode() == customFastForwardKey? 1 : -1);
+			appSettings.setScrubDirection(k.getKeyCode() == customFastForwardKey? 1 : -1);
 
-			if(appState.getPlaybackState() == PlaybackState::Playing){
-				appState.setWantsPlayback(true);
+			if(appSettings.getPlaybackState() == PlaybackState::Playing){
+				appSettings.setWantsPlayback(true);
 				audioEngine.requestPause();
 			}
 			else{
-				appState.setWantsPlayback(false);
+				appSettings.setWantsPlayback(false);
 			}
 		}
 		return true;
@@ -167,7 +167,7 @@ void PlaybackControls::timerCallback() {
 	updateFromState(appController.getPlaybackState());
 	if (appState.getFileLoadedFlag()) {
 		//TODO Don't see a reason why it's needed to actually check if we're playing
-		//if (appState.getPlaybackState() == PlaybackState::Playing)
+		//if (appSettings.getPlaybackState() == PlaybackState::Playing)
 		{
 
 			juce::RelativeTime position(appController.getVisualPlaybackPosition());

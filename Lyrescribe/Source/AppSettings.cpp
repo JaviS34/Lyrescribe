@@ -1,39 +1,30 @@
 #include "AppSettings.h"
 
-namespace IDs {
-	const juce::Identifier appState("APP_STATE");
 
-	const juce::Identifier fileName("fileName");
-	const juce::Identifier fileLoaded("fileLoaded");
-	const juce::Identifier fileLength("fileLength");
-
-
-	//const juce::Identifier visualPosition("visualPosition");
-	//const juce::Identifier playbackPosition("playbackPosition");
-
-	//const juce::Identifier playbackState("playbackState");
-	//const juce::Identifier playheadMode("playheadMode");
-}
 
 //===========Constructors=====================================
-//Constructor for a fresh state
-AppSettings::AppSettings() : appTreeState(IDs::appState) {
-	initializeDefaults();
-	appTreeState.addListener(this);
-}
+
 
 //===========Value Tree Stuff ================================
 void AppSettings::initializeDefaults() {
-	appTreeState.setProperty(IDs::fileName, "", nullptr);
-	appTreeState.setProperty(IDs::fileLoaded, false, nullptr);
-	appTreeState.setProperty(IDs::fileLength, 0.0, nullptr);
 
-	//appTreeState.setProperty(IDs::visualPosition, 0.0, nullptr);
-	//appTreeState.setProperty(IDs::playbackPosition, 0.0, nullptr);
+	//adding the tree to the end if it does not exist.
+	if ( ! appSettingsTree.getChildWithName(IDs::themeSettings).isValid())
+	{
+	appSettingsTree.addChild(juce::ValueTree(IDs::themeSettings),-1,nullptr);
+	}
 
-	//appTreeState.setProperty(IDs::playbackState,(int)PlaybackState::Stopped, nullptr);
+	//TODO move out this class and to the project class
+	appSettingsTree.setProperty(IDs::fileName, "", nullptr);
+	appSettingsTree.setProperty(IDs::fileLoaded, false, nullptr);
+	appSettingsTree.setProperty(IDs::fileLength, 0.0, nullptr);
 
-	//appTreeState.setProperty(IDs::playheadMode,(int)PlayheadMode::FollowingTransport, nullptr);
+	//appSettingsTree.setProperty(IDs::visualPosition, 0.0, nullptr);
+	//appSettingsTree.setProperty(IDs::playbackPosition, 0.0, nullptr);
+
+	//appSettingsTree.setProperty(IDs::playbackState,(int)PlaybackState::Stopped, nullptr);
+
+	//appSettingsTree.setProperty(IDs::playheadMode,(int)PlayheadMode::FollowingTransport, nullptr);
 
 }
 
@@ -64,15 +55,15 @@ void AppSettings::setLoadedFileName(juce::String loadedFileName) {
 
 //Getters==========================================================================
 bool AppSettings::getFileLoadedFlag() const {
-	return appTreeState[IDs::fileLoaded];
+	return appSettingsTree[IDs::fileLoaded];
 }
 //TODO consider the extension and automatically detecting the format
 juce::String AppSettings::getLoadedFileName() const {
-	return appTreeState[IDs::fileName];
+	return appSettingsTree[IDs::fileName];
 }
 
 double AppSettings::getLoadedFileLengthSeconds() const {
-	return appTreeState[IDs::fileLength];
+	return appSettingsTree[IDs::fileLength];
 }
 
 
@@ -84,15 +75,15 @@ double AppSettings::getLoadedFileLengthSeconds() const {
 
 
 void AppSettings::setLoadedFileName(juce::String name) {
-	appTreeState.setProperty(IDs::fileName, name, nullptr);
+	appSettingsTree.setProperty(IDs::fileName, name, nullptr);
 }
 
 void AppSettings::setFileLoadedFlag(bool flag) {
-	appTreeState.setProperty(IDs::fileLoaded, flag, nullptr);
+	appSettingsTree.setProperty(IDs::fileLoaded, flag, nullptr);
 }
 
 void AppSettings::setLoadedFileLength(double length) {
-	appTreeState.setProperty(IDs::fileLength, length, nullptr);
+	appSettingsTree.setProperty(IDs::fileLength, length, nullptr);
 }
 
 

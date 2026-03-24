@@ -16,26 +16,27 @@
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
 	public juce::ChangeListener,
-	public juce::Timer,
-	public ThemeManager::Listener
+	public juce::Timer
 {
 public:
 
-	WaveformDisplay(AppSettings& state, AppController& controller, juce::AudioThumbnail& thumbnailIn)
-		: appState(state), appController(controller), thumbnail(thumbnailIn) {
-
-		//ThemeManager::getInstance().addListener(this);
-		//applyTheme(ThemeManager::getInstance().getCurrent());
+	WaveformDisplay(AppSettings& settings, AppController& controller, juce::AudioThumbnail& thumbnailIn):
+	appSettings(settings),
+	appController(controller),
+	thumbnail(thumbnailIn),
+	themeSettings(appSettings.theme)
+	{
 
 		//TODO review whether this is the right solution to things
 		setWantsKeyboardFocus(false);
-		appState.addChangeListener(this);
+		appSettings.addChangeListener(this);
 		thumbnail.addChangeListener(this);
 		startTimerHz(160);
+		themeSettings.onChange = [this] {repaint();};
 	}
 
 	~WaveformDisplay() override {
-		appState.removeChangeListener(this);
+		appSettings.removeChangeListener(this);
 		thumbnail.removeChangeListener(this);
 		//ThemeManager::getInstance().removeListener(this);
 	}
@@ -48,8 +49,8 @@ public:
 		//Our bounds for the waveform
 		auto thumbnailBounds = getLocalBounds();
 
-		// Check if file is loaded via our appState (can also use thumbnail.getNumChannels() == 0)
-		if (!appState.getFileLoadedFlag()) {
+		// Check if file is loaded via our appSettings (can also use thumbnail.getNumChannels() == 0)
+		if (!appSettings.getFileLoadedFlag()) {
 			paintIfNoFileLoaded(g, thumbnailBounds);
 		}
 
@@ -72,11 +73,12 @@ public:
 
 
 private:
-	AppSettings& appState;
+	AppSettings& appSettings;
 	AppController& appController;
 	juce::AudioThumbnail& thumbnail;
+	ThemeSettings themeSettings;
 
-	static void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
+	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	//in case the thumbnail changes
 	void changeListenerCallback(juce::ChangeBroadcaster* source) override {
@@ -84,12 +86,11 @@ private:
 			repaint();
 		}
 	}
-	void applyTheme(const Theme& t)
+	void applyTheme(const ThemeSettings& t)
 	{
-		currentTheme = t;
+		themeSettings = t;
 		repaint(); // triggers paint() with new colours
 	}
-	Theme currentTheme;
 
 	//peak detection for haptics
 	void checkForPeakCrossing(double lastTime, double currentTime);

@@ -8,7 +8,9 @@
 #include <juce_core/juce_core.h>
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
-//#include <juce_graphics/juce_graphics.h>
+#include <juce_graphics/juce_graphics.h>
+
+#include <utility>
 //#include <juce_gui_basics/juce_gui_basics.h>
 //#include <juce_gui_extra/juce_gui_extra.h>
 
@@ -55,8 +57,167 @@ namespace ThemeIDs
 	static const juce::Identifier playbackBg{ "playbackBackground" };
 	static const juce::Identifier waveformBg{ "waveformBackground" };
 	static const juce::Identifier waveform{ "waveformColor" };
+	static const juce::Identifier playhead{ "playheadColor" };
 }
 
+namespace IDs {
+	const juce::Identifier appSettings("appSettings");
+	const juce::Identifier themeSettings("themeSettings");
+
+	const juce::Identifier fileName("fileName");
+	const juce::Identifier fileLoaded("fileLoaded");
+	const juce::Identifier fileLength("fileLength");
+
+
+	//const juce::Identifier visualPosition("visualPosition");
+	//const juce::Identifier playbackPosition("playbackPosition");
+
+	//const juce::Identifier playbackState("playbackState");
+	//const juce::Identifier playheadMode("playheadMode");
+}
+
+
+class ThemeSettings : private juce::ValueTree::Listener {
+public:
+	ThemeSettings(juce::ValueTree tree):themeSettings(tree) {
+		themeSettings.addListener(this);
+	}
+//Getters and Setters=========================
+
+	juce::String getName() const
+	{
+		return themeSettings.getProperty(ThemeIDs::name, "").toString();
+	}
+
+	void setName(const juce::String& newName)
+	{
+		themeSettings.setProperty(ThemeIDs::name, juce::var(newName), nullptr);
+	}
+
+	juce::Colour getPrimary() const
+	{
+		return getColour(ThemeIDs::primary);
+	}
+
+	void setPrimary(juce::Colour c)
+	{
+		setColour(ThemeIDs::primary, c);
+	}
+
+	juce::Colour getSecondary() const
+	{
+		return getColour(ThemeIDs::secondary);
+	}
+
+	void setSecondary(juce::Colour c)
+	{
+		setColour(ThemeIDs::secondary, c);
+	}
+
+	juce::Colour getBackground() const
+	{
+		return getColour(ThemeIDs::background);
+	}
+
+	void setBackground(juce::Colour c)
+	{
+		setColour(ThemeIDs::background, c);
+	}
+
+	juce::Colour getAccent() const
+	{
+		return getColour(ThemeIDs::accent);
+	}
+
+	void setAccent(juce::Colour c)
+	{
+		setColour(ThemeIDs::accent, c);
+	}
+
+	juce::Colour getText() const
+	{
+		return getColour(ThemeIDs::text);
+	}
+
+	void setText(juce::Colour c)
+	{
+		setColour(ThemeIDs::text, c);
+	}
+
+	juce::Colour getPlaybackBackground() const
+	{
+		return getColour(ThemeIDs::playbackBg);
+	}
+
+	void setPlaybackBackground(juce::Colour c)
+	{
+		setColour(ThemeIDs::playbackBg, c);
+	}
+
+	juce::Colour getWaveformBackground() const
+	{
+		return getColour(ThemeIDs::waveformBg);
+	}
+
+	void setWaveformBackground(juce::Colour c)
+	{
+		setColour(ThemeIDs::waveformBg, c);
+	}
+
+	juce::Colour getWaveform() const
+	{
+		return getColour(ThemeIDs::waveform);
+	}
+
+	void setWaveform(juce::Colour c)
+	{
+		setColour(ThemeIDs::waveform, c);
+	}
+
+	juce::Colour getPlayhead() const
+	{
+		return getColour(ThemeIDs::playhead);
+	}
+
+	void setPlayhead(juce::Colour c)
+	{
+		setColour(ThemeIDs::playhead, c);
+	}
+
+
+
+
+
+
+
+	std::function<void()> onChange;
+
+private:
+	juce::ValueTree themeSettings;
+
+	//==== Internal helpers ====
+	juce::Colour getColour (juce::Identifier id) const
+	{
+		//TODO major jumbo mumbo here
+		return juce::Colour(
+			static_cast<juce::uint32>(
+				static_cast<int>(
+					themeSettings.getProperty(id, juce::var(static_cast<int>(0xff000000))))
+));
+	}
+
+	void setColour (juce::Identifier id, juce::Colour c)
+	{
+		themeSettings.setProperty(id, static_cast<int>(c.getARGB()), nullptr);
+	}
+
+	//==== ValueTree Listener ====
+	void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override
+	{
+		if (onChange)
+			onChange();
+	}
+};
 
 /**
  * This class serves as the middle man between user requests GUI/UI and
@@ -66,9 +227,12 @@ class AppSettings : public juce::ChangeBroadcaster, private juce::ValueTree::Lis
 {
 public:
 
-	AppSettings(); //defining a constructor with no arguments - fresh state
+	AppSettings() : theme(getOrCreateChild(ThemeIDs::theme)), appSettingsTree(IDs::appSettings)  {
+		initializeDefaults();
+		appSettingsTree.addListener(this);
+	} //defining a constructor with no arguments - fresh state
 
-	juce::ValueTree getState()                  const { return appTreeState; }
+	//juce::ValueTree getState()                  const { return appSettingsTree; }
 
 
 	// ===== Getters =====
@@ -81,6 +245,8 @@ public:
 	void setLoadedFileName(juce::String);
 	void setLoadedFileLength(double);
 
+	ThemeSettings theme;
+
 private:
 
 	 //===========Value Tree===================
@@ -89,8 +255,20 @@ private:
 	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override;
 
 	//This should never be called from the audio engine as it isn't RT safe
-	juce::ValueTree appTreeState;
+	juce::ValueTree appSettingsTree;
+
+	juce::ValueTree getOrCreateChild (const juce::Identifier& id)
+	{
+		auto child = appSettingsTree.getChildWithName (id);
+		if (! child.isValid())
+		{
+			child = juce::ValueTree (id);
+			appSettingsTree.addChild (child, -1, nullptr);
+		}
+		return child;
+	}
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AppSettings)
 
 };
+
