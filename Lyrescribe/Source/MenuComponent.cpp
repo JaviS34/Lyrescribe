@@ -65,6 +65,9 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int topLevelMenuIndex, const juce
 	}
 	else if (menuName == "Settings") {
 		menu.addCommandItem(&commandManager, CommandIDs::settings);
+		menu.addCommandItem(&commandManager, CommandIDs::darkTheme);
+		menu.addCommandItem(&commandManager, CommandIDs::lightTheme);
+		menu.addCommandItem(&commandManager,CommandIDs::themePicker);
 	}
 
 	return menu;

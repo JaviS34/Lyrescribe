@@ -22,7 +22,10 @@ enum CommandIDs
 	closeFile,
 	closeApp,
 	settings,
-	togglePlayback
+	togglePlayback,
+	darkTheme,
+	lightTheme,
+	themePicker,
 };
 // We do not need to implement the `MenuBarComponent`,
 // it is added as a class member.

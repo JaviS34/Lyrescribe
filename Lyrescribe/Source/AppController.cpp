@@ -8,15 +8,30 @@
 #include "GLOBAL_CONSTANTS.h"
 
 void AppController::setPlayheadMode(PlayheadMode mode) {
+	//TODO the first time we load a file, it seems to not drag, investigate why.
 	DBG("changing playhead mode");
 	previousMode = playheadMode;
 	playheadMode = mode;
+	switch(mode){
+		case PlayheadMode::FollowingTransport:
+			DBG("Playhead Mode: Following Transport");
+			break;
+		case PlayheadMode::Scrubbing:
+			DBG("Playhead Mode: Scrubbing");
+			break;
+		case PlayheadMode::AnimatingSeek:
+			DBG("Playhead Mode: Animating Seek");
+			break;
+		default:
+			break;
+	}
+	jassert(mode != PlayheadMode::AnimatingSeek);
 	//This should be the only place we write to state directly on the playhead mode!!
 
 	//This means user finished scrubbing, sync position ONCE
 	if (previousMode == PlayheadMode::Scrubbing && mode == PlayheadMode::FollowingTransport) {
 		double const timeToSyncTo = visualPlaybackPosition;
-		DBG("updating syncing to: " << timeToSyncTo);
+		DBG("Updating syncing to: " << timeToSyncTo);
 		//TODO this caused me major race conditions issues with the timer. Probably needs a better implementation.
 		requestPlaybackPosition(timeToSyncTo);
 		visualPlaybackPosition = (timeToSyncTo);
@@ -280,8 +295,8 @@ void AppController::updateScrubState()
 	}
 	else
 	{
-		// No keys held → exit scrubbing
-		if (playheadMode == PlayheadMode::Scrubbing)
+		// No keys held → exit scrubbing, plus ensure we were keyboard scrubbing, saw a bug loading a file otherwise
+		if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing)
 		{
 			keyboardScrubbing = false;
 			setPlayheadMode(PlayheadMode::FollowingTransport);

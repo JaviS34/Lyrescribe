@@ -43,7 +43,9 @@ public:
 	PlaybackState getPlaybackState() const { return audioEngine.getPlaybackState(); }
 
 	double getPlaybackPosition() const { return audioEngine.getPlaybackPositionSeconds(); }
+	double getLoadedFileLengthSeconds() const { return appSettings.getLoadedFileLengthSeconds();}
 	double getVisualPlaybackPosition() const { return visualPlaybackPosition; }
+	bool   getLoadedFileFlag() const { return appSettings.getFileLoadedFlag();}
 
 	
 	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };

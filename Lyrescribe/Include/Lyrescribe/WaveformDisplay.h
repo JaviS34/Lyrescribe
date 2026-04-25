@@ -49,6 +49,8 @@ public:
 		//Our bounds for the waveform
 		auto thumbnailBounds = getLocalBounds();
 
+
+
 		// Check if file is loaded via our appSettings (can also use thumbnail.getNumChannels() == 0)
 		if (!appSettings.getFileLoadedFlag()) {
 			paintIfNoFileLoaded(g, thumbnailBounds);
@@ -115,6 +117,11 @@ private:
 
 	//animating our playhead movement
 	void animatePlayhead(double timeToShift, double duration);
+
+	double timeToX(double t) const;
+
+	double xToTime(double x) const;
+
 	//PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
 
 	double xToTime(float mouseX) const;

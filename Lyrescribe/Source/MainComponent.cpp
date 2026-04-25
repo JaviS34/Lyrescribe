@@ -27,6 +27,9 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
 	commands.add(CommandIDs::closeFile);
 	commands.add(CommandIDs::settings);
 	commands.add(CommandIDs::closeApp);
+    commands.add(CommandIDs::darkTheme);
+    commands.add(CommandIDs::lightTheme);
+    commands.add(CommandIDs::themePicker);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -51,7 +54,14 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
 			break;
 		case CommandIDs::settings:
 			result.setInfo("Settings", "Open the app settings menu", "Application", 0);
-		default:
+            break;
+        case CommandIDs::darkTheme:
+            result.setInfo("Dark Theme", "Applies the dark theme", "Graphics", 0);
+            break;
+        case CommandIDs::lightTheme:
+            result.setInfo("Light Theme", "Applies the light theme", "Graphics", 0);
+            break;
+        default:
 			break;
 	}
 }
@@ -64,7 +74,6 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 	{
 		case CommandIDs::togglePlayback:
 			appController.togglePlayback();
-			DBG("Performed");
 			break;
 		case CommandIDs::openFile:
 			appController.loadFile();
@@ -72,6 +81,12 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 		case CommandIDs::closeFile:
 			//mainComponent.closeFile();
 			break;
+        case CommandIDs::darkTheme:
+            appController.setDarkTheme();
+            break;
+        case CommandIDs::lightTheme:
+            appController.setLightTheme();
+            break;
 		case CommandIDs::closeApp:
 			//mainComponent.closeFile();
 			juce::JUCEApplication::getInstance()->systemRequestedQuit();

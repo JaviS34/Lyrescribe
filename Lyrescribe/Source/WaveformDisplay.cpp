@@ -43,6 +43,7 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+
 	//Background
 	//drawContainer(g, bounds, drawRoundedCorners);
 	g.setColour(themeSettings.getWaveformBackground());
@@ -99,15 +100,21 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 }
 
 double WaveformDisplay::xToTime(float mouseX) const {
+
 	auto bounds = getLocalBounds().toFloat();
 	auto proportion =
 		(mouseX - bounds.getX()) / bounds.getWidth();
 	proportion = juce::jlimit(0.0f, 1.0f, proportion);
+    //DBG(thumbnail.getTotalLength());
 	return proportion * thumbnail.getTotalLength();
 }
 
 void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
 {
+    if (!appSettings.getFileLoadedFlag()) {
+        return;
+    }
+	//break out if not using the left button to drag
 	if (!e.mods.isLeftButtonDown())
 		return;
 
@@ -124,8 +131,13 @@ void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
 }
 
 void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
+    if (!appSettings.getFileLoadedFlag()) {
+        return;
+    }
 
 	if (!e.mods.isLeftButtonDown())
+		return;
+	if(appController.getPlayheadMode() != PlayheadMode::Scrubbing)
 		return;
 
 		//TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
@@ -142,6 +154,9 @@ void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
 
 void WaveformDisplay::mouseUp(const juce::MouseEvent& e)
 {
+    if (!appSettings.getFileLoadedFlag()) {
+        return;
+    }
 	if (!e.mods.isLeftButtonDown())
 		return;
 
@@ -242,4 +257,24 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration) {
 			// appController.setPlayheadMode(PlayheadMode::FollowingTransport);
 		}
 	}
+}
+
+
+double WaveformDisplay::timeToX(double t) const
+{
+	auto visibleTimeRange = appController.getLoadedFileLengthSeconds();
+	return (t - 0) / visibleTimeRange * getWidth();
+}
+
+double WaveformDisplay::xToTime(double x) const
+{
+	auto visibleTimeRange = appController.getLoadedFileLengthSeconds();
+	return startTime + (x / getWidth()) * visibleTimeRange;
+}
+
+juce::String formatTime(double seconds){
+	int mins = (int)(seconds / 60.0);
+	int secs = (int)seconds % 60;
+
+	return juce::String::formatted("%d:%02d", mins, secs);
 }

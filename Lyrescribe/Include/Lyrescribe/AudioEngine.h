@@ -83,13 +83,8 @@ public:
 	*/
 	void requestStop();
 
-
-
 	//void    requestPositionShift   (double secondsToRewind);
-
 	PlaybackState getPlaybackState() const { return playbackState; }
-
-
 	PlaybackState playbackState{ PlaybackState::Stopped };
 
 

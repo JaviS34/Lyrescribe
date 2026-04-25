@@ -36,7 +36,7 @@ enum class PlayheadMode {
 	AnimatingSeek, //the playhead is animating a movement (TODO check if truly needed)
 	Scrubbing //the playhead is moving without changing the playback position
 };
-
+/*
 namespace IDs
 {
 	const juce::Identifier themes{ "Themes" };
@@ -44,7 +44,7 @@ namespace IDs
 	const juce::Identifier currentTheme{ "currentTheme" };
 	const juce::Identifier name{ "name" };
 }
-
+*/
 namespace ThemeIDs
 {
 	static const juce::Identifier theme{ "Theme" };
@@ -79,7 +79,7 @@ namespace IDs {
 
 class ThemeSettings : private juce::ValueTree::Listener {
 public:
-	ThemeSettings(juce::ValueTree tree):themeSettings(tree) {
+	ThemeSettings(juce::ValueTree tree):themeSettings(std::move(tree)) {
 		themeSettings.addListener(this);
 	}
 //Getters and Setters=========================
@@ -184,12 +184,6 @@ public:
 		setColour(ThemeIDs::playhead, c);
 	}
 
-
-
-
-
-
-
 	std::function<void()> onChange;
 
 private:
@@ -227,7 +221,7 @@ class AppSettings : public juce::ChangeBroadcaster, private juce::ValueTree::Lis
 {
 public:
 
-	AppSettings() : theme(getOrCreateChild(ThemeIDs::theme)), appSettingsTree(IDs::appSettings)  {
+	AppSettings() : appSettingsTree(IDs::appSettings), theme(getOrCreateChild(ThemeIDs::theme))  {
 		initializeDefaults();
 		appSettingsTree.addListener(this);
 	} //defining a constructor with no arguments - fresh state
@@ -245,6 +239,10 @@ public:
 	void setLoadedFileName(juce::String);
 	void setLoadedFileLength(double);
 
+	//This should never be called from the audio engine as it isn't RT safe
+	//However, should these be public? Put it here because it was initializing after the function call to add children
+	juce::ValueTree appSettingsTree;
+
 	ThemeSettings theme;
 
 private:
@@ -254,8 +252,7 @@ private:
 
 	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override;
 
-	//This should never be called from the audio engine as it isn't RT safe
-	juce::ValueTree appSettingsTree;
+
 
 	juce::ValueTree getOrCreateChild (const juce::Identifier& id)
 	{

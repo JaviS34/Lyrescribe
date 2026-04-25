@@ -9,8 +9,10 @@
 void AppSettings::initializeDefaults() {
 
 	//adding the tree to the end if it does not exist.
+	if (appSettingsTree.isValid())//{DBG("Invalid Tree");}
 	if ( ! appSettingsTree.getChildWithName(IDs::themeSettings).isValid())
 	{
+		//DBG("No tree called theme");
 	appSettingsTree.addChild(juce::ValueTree(IDs::themeSettings),-1,nullptr);
 	}
 

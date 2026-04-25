@@ -107,6 +107,7 @@ void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster* source) {
 		//Playing audio?
 		if (isPlaying()) {
 			playbackState = (PlaybackState::Playing);
+            DBG("State: Playing");
 		}
 		//Not playing audio:
 		else {
@@ -114,7 +115,7 @@ void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster* source) {
 			if (playbackState == PlaybackState::Stopping) {
 				//Stopped needs to be coupled to playback position of 0
 				playbackState = (PlaybackState::Stopped);
-				DBG("Stopped");
+				DBG("State: Stopped");
 			}
 		}
 		//update our state
