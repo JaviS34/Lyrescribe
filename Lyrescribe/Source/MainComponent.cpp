@@ -108,15 +108,20 @@ void MainComponent::paint(juce::Graphics& g) {
 	g.setFont(juce::FontOptions(15.0f));//bottom txt size
 	g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
 	// WaveformDisplay::drawContainer(g, fileInfoBounds, true);
-
+	g.setColour(appSettings.theme.getBackground());
 	g.fillRoundedRectangle(fileInfoBounds.toFloat(), LyreGlobals::CORNER_ROUNDNESS);
-	g.setColour(juce::Colours::white);
-	/*
+
 	//Font
-	g.setColour(juce::Colours::black);
-	g.setFont(juce::FontOptions(12.0f));
-	g.drawFittedText(appSettings.fileName, fileInfoBounds.toNearestInt(), juce::Justification::bottomRight, 1);
-	*/
+	g.setColour(appSettings.theme.getText());
+	g.setFont(juce::FontOptions(14.0f));
+	if(appController.getLoadedFileFlag()){
+		g.drawFittedText(appSettings.getLoadedFileName(), fileInfoBounds.toNearestInt(), juce::Justification::centred, 2);
+	}
+	else{
+		g.drawFittedText("Please click the \"Open File\" button and select an audio file",
+						 fileInfoBounds.toNearestInt(),
+						 juce::Justification::centred,1);
+	}
 }
 
 void MainComponent::resized()
@@ -131,6 +136,8 @@ void MainComponent::resized()
     playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight).reduced(reduceValue);
 
     // 2. Open file button — anchored to the top
+	fileInfoBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
+	fileInfo.setBounds(fileInfoBounds);
 	auto btnsBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
 	auto btnWidth = btnsBounds.getWidth()/4;
     openFileBtnBounds = btnsBounds.removeFromRight(btnWidth);

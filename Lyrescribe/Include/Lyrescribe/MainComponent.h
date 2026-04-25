@@ -248,6 +248,7 @@ private:
 	juce::TextButton darkTheme;
 	juce::TextButton lightTheme;
 	juce::TextButton themePicker;
+	juce::Label	fileInfo;
 
 	MenuComponent mainMenuComponent;
 
