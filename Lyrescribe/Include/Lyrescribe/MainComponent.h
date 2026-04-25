@@ -108,15 +108,17 @@ public:
 };
 
 //must make our class definition inherit from the components we have
-class MainComponent : public juce::Component, public juce::Timer, public juce::ApplicationCommandTarget
+class MainComponent : public juce::Component, public juce::Timer, public juce::ApplicationCommandTarget, juce::ValueTree::Listener
 
 {
 public:
 	//==============================================================================
 
 	MainComponent() : thumbnailCache(5),
+
 		//this value governs the resolution of the low quality view
 		thumbnail(1024, formatManager, thumbnailCache),
+		appSettings(),
 		//this must be first since it's an argument to the following
 		audioEngine(appSettings, thumbnail, formatManager),
 		appController(appSettings, audioEngine, appCommandManager),
@@ -129,7 +131,7 @@ public:
 		appController.setDarkTheme();
 		//ThemeManager::getInstance().loadSavedTheme();
 		//setting our custom look and feel
-		juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
+		//juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
 		//juce::LookAndFeel_V4::setDefaultLookAndFeel(&customLookAndFeel);
 
 		//file chooser
@@ -151,10 +153,10 @@ public:
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
 		openFileButton.setEnabled(true);
-		lightTheme.onClick = [this] {appController.setLightTheme();};
+		lightTheme.onClick = [this] {appController.setLightTheme(); repaint();};
 		lightTheme.setButtonText("Light Theme");
 		lightTheme.setEnabled(true);
-		darkTheme.onClick = [this]  {appController.setDarkTheme();};
+		darkTheme.onClick = [this]  {appController.setDarkTheme(); repaint();};
 		darkTheme.setButtonText("Dark Theme");
 		darkTheme.setEnabled(true);
 		addAndMakeVisible(&themePicker);
@@ -217,6 +219,8 @@ public:
 	//void changeListenerCallback (juce::ChangeBroadcaster* source) override;
 private:
 
+	//CustomLookAndFeel customLookAndFeel;
+
 	//Audio visuals
 	/**
 	 If statically allocated objects like this are used, it is important that the AudioThumbnailCache object
@@ -252,7 +256,7 @@ private:
 
 	MenuComponent mainMenuComponent;
 
-	CustomLookAndFeel customLookAndFeel;
+
 
 	//Bounds containers ====================================
 	//TODO may need to initialize these to prevent unitialized variable issues

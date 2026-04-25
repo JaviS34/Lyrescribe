@@ -4,6 +4,7 @@
 #pragma once
 #include "AppSettings.h"
 #include "AudioEngine.h"
+#include "CustomLookAndFeel.h"
 
 /**
  * This class handles all interactions/requests between the UI and the data structures and audio engine
@@ -70,6 +71,7 @@ public:
 		auto& t = themeSettings;
 
 		t.setName("Dark");
+//		//appSettings.customLookAndFeelIn.setColour(juce::TextButton::buttonColourId, themeSettings.getBackground());
 
 		t.setPrimary   (juce::Colour(0xff1e1e1e)); // main panels
 		t.setSecondary (juce::Colour(0xff2a2a2a)); // secondary panels
@@ -89,6 +91,9 @@ public:
 	void setLightTheme()
 	{
 		auto& t = themeSettings;
+		//appSettings.customLookAndFeelIn.setColour(juce::TextButton::buttonColourId, themeSettings.getBackground());
+
+
 
 		t.setName("Light");
 

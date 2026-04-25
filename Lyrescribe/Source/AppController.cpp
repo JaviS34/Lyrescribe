@@ -8,8 +8,6 @@
 #include "GLOBAL_CONSTANTS.h"
 
 void AppController::setPlayheadMode(PlayheadMode mode) {
-	//TODO the first time we load a file, it seems to not drag, investigate why.
-	DBG("changing playhead mode");
 	previousMode = playheadMode;
 	playheadMode = mode;
 	switch(mode){
@@ -25,6 +23,7 @@ void AppController::setPlayheadMode(PlayheadMode mode) {
 		default:
 			break;
 	}
+	//at the moment we should not be ever writing this, probably need to remove
 	jassert(mode != PlayheadMode::AnimatingSeek);
 	//This should be the only place we write to state directly on the playhead mode!!
 

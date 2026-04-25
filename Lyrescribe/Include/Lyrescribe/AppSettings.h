@@ -11,7 +11,8 @@
 #include <juce_graphics/juce_graphics.h>
 
 #include <utility>
-//#include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "CustomLookAndFeel.h"
 //#include <juce_gui_extra/juce_gui_extra.h>
 
 
@@ -221,7 +222,9 @@ class AppSettings : public juce::ChangeBroadcaster, private juce::ValueTree::Lis
 {
 public:
 
-	AppSettings() : appSettingsTree(IDs::appSettings), theme(getOrCreateChild(ThemeIDs::theme))  {
+	AppSettings() :
+	appSettingsTree(IDs::appSettings),
+	theme(getOrCreateChild(ThemeIDs::theme))  {
 		initializeDefaults();
 		appSettingsTree.addListener(this);
 	} //defining a constructor with no arguments - fresh state

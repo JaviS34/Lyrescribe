@@ -1,10 +1,8 @@
 //
 // Created by Javier Sauceda on 1/31/26.
 //
-#pragma once
-#include "CustomLookAndFeel.h"
 #include "GLOBAL_CONSTANTS.h"
-
+/*
 //overriding the default way to draw buttons
 void CustomLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
 	const juce::Colour& backgroundColour,
@@ -52,7 +50,7 @@ void CustomLookAndFeel::drawLinearSliderThumb(
 	g.setColour(juce::Colours::fuchsia);
 	g.fillRoundedRectangle(thumbBounds, 3.0f); // Your custom roundness!
 }
-/*
+
 void CustomLookAndFeel::drawLabel(juce::Graphics &g, juce::Label &label) {
 	auto bounds = label.getLocalBounds().toFloat();
 
@@ -74,7 +72,6 @@ void CustomLookAndFeel::drawLabel(juce::Graphics &g, juce::Label &label) {
 					  1);
 }
 
-*/
 CustomLookAndFeel::CustomLookAndFeel()
 {
 
@@ -102,3 +99,4 @@ CustomLookAndFeel::CustomLookAndFeel()
 	setColour(juce::TextButton::buttonColourId,
 		LyreGlobals::BUTTON_COLOR);
 }
+*/
