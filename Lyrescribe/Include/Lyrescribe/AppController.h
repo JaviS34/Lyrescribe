@@ -6,6 +6,13 @@
 #include "AudioEngine.h"
 #include "CustomLookAndFeel.h"
 
+//defining our start playback mode
+enum class StartPlaybackMode {
+	fromMarker,
+	fromCurrentPosition,
+	fromBeginning,
+};
+
 /**
  * This class handles all interactions/requests between the UI and the data structures and audio engine
  */
@@ -44,6 +51,7 @@ public:
 	PlaybackState getPlaybackState() const { return audioEngine.getPlaybackState(); }
 
 	double getPlaybackPosition() const { return audioEngine.getPlaybackPositionSeconds(); }
+	double getLastPlaybackPosition() const { return lastClickedPlaybackPosition; }
 	double getLoadedFileLengthSeconds() const { return appSettings.getLoadedFileLengthSeconds();}
 	double getVisualPlaybackPosition() const { return visualPlaybackPosition; }
 	bool   getLoadedFileFlag() const { return appSettings.getFileLoadedFlag();}
@@ -64,6 +72,10 @@ public:
 	 * @param position The position to request playback from.
 	 */
 	void requestPlaybackPosition(double position) const;
+
+	void setLastPlaybackPosition(double position) {lastClickedPlaybackPosition = position;};
+
+	void setStartPlaybackMode(StartPlaybackMode mode){startPlaybackMode = mode;};
 
 
 	void setDarkTheme()
@@ -124,6 +136,10 @@ private:
 	int  scrubDirection = 0;
 
 	double visualPlaybackPosition = 0.0;
+	double lastClickedPlaybackPosition = 0.0;
+
+	//defaulting to "from current position"
+	StartPlaybackMode startPlaybackMode{StartPlaybackMode::fromCurrentPosition};
 
 
 

@@ -7,11 +7,11 @@ MainComponent::~MainComponent() {
 	// juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 
 // 2. Remove change listeners (prevent callbacks to destroyed object)
-//appSettings.removeChangeListener(this);
+    appSettings.removeChangeListener(this);
+	appController.removeChangeListener(this);
 
 // 3. Shutdown audio system (AudioAppComponent method)
 //    This is CRITICAL - must happen before audioEngine is destroyed
-//shutdownAudio();
 
 // 4. Everything else (appSettings, audioEngine, playbackControls)
 //    is destroyed automatically in reverse order of construction

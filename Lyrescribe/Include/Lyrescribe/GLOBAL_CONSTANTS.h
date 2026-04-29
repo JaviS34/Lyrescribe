@@ -40,7 +40,8 @@ namespace LyreGlobals {
 	const juce::Colour GENERAL_FONT_COLOR = juce::Colour::fromString("0xffffffff"); // Light gray
 
 	//Playhead===========================================================================
-	const std::string PLAY_HEAD_COLOR_STR = "0xfffbbf24"; // Amber/gold for visibility
+	//const std::string PLAY_HEAD_COLOR_STR = "0xfffbbf24"; // Amber/gold for visibility
+	const std::string PLAY_HEAD_COLOR_STR = "0xff00A8FF"; // Amber/gold for visibility
 	const juce::Colour PLAY_HEAD_COLOR = juce::Colour::fromString(PLAY_HEAD_COLOR_STR);
 	static constexpr int PLAY_HEAD_THICKNESS = 3;
 

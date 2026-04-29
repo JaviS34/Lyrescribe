@@ -108,7 +108,11 @@ public:
 };
 
 //must make our class definition inherit from the components we have
-class MainComponent : public juce::Component, public juce::Timer, public juce::ApplicationCommandTarget, juce::ValueTree::Listener
+class MainComponent : public juce::Component,
+public juce::Timer,
+public juce::ApplicationCommandTarget,
+juce::ValueTree::Listener,
+public juce::ChangeListener //todo, there's a better way to do this.
 
 {
 public:
@@ -129,6 +133,7 @@ public:
 
 
 		appController.setDarkTheme();
+		appController.addChangeListener(this);
 		//ThemeManager::getInstance().loadSavedTheme();
 		//setting our custom look and feel
 		//juce::LookAndFeel::setDefaultLookAndFeel(&customLookAndFeel);
@@ -148,7 +153,7 @@ public:
 		//Open File Button
 		//openFileButton.setLookAndFeel(&customLookAndFeel);
 		openFileButton.setButtonText("Open Sound File...");
-		openFileButton.onClick = [this] { appController.loadFile(); };
+		openFileButton.onClick = [this] { appController.loadFile(); repaint();};
 		//don't need the bottom one now since we're defining it globally, though we can override it still like below
 		//openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colour::fromString("0xff5769D9"));
 		openFileButton.setOpaque(false);
@@ -214,6 +219,13 @@ public:
 	//Open file Operation
 
 	void closeFile();
+
+	void changeListenerCallback(juce::ChangeBroadcaster *source) override {
+		if (source == &appController) {
+			DBG("Repainted via callback from app controller.");
+			repaint();
+		}
+	}
 
 	//unused at the moment
 	//void changeListenerCallback (juce::ChangeBroadcaster* source) override;

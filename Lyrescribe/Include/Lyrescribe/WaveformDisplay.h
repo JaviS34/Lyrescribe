@@ -101,6 +101,7 @@ private:
 
 	//================Play Head ===========================
 	juce::Rectangle<int> playHeadArea;
+	juce::Rectangle<int> lastPlayHeadArea;
 	bool wasPlaying = false;
 	double lastDragPos = -1.0;
 	juce::uint32 lastHapticTime = 0;

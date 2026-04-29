@@ -14,6 +14,10 @@
 #include "Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
 
+enum radioButtonIDs {
+	startPlaybackModeRadioButtons = 1001,
+};
+
 //does this need a timer?
 class PlaybackControls :
 	public juce::Component,
@@ -81,6 +85,15 @@ public:
 		addAndMakeVisible(&volumeSlider);
 		addAndMakeVisible(&volumeLabel);
 		addAndMakeVisible(&playbackLocationIndicator);
+		
+
+		addAndMakeVisible(&playMode_fromBeginning);
+		addAndMakeVisible(&playMode_fromCurrentPos);
+		addAndMakeVisible(&playMode_fromMarker);
+
+		playMode_fromBeginning.setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
+		playMode_fromCurrentPos  .setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
+		playMode_fromMarker     .setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
 
 		//Assigning lambdas===================================
 		/*Binding our button to the function upon click
@@ -97,6 +110,10 @@ public:
 		//playButton.onStateChange = {[this] {Haptics::tick();}};
 		stopButton.onClick = [this] {appController.stopBtnPressed(); };
 		pauseButton.onClick = [this] {appController.pauseBtnPressed(); };
+		playMode_fromBeginning.onClick	= [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromBeginning);};
+		playMode_fromCurrentPos.onClick = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromCurrentPosition);};
+		playMode_fromMarker.onClick     = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromMarker);};
+
 		//TODO evaluate whether this is useful to handle outside of here or just use the callback.
 		//volumeSlider.onValueChange = [this] {(appController.volumeSliderChanged(volumeSlider.getValue()));};
 
@@ -166,11 +183,16 @@ private:
 	std::unique_ptr<juce::Drawable> pauseBtnIconHover;
 	std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
+	juce::Label startPlaybackModeLabel {{}, "Position to start playback from: "};
+	juce::ToggleButton	playMode_fromCurrentPos	{"Current"},
+						playMode_fromMarker		{"Marker"},
+						playMode_fromBeginning	{"Beginning"};
 
 	std::unique_ptr<juce::Drawable> speakerLoud;
 	std::unique_ptr<juce::Drawable> speakerQuiet;
 
 	juce::Rectangle<int> playbackButtons;
+	juce::Rectangle<int> volumeIcon;
 	juce::Label playbackLocationIndicator;
 	juce::Slider volumeSlider;
 	juce::Label volumeLabel;

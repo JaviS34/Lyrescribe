@@ -81,7 +81,7 @@ void PlaybackControls::paint(juce::Graphics& g) {
 
 
 		speakerLoud->drawWithin(g,
-				volumeSlider.getBounds().withX(volumeSlider.getRight()+5).withWidth(25).toFloat(),
+				volumeIcon.toFloat().reduced(5),
 				juce::RectanglePlacement::centred,
 				1.0f); // opacity
 
@@ -103,14 +103,24 @@ void PlaybackControls::resized() {
 	//pauseButton.setSize(playBtnSize,playBtnSize);
 	auto bounds = getLocalBounds().reduced(0);
 	auto volumeBounds = bounds.removeFromLeft(bounds.getWidth() / 3);
+	volumeIcon = volumeBounds.removeFromRight(30);
 
 	volumeSlider.setBounds(volumeBounds.withY(volumeBounds.getY() * 4));
 	volumeLabel.attachToComponent(&volumeSlider, false);
+	startPlaybackModeLabel.attachToComponent(&playMode_fromBeginning, false);
 
-	pauseButton.setBounds(bounds.removeFromRight(50));
-	playButton.setBounds(bounds.removeFromRight(50));
-	stopButton.setBounds(bounds.removeFromRight(50));
-	playbackLocationIndicator.setBounds(bounds.removeFromRight(100));
+	auto playModeBounds = bounds.removeFromLeft(300);
+	auto playModeBtnSize = playModeBounds.getWidth()/3;
+
+	playMode_fromBeginning.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
+	playMode_fromCurrentPos.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
+	playMode_fromMarker.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
+
+	auto playBtnsSize = bounds.getWidth()/3;
+	pauseButton.setBounds(bounds.removeFromRight(playBtnsSize));
+	playButton.setBounds(bounds.removeFromRight(playBtnsSize));
+	stopButton.setBounds(bounds.removeFromRight(playBtnsSize));
+	playbackLocationIndicator.setBounds(bounds/*.removeFromRight(100)*/);
 
 
 }

@@ -100,14 +100,12 @@ void AudioEngine::startPlayback() {
 }
 
 
-
-void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster* source) {
-
+void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster *source) {
 	if (source == &transportSource) {
 		//Playing audio?
 		if (isPlaying()) {
 			playbackState = (PlaybackState::Playing);
-            DBG("State: Playing");
+			DBG("State: Playing");
 		}
 		//Not playing audio:
 		else {
@@ -116,6 +114,11 @@ void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster* source) {
 				//Stopped needs to be coupled to playback position of 0
 				playbackState = (PlaybackState::Stopped);
 				DBG("State: Stopped");
+			}
+			//stopped while we were playing, either an error or reached the end of the stream
+			else if (playbackState == PlaybackState::Playing) {
+				playbackState = (PlaybackState::Stopped);
+				DBG("Reached end of file or error occurred during playback.");
 			}
 		}
 		//update our state

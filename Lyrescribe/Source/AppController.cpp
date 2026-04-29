@@ -5,6 +5,8 @@
 
 #include "AppController.h"
 
+#include <chrono>
+
 #include "GLOBAL_CONSTANTS.h"
 
 void AppController::setPlayheadMode(PlayheadMode mode) {
@@ -122,16 +124,57 @@ void AppController::togglePlayback() {
 }
 
 void AppController::playBtnPressed() {
-	//if we're stopped or paused, start playback
-	if (audioEngine.getPlaybackState() == PlaybackState::Stopped || audioEngine.getPlaybackState() == PlaybackState::Paused) {
-		startPlayback();
+	auto playState = audioEngine.getPlaybackState();
+	auto playPos = audioEngine.getPlaybackPositionSeconds();
+
+	switch (startPlaybackMode) {
+		case StartPlaybackMode::fromCurrentPosition:
+			//stopped or paused
+			if (playState == PlaybackState::Stopped || playState == PlaybackState::Paused) {
+				startPlayback();
+				return;
+			}
+			//playing
+			if (playState == PlaybackState::Playing) {
+				//todo determine what to do in this case
+				//resetPlaybackPosition();
+				return;
+			}
+			break;
+		case StartPlaybackMode::fromBeginning:
+			resetPlaybackPosition();
+			startPlayback();
+			return;
+			break;
+		case StartPlaybackMode::fromMarker:
+			requestPlaybackPosition(lastClickedPlaybackPosition);
+			if (playState == PlaybackState::Stopped || playState == PlaybackState::Paused) {
+				startPlayback();
+				return;
+			}
+			//playing, just return since we already set the position.
+			if (playState == PlaybackState::Playing) {
+				return;
+			}
+}
+
+
+
+
+	//If playing and further than last playback position, restart from there
+	if (playState == PlaybackState::Playing && (lastClickedPlaybackPosition < audioEngine.getPlaybackPositionSeconds())) {
+		audioEngine.setPlaybackPositionSeconds(lastClickedPlaybackPosition);
 		return;
 	}
-	//If playing, we will restart
-	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
+	//if playing, and before our playback position just play, this case should never be entered
+	if (playState == PlaybackState::Playing) {
 		resetPlaybackPosition();
+		std::cout << "Possible bug, entered case that should not be posible";
+		return;
 	}
 }
+
+
 void AppController::stopBtnPressed() {
 	//If playing, first pause playback
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
@@ -216,6 +259,7 @@ void AppController::loadFile() {
 			}
 		}
 	});
+	sendChangeMessage();
 
 }
 

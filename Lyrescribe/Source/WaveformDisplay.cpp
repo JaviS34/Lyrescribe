@@ -93,11 +93,23 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	//g.setColour(juce::Colours::darkorange.darker(0.3f));
 	g.setColour(themeSettings.getPlayhead());
 	g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
+	auto lastPlayHeadAreaDrawPos = (appController.getLastPlaybackPosition() / audioLength) * thumbnailBounds.getWidth();
+	lastPlayHeadArea = {
+		static_cast<int>(lastPlayHeadAreaDrawPos),
+		thumbnailBounds.getY(),
+		static_cast<int>(LyreGlobals::PLAY_HEAD_THICKNESS - 1),
+		thumbnailBounds.getHeight(),
+	};
+
+	g.setColour(themeSettings.getPlayhead().withHue(0.8f));
+	g.fillRect(thumbnailBounds.getIntersection(lastPlayHeadArea).toFloat());
 
 	//need to restore the original clip region
 	g.restoreState();
 
 }
+
+
 
 double WaveformDisplay::xToTime(float mouseX) const {
 
@@ -106,7 +118,7 @@ double WaveformDisplay::xToTime(float mouseX) const {
 		(mouseX - bounds.getX()) / bounds.getWidth();
 	proportion = juce::jlimit(0.0f, 1.0f, proportion);
     //DBG(thumbnail.getTotalLength());
-	return proportion * thumbnail.getTotalLength();
+	return juce::jlimit<double>(0,appController.getLoadedFileLengthSeconds()-0.0001,(proportion * thumbnail.getTotalLength()));
 }
 
 void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
@@ -119,6 +131,7 @@ void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
 		return;
 
 	const double clickTime = xToTime((float)e.position.x);
+	appController.setLastPlaybackPosition(xToTime(e.position.x));
 
 	wasPlaying = (appController.getPlaybackState() == PlaybackState::Playing);
 
@@ -167,6 +180,7 @@ void WaveformDisplay::mouseUp(const juce::MouseEvent& e)
 		wasPlaying = false;
 		appController.startPlayback();
 	}
+	appController.setLastPlaybackPosition(xToTime(e.position.x));
 }
 
 void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
