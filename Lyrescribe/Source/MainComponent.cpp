@@ -6,6 +6,8 @@ MainComponent::~MainComponent() {
 //TODO check that we are cleaning everything up correctly.
 	// juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 
+	removeKeyListener(appCommandManager.getKeyMappings());
+
 // 2. Remove change listeners (prevent callbacks to destroyed object)
     appSettings.removeChangeListener(this);
 	appController.removeChangeListener(this);
@@ -73,7 +75,7 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 	switch (info.commandID)
 	{
 		case CommandIDs::togglePlayback:
-			appController.togglePlayback();
+			appController.spaceBarPressed();
 			break;
 		case CommandIDs::openFile:
 			appController.loadFile();
@@ -156,6 +158,17 @@ void MainComponent::resized()
     waveformDisplay.setBounds(waveformBounds);
 }
 
+void MainComponent::parentHierarchyChanged()
+{
+	juce::Component::SafePointer<MainComponent> safeThis(this);
+
+	juce::MessageManager::callAsync([safeThis]
+	{
+		if (safeThis != nullptr && safeThis->isShowing())
+			safeThis->grabKeyboardFocus();
+	});
+}
+
 void MainComponent::closeFile() {
 	//TODO find out how to properly close a file
 }
@@ -170,7 +183,12 @@ bool MainComponent::keyPressed(const juce::KeyPress& k) {
 */
 bool MainComponent::keyPressed (const juce::KeyPress& k){
 
-	return appController.keyPressHandler(k);
+	if (k.getKeyCode() == playbackControls.getRewindKey() ||
+		k.getKeyCode() == playbackControls.getFastForwardKey()) {
+		return appController.keyPressHandler(k);
+	}
+
+	return false;
 }
 
 bool MainComponent::keyStateChanged(bool) {
@@ -178,13 +196,15 @@ bool MainComponent::keyStateChanged(bool) {
 	if (
 		juce::KeyPress::isKeyCurrentlyDown(playbackControls.getRewindKey()) ||
 		juce::KeyPress::isKeyCurrentlyDown(playbackControls.getFastForwardKey())) {
-		return appController.keyStateChanged(true);
+		appController.keyStateChanged(true);
 		// return playbackControls.keyStateChanged(true);
 	}
 	else {
-		return appController.keyStateChanged(false);
+		appController.keyStateChanged(false);
 		//return playbackControls.keyStateChanged(false);
 	}
+
+	return false;
 }
 
 void MainComponent::timerCallback() {

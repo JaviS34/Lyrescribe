@@ -12,21 +12,18 @@
 #include "Haptics.h"
 
 
-
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
 	public juce::ChangeListener,
 	public juce::Timer
 {
 public:
-
 	WaveformDisplay(AppSettings& settings, AppController& controller, juce::AudioThumbnail& thumbnailIn):
 	appSettings(settings),
 	appController(controller),
 	thumbnail(thumbnailIn),
 	themeSettings(appSettings.theme)
 	{
-
 		//TODO review whether this is the right solution to things
 		setWantsKeyboardFocus(false);
 		appSettings.addChangeListener(this);
@@ -41,25 +38,17 @@ public:
 		//ThemeManager::getInstance().removeListener(this);
 	}
 
-
-
 	void timerCallback() override;
 	void paint(juce::Graphics& g) override {
-
 		//Our bounds for the waveform
 		auto thumbnailBounds = getLocalBounds();
-
-
-
 		// Check if file is loaded via our appSettings (can also use thumbnail.getNumChannels() == 0)
 		if (!appSettings.getFileLoadedFlag()) {
 			paintIfNoFileLoaded(g, thumbnailBounds);
 		}
-
 		else {
 			paintIfFileLoaded(g, thumbnailBounds);
 		}
-
 	}
 
 	void mouseDown(const juce::MouseEvent& e) override;
@@ -71,8 +60,6 @@ public:
 
 	//getting our private playhead mode
 	void requestPlayheadPosition(double timeInSeconds);
-
-
 
 private:
 	AppSettings& appSettings;
@@ -98,13 +85,16 @@ private:
 	void checkForPeakCrossing(double lastTime, double currentTime);
 	void tryTriggerHaptic();
 
-
 	//================Play Head ===========================
 	juce::Rectangle<int> playHeadArea;
+	juce::Rectangle<int> looStartArea;
+	juce::Rectangle<int> looEndArea;
 	juce::Rectangle<int> lastPlayHeadArea;
 	bool wasPlaying = false;
 	double lastDragPos = -1.0;
 	juce::uint32 lastHapticTime = 0;
+
+	//loop time belongs to appcontroller, get from there.
 
 	double displayedTime = 0.0;
 	double targetTime = 0.0;
@@ -120,11 +110,9 @@ private:
 	void animatePlayhead(double timeToShift, double duration);
 
 	double timeToX(double t) const;
-
 	double xToTime(double x) const;
 
 	//PlayheadMode playheadMode = PlayheadMode::FollowingTransport;
-
 	double xToTime(float mouseX) const;
 
 };

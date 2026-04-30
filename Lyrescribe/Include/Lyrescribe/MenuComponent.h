@@ -23,6 +23,7 @@ enum CommandIDs
 	closeApp,
 	settings,
 	togglePlayback,
+	restartPlayback,
 	darkTheme,
 	lightTheme,
 	themePicker,

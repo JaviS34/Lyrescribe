@@ -32,29 +32,33 @@ public:
 	void stopBtnPressed();
 	void pauseBtnPressed();
 	void volumeSliderChanged(double newValue) const;
-
 	void timeLabelEdited(const juce::String& newTime);
+
 	//void waveformClicked    (double position);
 	void loadFile();
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
-
 	void pausePlayback();
 	void stopPlayback();
-	void startPlayback();
+	void startPlayback() const;
+	void spaceBarPressed();
+
+
 	void resetPlaybackPosition();
 	void togglePlayback();
 	void setPlayheadMode(PlayheadMode mode);
 
-	PlayheadMode getPlayheadMode() const { return playheadMode; }
-	
-	PlaybackState getPlaybackState() const { return audioEngine.getPlaybackState(); }
+	PlayheadMode getPlayheadMode()			const { return playheadMode; }
+	PlaybackState getPlaybackState()		const { return audioEngine.getPlaybackState(); }
 
-	double getPlaybackPosition() const { return audioEngine.getPlaybackPositionSeconds(); }
-	double getLastPlaybackPosition() const { return lastClickedPlaybackPosition; }
-	double getLoadedFileLengthSeconds() const { return appSettings.getLoadedFileLengthSeconds();}
-	double getVisualPlaybackPosition() const { return visualPlaybackPosition; }
-	bool   getLoadedFileFlag() const { return appSettings.getFileLoadedFlag();}
+	//returns the playback position in seconds
+	double getPlaybackPosition()			const { return audioEngine.getPlaybackPositionSeconds(); }
+	double getLastPlaybackPosition()		const { return lastClickedPlaybackPosition; }
+	double getLoadedFileLengthSeconds()		const { return appSettings.getLoadedFileLengthSeconds();}
+	double getVisualPlaybackPosition()		const { return visualPlaybackPosition; }
+	bool   getLoadedFileFlag()				const { return appSettings.getFileLoadedFlag();}
+	double getLoopStartPosition()			const {return loopStartPosition;}
+	double getLoopEndPosition()				const {return loopEndPosition;}
 
 	
 	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };
@@ -71,10 +75,8 @@ public:
 	 *Sets the actual playback position by making a call to the audio engine.
 	 * @param position The position to request playback from.
 	 */
-	void requestPlaybackPosition(double position) const;
-
+	void requestPlaybackPosition(double position);
 	void setLastPlaybackPosition(double position) {lastClickedPlaybackPosition = position;};
-
 	void setStartPlaybackMode(StartPlaybackMode mode){startPlaybackMode = mode;};
 
 
@@ -113,8 +115,8 @@ public:
 		t.setSecondary (juce::Colour(0xffe8e8e8)); // secondary panels
 		t.setBackground(juce::Colour(0xffffffff)); // app background
 
-		t.setText      (juce::Colour(0xff111111));
-		t.setAccent    (juce::Colour(0xff3a86ff)); // same accent for consistency
+		t.setText				  (juce::Colour(0xff111111));
+		t.setAccent				(juce::Colour(0xff3a86ff)); // same accent for consistency
 
 		t.setPlaybackBackground(juce::Colour(0xfff0f0f0));
 
@@ -127,16 +129,18 @@ public:
 private:
 	//Keeping track of the internal restart request. May not need the AppState one.
 	void updateScrubState();
-	bool restartRequested = false;
-	bool wasPlaying = false;
-	bool keyboardScrubbing = false;
-	bool fastForwardKeyDown = false;
-	bool rewindKeyDown = false;
-	int lastPressedDirection = 0; // -1 = rewind, +1 = forward
-	int  scrubDirection = 0;
+	bool restartRequested				= false;
+	bool wasPlaying						= false;
+	bool keyboardScrubbing				= false;
+	bool fastForwardKeyDown				= false;
+	bool rewindKeyDown					= false;
+	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
+	int  scrubDirection					= 0;
 
-	double visualPlaybackPosition = 0.0;
-	double lastClickedPlaybackPosition = 0.0;
+	double visualPlaybackPosition		=  0.0;
+	double lastClickedPlaybackPosition	= -1.0;
+	double loopStartPosition			= -1.0;
+	double loopEndPosition				= -1.0;
 
 	//defaulting to "from current position"
 	StartPlaybackMode startPlaybackMode{StartPlaybackMode::fromCurrentPosition};

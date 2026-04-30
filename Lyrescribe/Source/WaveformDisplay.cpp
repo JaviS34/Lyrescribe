@@ -40,11 +40,10 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 	g.setFont(juce::FontOptions(25.0f));
 	g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
 }
-void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
-{
+void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds) {
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
 
-	//Background
+	//Background=================================================
 	//drawContainer(g, bounds, drawRoundedCorners);
 	g.setColour(themeSettings.getWaveformBackground());
 	//g.setColour(LyreGlobals::WFM_BCK_COLOR);
@@ -54,8 +53,8 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 
 	int numWfms = thumbnail.getNumChannels();
 	int areaPerWfm = (bounds.toNearestInt().getHeight()) / (numWfms);
-	//color to draw the actual waveforms
 
+	//Drawing waveforms==========================================
 	for (int i = 0; i < numWfms; i++) {
 		g.setColour(themeSettings.getWaveform());
 		//g.setColour(LyreGlobals::WFM_COLOR);
@@ -90,19 +89,22 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 		thumbnailBounds.getHeight() };
 	//g.drawLine(drawPosition, float(thumbnailBounds.getY()), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
 
-	//g.setColour(juce::Colours::darkorange.darker(0.3f));
+
+	//===================================Last clicked marker ================================
 	g.setColour(themeSettings.getPlayhead());
 	g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
 	auto lastPlayHeadAreaDrawPos = (appController.getLastPlaybackPosition() / audioLength) * thumbnailBounds.getWidth();
+	//if the user hasn't clicked anywhere, don't draw
+	if (appController.getLastPlaybackPosition() >= 0){
 	lastPlayHeadArea = {
 		static_cast<int>(lastPlayHeadAreaDrawPos),
 		thumbnailBounds.getY(),
 		static_cast<int>(LyreGlobals::PLAY_HEAD_THICKNESS - 1),
 		thumbnailBounds.getHeight(),
 	};
-
 	g.setColour(themeSettings.getPlayhead().withHue(0.8f));
 	g.fillRect(thumbnailBounds.getIntersection(lastPlayHeadArea).toFloat());
+	}
 
 	//need to restore the original clip region
 	g.restoreState();
@@ -110,7 +112,7 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 }
 
 
-
+//retuns the number of seconds corresponding to the location clicked
 double WaveformDisplay::xToTime(float mouseX) const {
 
 	auto bounds = getLocalBounds().toFloat();

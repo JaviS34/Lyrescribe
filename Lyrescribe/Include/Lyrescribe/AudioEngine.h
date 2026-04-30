@@ -85,12 +85,13 @@ public:
 
 	//void    requestPositionShift   (double secondsToRewind);
 	PlaybackState getPlaybackState() const { return playbackState; }
-	PlaybackState playbackState{ PlaybackState::Stopped };
+
 
 
 
 private:
 	void changeListenerCallback(juce::ChangeBroadcaster*) override;
+	PlaybackState playbackState{ PlaybackState::Stopped };
 
 
 

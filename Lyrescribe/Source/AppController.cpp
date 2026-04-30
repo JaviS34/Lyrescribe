@@ -70,8 +70,18 @@ void AppController::changeListenerCallback(juce::ChangeBroadcaster* broadcaster)
 	}
 }
 
-void AppController::requestPlaybackPosition(double position) const {
+void AppController::requestPlaybackPosition(double position) {
+	//attemps to smooth the changing of position
+	bool isPlaying = false;
+	if (audioEngine.isPlaying()) {
+		pausePlayback();
+		isPlaying=true;
+	}
 	audioEngine.setPlaybackPositionSeconds(position);
+
+	if (isPlaying) {
+		startPlayback();
+	}
 }
 
 //If audio is playing, pause playback. Otherwise, do nothing
@@ -105,15 +115,25 @@ void AppController::stopPlayback() {
 /**
  * If possible to do so, it will request the audio engine to start playback.
  */
-void AppController::startPlayback()
-{
+void AppController::startPlayback() const {
 	//TODO what if it times out or there's an error?
 	if (!audioEngine.isPlaying())
 	{
 		audioEngine.requestStart();
 	}
 }
+//Handles the press of the space bar
+void AppController::spaceBarPressed() {
+	//if paused
+	if (!audioEngine.isPlaying()) {
+		playBtnPressed();
+	}
+	else {
+		pauseBtnPressed();
+	}
+}
 
+//toggles playback based on current playback state
 void AppController::togglePlayback() {
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
@@ -127,62 +147,49 @@ void AppController::playBtnPressed() {
 	auto playState = audioEngine.getPlaybackState();
 	auto playPos = audioEngine.getPlaybackPositionSeconds();
 
+	//handling different playback modes - set right positoin
 	switch (startPlaybackMode) {
 		case StartPlaybackMode::fromCurrentPosition:
-			//stopped or paused
-			if (playState == PlaybackState::Stopped || playState == PlaybackState::Paused) {
-				startPlayback();
-				return;
-			}
 			//playing
 			if (playState == PlaybackState::Playing) {
-				//todo determine what to do in this case
-				//resetPlaybackPosition();
+				//todo determine what to do in this case, maybe nothing
 				return;
 			}
 			break;
 		case StartPlaybackMode::fromBeginning:
 			resetPlaybackPosition();
-			startPlayback();
-			return;
 			break;
 		case StartPlaybackMode::fromMarker:
 			requestPlaybackPosition(lastClickedPlaybackPosition);
-			if (playState == PlaybackState::Stopped || playState == PlaybackState::Paused) {
-				startPlayback();
-				return;
-			}
-			//playing, just return since we already set the position.
-			if (playState == PlaybackState::Playing) {
-				return;
-			}
-}
-
-
-
-
-	//If playing and further than last playback position, restart from there
-	if (playState == PlaybackState::Playing && (lastClickedPlaybackPosition < audioEngine.getPlaybackPositionSeconds())) {
-		audioEngine.setPlaybackPositionSeconds(lastClickedPlaybackPosition);
-		return;
+			break;
+		default:
+			break;
 	}
-	//if playing, and before our playback position just play, this case should never be entered
-	if (playState == PlaybackState::Playing) {
-		resetPlaybackPosition();
-		std::cout << "Possible bug, entered case that should not be posible";
+	//stopped or paused - start playback
+	if (playState == PlaybackState::Stopped || playState == PlaybackState::Paused) {
+		startPlayback();
 		return;
 	}
 }
 
 
-void AppController::stopBtnPressed() {
+void AppController::stopBtnPressed(){
+	auto playState = audioEngine.getPlaybackState();
 	//If playing, first pause playback
-	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
+	if (playState == PlaybackState::Playing) {
 		pausePlayback();
+		return;
 	}
-	//If audio is not playing, stop the playback (reset playback to 0)
-	else {
-		stopPlayback();
+	constexpr float tolerance = 0.01f; // 10 ms of diference
+	if (playState == PlaybackState::Paused || playState == PlaybackState::Stopped) {
+		//using special function to compare, since direct floating point comparison won't work
+		if (std::abs(getPlaybackPosition() - lastClickedPlaybackPosition) < tolerance) {
+			resetPlaybackPosition();
+		}
+		else {
+			requestPlaybackPosition(lastClickedPlaybackPosition);
+		}
+		return;
 	}
 }
 void AppController::pauseBtnPressed() {

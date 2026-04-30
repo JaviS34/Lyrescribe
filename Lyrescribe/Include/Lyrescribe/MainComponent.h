@@ -212,6 +212,7 @@ public:
 	//==============================================================================
 	void paint(juce::Graphics& g) override;
 	void resized() override;
+	void parentHierarchyChanged() override;
 	void timerCallback() override;
 	bool keyPressed(const juce::KeyPress& k) override;
 	bool keyStateChanged(bool isKeyDown) override;
