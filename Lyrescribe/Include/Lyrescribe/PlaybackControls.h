@@ -93,6 +93,8 @@ public:
 
 		playMode_fromBeginning.setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
 		playMode_fromCurrentPos  .setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
+		//setting our default to be this setting
+		playMode_fromCurrentPos  .setToggleState(true, juce::sendNotification);
 		playMode_fromMarker     .setRadioGroupId(radioButtonIDs::startPlaybackModeRadioButtons);
 
 		//Assigning lambdas===================================
