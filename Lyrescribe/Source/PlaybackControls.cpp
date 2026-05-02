@@ -93,36 +93,65 @@ void PlaybackControls::paint(juce::Graphics& g) {
 
 
 }
-void PlaybackControls::resized() {
-	int playBtnSize = 100;
-	int sideBtnSize = playBtnSize - 10;
-	int spacing = 12;
+void PlaybackControls::resized()
+{
+    auto bounds = getLocalBounds();
+
+    // --- LEFT: Volume ---
+    auto leftArea = bounds.removeFromLeft(bounds.getWidth() / 3);
+
+    auto volumeIconArea = leftArea.removeFromRight(30);
+    volumeIcon = volumeIconArea;
+
+    volumeSlider.setBounds(leftArea.reduced(10, 20));
+    volumeLabel.attachToComponent(&volumeSlider, false);
 
 
+    // --- LEFT-MID: Play modes ---
+    bounds.removeFromLeft(10);
+    auto playModeArea = bounds.removeFromLeft(120);
+    int modeHeight = playModeArea.getHeight() / 3;
 
-	//pauseButton.setSize(playBtnSize,playBtnSize);
-	auto bounds = getLocalBounds().reduced(0);
-	auto volumeBounds = bounds.removeFromLeft(bounds.getWidth() / 3);
-	volumeIcon = volumeBounds.removeFromRight(30);
+    playMode_fromBeginning.setBounds(playModeArea.removeFromTop(modeHeight));
+    playMode_fromCurrentPos.setBounds(playModeArea.removeFromTop(modeHeight));
+    playMode_fromMarker.setBounds(playModeArea.removeFromTop(modeHeight));
 
-	volumeSlider.setBounds(volumeBounds.withY(volumeBounds.getY() * 4));
-	volumeLabel.attachToComponent(&volumeSlider, false);
-	startPlaybackModeLabel.attachToComponent(&playMode_fromBeginning, false);
-
-	auto playModeBounds = bounds.removeFromLeft(300);
-	auto playModeBtnSize = playModeBounds.getWidth()/3;
-
-	playMode_fromBeginning.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
-	playMode_fromCurrentPos.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
-	playMode_fromMarker.setBounds(playModeBounds.removeFromLeft(playModeBtnSize));
-
-	auto playBtnsSize = bounds.getWidth()/3;
-	pauseButton.setBounds(bounds.removeFromRight(playBtnsSize));
-	playButton.setBounds(bounds.removeFromRight(playBtnsSize));
-	stopButton.setBounds(bounds.removeFromRight(playBtnsSize));
-	playbackLocationIndicator.setBounds(bounds/*.removeFromRight(100)*/);
+    startPlaybackModeLabel.attachToComponent(&playMode_fromBeginning, false);
 
 
+    // --- RIGHT: Indicator (anchored to the far right) ---
+    int indicatorWidth  = 120;
+    int indicatorHeight = 30;
+
+    auto indicatorArea = bounds.removeFromRight(indicatorWidth);
+
+    playbackLocationIndicator.setBounds(
+            indicatorArea.withSizeKeepingCentre(indicatorWidth, indicatorHeight)
+    );
+
+
+    // --- CENTER: Transport (centered in remaining space) ---
+    const int spacing = 10;
+    int height = bounds.getHeight();
+
+    int playSize = juce::jmin(height, 55);
+    int sideSize = static_cast<int>(playSize * 0.85f);
+
+    int transportWidth = playSize + (sideSize * 2) + (spacing * 2);
+
+    auto transportArea = bounds.withSizeKeepingCentre(transportWidth, playSize);
+
+    auto stopArea  = transportArea.removeFromLeft(sideSize);
+    transportArea.removeFromLeft(spacing);
+
+    auto playArea  = transportArea.removeFromLeft(playSize);
+    transportArea.removeFromLeft(spacing);
+
+    auto pauseArea = transportArea.removeFromLeft(sideSize);
+
+    stopButton.setBounds(stopArea);
+    playButton.setBounds(playArea);
+    pauseButton.setBounds(pauseArea);
 }
 
 //TODO check if this is worth keeping here or just getting rid of it completely.

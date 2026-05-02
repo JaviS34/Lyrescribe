@@ -128,7 +128,7 @@ void MainComponent::paint(juce::Graphics& g) {
 
 void MainComponent::resized()
 {
-    constexpr int playbackControlsHeight = 50;
+    constexpr int playbackControlsHeight = 80;
     constexpr int openFileButtonHeight   = 40;
 	constexpr int reduceValue = 3;
 
