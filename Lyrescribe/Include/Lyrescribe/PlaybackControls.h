@@ -30,7 +30,8 @@ public:
 		appState(state), appController(controller) {
 
 		//Should be enough for the controls
-		startTimer(30);
+		startTimerHz(20);
+		setWantsKeyboardFocus(false);
 
 		//Listening to audio state so we can update
 		appState.addChangeListener(this);
@@ -112,6 +113,7 @@ public:
 		//playButton.onStateChange = {[this] {Haptics::tick();}};
 		stopButton.onClick = [this] {appController.stopBtnPressed(); };
 		pauseButton.onClick = [this] {appController.pauseBtnPressed(); };
+		playbackLocationIndicator.onTextChange = [this] {updatePlaybackLabel(playbackLocationIndicator.getText());};
 		playMode_fromBeginning.onClick	= [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromBeginning);};
 		playMode_fromCurrentPos.onClick = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromCurrentPosition);};
 		playMode_fromMarker.onClick     = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromMarker);};
@@ -124,6 +126,7 @@ public:
 		stopButton.setEnabled(false);
 		pauseButton.setEnabled(false);
 		volumeSlider.setEnabled(false);
+		playbackLocationIndicator.setEnabled(false);
 
 		//Slider
 		volumeSlider.addListener(this);
@@ -137,9 +140,12 @@ public:
 		volumeSlider.setNumDecimalPlacesToDisplay(2);
 		//volumeLabel.setText("Volume",juce::dontSendNotification);
 		volumeLabel.setEditable(true);
-		volumeLabel.onTextChange = [this] {appController.timeLabelEdited(volumeLabel.getText()); };
+		volumeLabel.onTextChange = [this] {appController.volumeSliderChanged(volumeLabel.getText().getDoubleValue()); };
 		//volumeLabel.attachToComponent(&volumeSlider,false);
 		//volumeLabel.setBounds(volumeLabel.getBounds().withTrimmedBottom(10));
+
+		//Playback position label - disabled for now
+		playbackLocationIndicator.setEditable(false, false, true);
 	}
 
 	~PlaybackControls() override {
@@ -151,6 +157,8 @@ public:
 
 	//updating based on the state that we will receive from AudioEngine
 	void updateFromState(PlaybackState currentPlaybackState);
+	void updatePlaybackLabelStyle();
+	void updatePlaybackLabel(const juce::String& newText);
 
 	//=================Button Functions=====================================
 	void sliderValueChanged(juce::Slider* slider) override;

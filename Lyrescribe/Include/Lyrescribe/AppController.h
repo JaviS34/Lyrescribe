@@ -16,7 +16,11 @@ enum class StartPlaybackMode {
 /**
  * This class handles all interactions/requests between the UI and the data structures and audio engine
  */
-class AppController : public juce::ChangeListener, public juce::Timer, public juce::ChangeBroadcaster{
+class AppController : public juce::ChangeListener,
+public juce::Timer,
+public juce::ChangeBroadcaster,
+public juce::ValueTree::Listener
+{
 public:
 	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
 		appSettings(state), audioEngine(engine), themeSettings(appSettings.theme), appCommandManager(commandManager)  {
@@ -28,24 +32,25 @@ public:
 	void changeListenerCallback(juce::ChangeBroadcaster* broadcaster) override;
 
 	//User interaction intent-functions
-	void playBtnPressed();
-	void stopBtnPressed();
-	void pauseBtnPressed();
+	void playBtnPressed() const;
+	void stopBtnPressed() const;
+	void pauseBtnPressed() const;
 	void volumeSliderChanged(double newValue) const;
-	void timeLabelEdited(const juce::String& newTime);
+	void timeLabelEdited(const juce::String& newTime) const;
+	static double parseTimeString(const juce::String& input);
 
 	//void waveformClicked    (double position);
 	void loadFile();
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
-	void pausePlayback();
-	void stopPlayback();
+	void pausePlayback() const;
+	void stopPlayback() const;
 	void startPlayback() const;
-	void spaceBarPressed();
+	void spaceBarPressed() const;
 
 
-	void resetPlaybackPosition();
-	void togglePlayback();
+	void resetPlaybackPosition() const;
+	void togglePlayback() const;
 	void setPlayheadMode(PlayheadMode mode);
 
 	PlayheadMode getPlayheadMode()			const { return playheadMode; }
@@ -75,9 +80,14 @@ public:
 	 *Sets the actual playback position by making a call to the audio engine.
 	 * @param position The position to request playback from.
 	 */
-	void requestPlaybackPosition(double position);
+	void requestPlaybackPosition(double position) const;
 	void setLastPlaybackPosition(double position) {lastClickedPlaybackPosition = position;};
 	void setStartPlaybackMode(StartPlaybackMode mode){startPlaybackMode = mode;};
+
+	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id) override {
+		if (id == IDs::filePath)
+			lastClickedPlaybackPosition = -1.0;
+	}
 
 
 	void setDarkTheme()

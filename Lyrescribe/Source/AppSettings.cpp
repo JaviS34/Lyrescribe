@@ -7,27 +7,14 @@
 
 //===========Value Tree Stuff ================================
 void AppSettings::initializeDefaults() {
+	// Ensure theme child exists
+	if (!appSettingsTree.getChildWithName(IDs::themeSettings).isValid())
+		appSettingsTree.addChild(juce::ValueTree(IDs::themeSettings), -1, nullptr);
 
-	//adding the tree to the end if it does not exist.
-	if (appSettingsTree.isValid())//{DBG("Invalid Tree");}
-	if ( ! appSettingsTree.getChildWithName(IDs::themeSettings).isValid())
-	{
-		//DBG("No tree called theme");
-	appSettingsTree.addChild(juce::ValueTree(IDs::themeSettings),-1,nullptr);
-	}
-
-	//TODO move out this class and to the project class
-	appSettingsTree.setProperty(IDs::fileName, "", nullptr);
+	appSettingsTree.setProperty(IDs::fileName,   "",    nullptr);
 	appSettingsTree.setProperty(IDs::fileLoaded, false, nullptr);
-	appSettingsTree.setProperty(IDs::fileLength, 0.0, nullptr);
-
-	//appSettingsTree.setProperty(IDs::visualPosition, 0.0, nullptr);
-	//appSettingsTree.setProperty(IDs::playbackPosition, 0.0, nullptr);
-
-	//appSettingsTree.setProperty(IDs::playbackState,(int)PlaybackState::Stopped, nullptr);
-
-	//appSettingsTree.setProperty(IDs::playheadMode,(int)PlayheadMode::FollowingTransport, nullptr);
-
+	appSettingsTree.setProperty(IDs::fileLength, 0.0,   nullptr);
+	appSettingsTree.setProperty(IDs::filePath,   "",    nullptr);
 }
 
 
@@ -68,6 +55,10 @@ double AppSettings::getLoadedFileLengthSeconds() const {
 	return appSettingsTree[IDs::fileLength];
 }
 
+juce::String AppSettings::getFilePath() const {
+	return appSettingsTree[IDs::filePath];
+}
+
 
 
 
@@ -76,7 +67,7 @@ double AppSettings::getLoadedFileLengthSeconds() const {
 
 
 
-void AppSettings::setLoadedFileName(juce::String name) {
+void AppSettings::setLoadedFileName(const juce::String& name) {
 	appSettingsTree.setProperty(IDs::fileName, name, nullptr);
 }
 
@@ -88,8 +79,12 @@ void AppSettings::setLoadedFileLength(double length) {
 	appSettingsTree.setProperty(IDs::fileLength, length, nullptr);
 }
 
+void AppSettings::setFilePath(const juce::String& path) {
+	appSettingsTree.setProperty(IDs::filePath, path, nullptr);
+}
 
-void AppSettings::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&)
+
+void AppSettings::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id)
 {
 	sendChangeMessage();
 }

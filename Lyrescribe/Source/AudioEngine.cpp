@@ -135,6 +135,7 @@ bool AudioEngine::loadFile(const juce::File& file)
 
 	if (reader != nullptr)
 	{
+		fileLoaded = false;
 		auto newSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);   // [11]
 		//should handle resetting position to 0
 		transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]

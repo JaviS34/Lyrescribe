@@ -68,6 +68,7 @@ namespace IDs {
 	const juce::Identifier fileName("fileName");
 	const juce::Identifier fileLoaded("fileLoaded");
 	const juce::Identifier fileLength("fileLength");
+	const juce::Identifier filePath("filePath");
 
 
 	//const juce::Identifier visualPosition("visualPosition");
@@ -236,11 +237,13 @@ public:
 	bool getFileLoadedFlag() const;
 	juce::String getLoadedFileName() const;
 	double getLoadedFileLengthSeconds() const;
+	juce::String getFilePath() const;
 
 	// ===== Setters =====
 	void setFileLoadedFlag(bool);
-	void setLoadedFileName(juce::String);
+	void setLoadedFileName(const juce::String& name);
 	void setLoadedFileLength(double);
+	void setFilePath(const juce::String& path);
 
 	//This should never be called from the audio engine as it isn't RT safe
 	//However, should these be public? Put it here because it was initializing after the function call to add children
@@ -255,8 +258,6 @@ private:
 
 	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override;
 
-
-
 	juce::ValueTree getOrCreateChild (const juce::Identifier& id)
 	{
 		auto child = appSettingsTree.getChildWithName (id);
@@ -267,8 +268,5 @@ private:
 		}
 		return child;
 	}
-
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AppSettings)
-
 };
-

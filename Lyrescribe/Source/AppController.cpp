@@ -44,8 +44,6 @@ void AppController::timerCallback() {
 
 	const double enginePos = audioEngine.getPlaybackPositionSeconds();
 
-	//visualPlaybackPosition = (enginePos);   
-
 	//If no longer scrubbing: (should imply current mode is NOT scrubbing
 	if (playheadMode == PlayheadMode::FollowingTransport) {
 		visualPlaybackPosition = (enginePos);   //Visual Position In State
@@ -63,15 +61,19 @@ void AppController::timerCallback() {
 	}
 }
 
+
 void AppController::changeListenerCallback(juce::ChangeBroadcaster* broadcaster) {
 	if (broadcaster == &audioEngine) {
-		
 		sendChangeMessage();
 	}
 }
 
-void AppController::requestPlaybackPosition(double position) {
-	//attemps to smooth the changing of position
+/**
+ * Requests the audio engine to change playback to a certain position in seconds.
+ * @param position The position in seconds to request the audio engine to play, in seconds.
+ */
+void AppController::requestPlaybackPosition(const double position) const {
+	//attempts to smooth the changing of position
 	bool isPlaying = false;
 	if (audioEngine.isPlaying()) {
 		pausePlayback();
@@ -84,8 +86,10 @@ void AppController::requestPlaybackPosition(double position) {
 	}
 }
 
-//If audio is playing, pause playback. Otherwise, do nothing
-void AppController::pausePlayback() {
+/**
+ *If audio is playing, pause playback. Otherwise, do nothing
+ */
+void AppController::pausePlayback() const {
 	
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		audioEngine.requestStop();
@@ -93,21 +97,20 @@ void AppController::pausePlayback() {
 }
 
 /**
- * Sets playback position to 0.
+ * Sets audio playback position to 0 seconds.
  */
-void AppController::resetPlaybackPosition() {
+void AppController::resetPlaybackPosition() const {
 	audioEngine.setPlaybackPositionSeconds(0.0);
-
 }
+
 /**
  * @brief Stops audio playback and sets position to 0.
  */
-void AppController::stopPlayback() {
+void AppController::stopPlayback() const {
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		//Only stop if playback is actually happening
 		audioEngine.requestStop();
 	}
-
 	//Reset position on all cases
 	audioEngine.setPlaybackPositionSeconds(0.0);
 }
@@ -122,10 +125,10 @@ void AppController::startPlayback() const {
 		audioEngine.requestStart();
 	}
 }
-//Handles the press of the space bar
-void AppController::spaceBarPressed() {
+//Function to handle the press of the space bar as a playback button
+void AppController::spaceBarPressed() const {
 	//if paused
-	if (!audioEngine.isPlaying()) {
+	if (audioEngine.getPlaybackState() == PlaybackState::Paused || audioEngine.getPlaybackState() == PlaybackState::Stopped) {
 		playBtnPressed();
 	}
 	else {
@@ -133,8 +136,10 @@ void AppController::spaceBarPressed() {
 	}
 }
 
-//toggles playback based on current playback state
-void AppController::togglePlayback() {
+/**
+ * @brief Toggles playback.
+ */
+void AppController::togglePlayback() const {
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
 	}
@@ -143,11 +148,13 @@ void AppController::togglePlayback() {
 	}
 }
 
-void AppController::playBtnPressed() {
+/**
+ * @brief Handles the press of the play button.
+ */
+void AppController::playBtnPressed() const {
 	auto playState = audioEngine.getPlaybackState();
-	auto playPos = audioEngine.getPlaybackPositionSeconds();
 
-	//handling different playback modes - set right positoin
+	//handling different playback modes - set right position
 	switch (startPlaybackMode) {
 		case StartPlaybackMode::fromCurrentPosition:
 			//playing
@@ -172,8 +179,10 @@ void AppController::playBtnPressed() {
 	}
 }
 
-
-void AppController::stopBtnPressed(){
+/**
+ * @brief Handles the press of the stop button.
+ */
+void AppController::stopBtnPressed() const {
 	auto playState = audioEngine.getPlaybackState();
 	//If playing, first pause playback
 	if (playState == PlaybackState::Playing) {
@@ -192,20 +201,36 @@ void AppController::stopBtnPressed(){
 		return;
 	}
 }
-void AppController::pauseBtnPressed() {
+
+/**
+ * @brief Handles the press of the pause button
+ */
+void AppController::pauseBtnPressed() const {
 	//If audio is playing, pause playback. Otherwise, do nothing
 	if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
 		pausePlayback();
 		return;
 	}
 }
+
+/**
+ * Request new volume to the audio engine.
+ * @param newValue The value that the slider changed to.
+ */
 void AppController::volumeSliderChanged(const double newValue) const {
 	const auto gainToRequest = static_cast<float>(newValue / 100);
 	audioEngine.setVolume(gainToRequest);
 }
 
-void AppController::timeLabelEdited(const juce::String& newTime) {
-
+/**
+ *
+ * @param newTime The playback position requested, inputted as a string.
+ * It will take different formats of time and parse it as a valid
+ * playback position if decipherable.
+ */
+void AppController::timeLabelEdited(const juce::String& newTime) const {
+	requestPlaybackPosition(parseTimeString(newTime));
+/*
 	if (newTime.length() > 20) return;
 
 	const juce::String parseChars = "./|: ";
@@ -238,8 +263,59 @@ void AppController::timeLabelEdited(const juce::String& newTime) {
 	}
 	const double newTimeSeconds = newHours * 3600 + newMinutes * 60 + newSeconds + newMillis / 1000;
 	requestPlaybackPosition(newTimeSeconds);
+*/
 
+}
+// Returns milliseconds as a double, or -1.0 on parse failure
+double AppController::parseTimeString(const juce::String& input)
+{
+	juce::String s = input.trim();
 
+	// --- Tokenize on ':' ---
+	juce::StringArray tokens;
+	tokens.addTokens(s, ":", "");
+
+	// Remove empty tokens from things like leading/trailing colons
+	for (int i = tokens.size() - 1; i >= 0; --i)
+		if (tokens[i].trim().isEmpty())
+			tokens.remove(i);
+
+	if (tokens.isEmpty() || tokens.size() > 3)
+		return -1.0;
+
+	// Validate all tokens are numeric
+	for (const auto& t : tokens)
+		if (!t.trim().containsOnly("0123456789"))
+			return -1.0;
+
+	int minutes = 0, seconds = 0, millis = 0;
+
+	// --- Interpret based on token count ---
+	// 1 token:  treat as raw milliseconds          e.g. "5400"
+	// 2 tokens: treat as seconds:millis            e.g. "10:960"
+	// 3 tokens: treat as minutes:seconds:millis    e.g. "00:10:960"
+	if (tokens.size() == 1)
+	{
+		millis = tokens[0].trim().getIntValue();
+	}
+	else if (tokens.size() == 2)
+	{
+		seconds = tokens[0].trim().getIntValue();
+		millis  = tokens[1].trim().getIntValue();
+	}
+	else // 3 tokens
+	{
+		minutes = tokens[0].trim().getIntValue();
+		seconds = tokens[1].trim().getIntValue();
+		millis  = tokens[2].trim().getIntValue();
+	}
+
+	// --- Range validation ---
+	if (seconds >= 60 || millis >= 1000)
+		return -1.0;
+	// minutes is unbounded — a long file could be 90+ minutes
+
+	return static_cast<double>((minutes * 60 + seconds) * 1000 + millis);
 }
 
 void AppController::loadFile() {
@@ -258,10 +334,11 @@ void AppController::loadFile() {
 			stopPlayback();
 			}
 			if (audioEngine.loadFile(file)) {
-
 				appSettings.setFileLoadedFlag(true);
 				appSettings.setLoadedFileName(audioEngine.getFileName());
 				appSettings.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+				appSettings.setFilePath(file.getFullPathName());
+				lastClickedPlaybackPosition = -1.0;
 
 			}
 		}

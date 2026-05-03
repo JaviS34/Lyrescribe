@@ -6,6 +6,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState) {
 	if (appState.getFileLoadedFlag()) {
 
 		volumeSlider.setEnabled(true);
+		playbackLocationIndicator.setEnabled(true);
 
 		if (currentPlaybackState == PlaybackState::Playing) {
 			playButton.setEnabled(true);
@@ -65,26 +66,27 @@ void PlaybackControls::paint(juce::Graphics& g) {
 
 	const juce::FontOptions fontOptionsEditing{ LyreGlobals::TIME_LABEL_SIZE + 3 };
 	const juce::FontOptions fontOptionsNormal{ LyreGlobals::TIME_LABEL_SIZE };
-	//Font settings
-	if (appController.getPlayheadMode() == PlayheadMode::Scrubbing) {
-		playbackLocationIndicator.setFont(fontOptionsEditing);
-	//	resized();
-		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
-	}
-	else {
-		playbackLocationIndicator.setFont(fontOptionsNormal);
-		//resized();
-		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
-	}
+	/*
+		if (!playbackLocationIndicator.isBeingEdited()) {
+			//Font settings
+			if (appController.getPlayheadMode() == PlayheadMode::Scrubbing) {
+				playbackLocationIndicator.setFont(fontOptionsEditing);
+				//	resized();
+				playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
+			}
+			else {
+				playbackLocationIndicator.setFont(fontOptionsNormal);
+				//resized();
+				playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
+			}
+		}
+		*/
 
 	if (speakerLoud!= nullptr) {
-
-
 		speakerLoud->drawWithin(g,
 				volumeIcon.toFloat().reduced(5),
 				juce::RectanglePlacement::centred,
 				1.0f); // opacity
-
 	}
 
 
@@ -204,25 +206,58 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source) {
 void PlaybackControls::timerCallback() {
 	//JUCES code to format our display( ONLY DISPLAY)
 	updateFromState(appController.getPlaybackState());
-	if (appState.getFileLoadedFlag()) {
-		//TODO Don't see a reason why it's needed to actually check if we're playing
-		//if (appSettings.getPlaybackState() == PlaybackState::Playing)
-		{
+	if (!playbackLocationIndicator.isBeingEdited()) {
+		if (appState.getFileLoadedFlag()) {
+			//only edit or update if not currently being edited
+			//TODO Don't see a reason why it's needed to actually check if we're playing
+			//if (appSettings.getPlaybackState() == PlaybackState::Playing)
 
-			juce::RelativeTime position(appController.getVisualPlaybackPosition());
-			auto minutes = ((int)position.inMinutes()) % 60;
-			auto seconds = ((int)position.inSeconds()) % 60;
-			auto millis = ((int)position.inMilliseconds()) % 1000;
+			const juce::RelativeTime position(appController.getVisualPlaybackPosition());
+			auto minutes = static_cast<int>(position.inMinutes()) % 60;
+			auto seconds = static_cast<int>(position.inSeconds()) % 60;
+			auto millis  = static_cast<int>(position.inMilliseconds()) % 1000;
 
 			auto positionString = juce::String::formatted("%02d:%02d:%03d", minutes, seconds, millis);
 			playbackLocationIndicator.setText(positionString, juce::dontSendNotification);
+		}
+		else {
+			playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
+			playbackLocationIndicator.setText("", juce::dontSendNotification);
 
 		}
+		updatePlaybackLabelStyle();
 	}
-	else {
-		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
-		playbackLocationIndicator.setText("", juce::dontSendNotification);
 
-	}
 	repaint();
+}
+
+void PlaybackControls::updatePlaybackLabel(const juce::String& newText)
+{
+	if (playbackLocationIndicator.isBeingEdited())
+		return;
+
+	if (playbackLocationIndicator.getText() != newText) {
+		playbackLocationIndicator.setText(newText, juce::dontSendNotification);
+		appController.timeLabelEdited(newText);
+	}
+}
+
+void PlaybackControls::updatePlaybackLabelStyle()
+{
+	if (playbackLocationIndicator.isBeingEdited())
+		return;
+
+	const juce::FontOptions fontOptionsEditing{ LyreGlobals::TIME_LABEL_SIZE + 3 };
+	const juce::FontOptions fontOptionsNormal{ LyreGlobals::TIME_LABEL_SIZE };
+
+	if (appController.getPlayheadMode() == PlayheadMode::Scrubbing)
+	{
+		playbackLocationIndicator.setFont(fontOptionsEditing);
+		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
+	}
+	else
+	{
+		playbackLocationIndicator.setFont(fontOptionsNormal);
+		playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
+	}
 }

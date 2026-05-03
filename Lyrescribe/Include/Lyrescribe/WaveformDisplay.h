@@ -39,17 +39,7 @@ public:
 	}
 
 	void timerCallback() override;
-	void paint(juce::Graphics& g) override {
-		//Our bounds for the waveform
-		auto thumbnailBounds = getLocalBounds();
-		// Check if file is loaded via our appSettings (can also use thumbnail.getNumChannels() == 0)
-		if (!appSettings.getFileLoadedFlag()) {
-			paintIfNoFileLoaded(g, thumbnailBounds);
-		}
-		else {
-			paintIfFileLoaded(g, thumbnailBounds);
-		}
-	}
+
 
 	void mouseDown(const juce::MouseEvent& e) override;
 	void mouseDrag(const juce::MouseEvent& e) override;
@@ -66,6 +56,19 @@ private:
 	AppController& appController;
 	juce::AudioThumbnail& thumbnail;
 	ThemeSettings themeSettings;
+
+
+	void paint(juce::Graphics& g) override {
+		//Our bounds for the waveform
+		auto thumbnailBounds = getLocalBounds();
+		// Check if file is loaded via our appSettings (can also use thumbnail.getNumChannels() == 0)
+		if (!appSettings.getFileLoadedFlag()) {
+			paintIfNoFileLoaded(g, thumbnailBounds);
+		}
+		else {
+			paintIfFileLoaded(g, thumbnailBounds);
+		}
+	}
 
 	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
