@@ -18,8 +18,7 @@ enum class StartPlaybackMode {
  */
 class AppController : public juce::ChangeListener,
 public juce::Timer,
-public juce::ChangeBroadcaster,
-public juce::ValueTree::Listener
+public juce::ChangeBroadcaster
 {
 public:
 	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
@@ -62,8 +61,9 @@ public:
 	double getLoadedFileLengthSeconds()		const { return appSettings.getLoadedFileLengthSeconds();}
 	double getVisualPlaybackPosition()		const { return visualPlaybackPosition; }
 	bool   getLoadedFileFlag()				const { return appSettings.getFileLoadedFlag();}
-	double getLoopStartPosition()			const {return loopStartPosition;}
-	double getLoopEndPosition()				const {return loopEndPosition;}
+	bool   getLoopingFlag()					const { return isLooping; }
+	double getLoopStartPosition()			const { return loopStartPosition;}
+	double getLoopEndPosition()				const { return loopEndPosition;}
 
 	
 	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };
@@ -80,15 +80,12 @@ public:
 	 *Sets the actual playback position by making a call to the audio engine.
 	 * @param position The position to request playback from.
 	 */
-	void requestPlaybackPosition(double position) const;
-	void setLastPlaybackPosition(double position) {lastClickedPlaybackPosition = position;};
-	void setStartPlaybackMode(StartPlaybackMode mode){startPlaybackMode = mode;};
-
-	void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id) override {
-		if (id == IDs::filePath)
-			lastClickedPlaybackPosition = -1.0;
-	}
-
+	void requestPlaybackPosition	(double position) const;
+	void setLastPlaybackPosition	(double position) {lastClickedPlaybackPosition = position;};
+	void setStartPlaybackMode		(StartPlaybackMode mode){startPlaybackMode = mode;};
+	void setLoopStartPosition		(double position){loopStartPosition = position;};
+	void setLoopEndPosition			(double position){loopEndPosition = position;};
+	void setLoopingFlag				(bool flag){isLooping = flag;};
 
 	void setDarkTheme()
 	{
@@ -144,6 +141,7 @@ private:
 	bool keyboardScrubbing				= false;
 	bool fastForwardKeyDown				= false;
 	bool rewindKeyDown					= false;
+	bool isLooping						= false;
 	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
 	int  scrubDirection					= 0;
 

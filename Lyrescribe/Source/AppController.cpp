@@ -44,21 +44,31 @@ void AppController::timerCallback() {
 
 	const double enginePos = audioEngine.getPlaybackPositionSeconds();
 
-	//If no longer scrubbing: (should imply current mode is NOT scrubbing
-	if (playheadMode == PlayheadMode::FollowingTransport) {
-		visualPlaybackPosition = (enginePos);   //Visual Position In State
+	switch (playheadMode) {
+
+		//If no longer scrubbing: (should imply current mode is NOT scrubbing
+		case PlayheadMode::FollowingTransport:
+			visualPlaybackPosition = (enginePos);   //Visual Position In State
+			//Looping logic
+			if (visualPlaybackPosition > loopEndPosition && isLooping) {
+				requestPlaybackPosition(loopStartPosition);
+			}
+			break;
+
+		case PlayheadMode::Scrubbing:
+			if (keyboardScrubbing) {
+				//IDEA should try not changing the position if we detect a toggle in direction, that small little bit
+				double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
+				//Constraining to a region
+				newPos = juce::jlimit<double> (0.0f, appSettings.getLoadedFileLengthSeconds(), newPos);
+				visualPlaybackPosition = (newPos);
+				return;
+			}
+			break;
+		case PlayheadMode::AnimatingSeek:
+			break;
 	}
 
-	else if (playheadMode == PlayheadMode::Scrubbing) {
-		if (keyboardScrubbing) {
-			//IDEA should try not changing the position if we detect a toggle in direction, that small little bit
-			double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
-			//Constraining to a region
-			newPos = juce::jlimit<double> (0.0f, appSettings.getLoadedFileLengthSeconds(), newPos);
-			visualPlaybackPosition = (newPos);
-			return;
-		}
-	}
 }
 
 
@@ -430,6 +440,9 @@ void AppController::updateScrubState()
 		}
 	}
 }
+
+
+
 
 //Aux functions
 float dBToVolume(float const dB) {
