@@ -51,7 +51,7 @@ juce::StringArray MenuComponent::getMenuBarNames()
 	return { "File", "Edit", "Settings"};
 }
 
-juce::PopupMenu MenuComponent::getMenuForIndex(int topLevelMenuIndex, const juce::String& menuName) {
+juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName) {
 	juce::PopupMenu menu;
 
 	if (menuName == "File") {
@@ -73,7 +73,7 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int topLevelMenuIndex, const juce
 	return menu;
 }
 
-void MenuComponent::menuItemSelected(int menuItemID, int topLevelMenuIndex) {
+void MenuComponent::menuItemSelected(const int menuItemID, int) {
 	switch (menuItemID) {
 	case 1:
 		std::cout << "Open File Selected" << "\n";

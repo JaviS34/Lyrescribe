@@ -51,6 +51,10 @@ public:
 			stopBtnIconHover = juce::Drawable::createFromImageData(stopButtonLight_svg, stopButtonLight_svgSize);
 			stopBtnIconDown = juce::Drawable::createFromImageData(stopButtonDark_svg, stopButtonDark_svgSize);
 
+			//loopBtnIcon = juce::Drawable::createFromImageData(loopButton_svg, loopButton_svgSize);
+			//loopBtnIconHover = juce::Drawable::createFromImageData(loopButton_svg, loopButton_svgSize);
+			//loopBtnIconDown = juce::Drawable::createFromImageData(loopButton_svg, loopButton_svgSize);
+
 			speakerLoud = juce::Drawable::createFromImageData(speakerOn_svg,speakerOn_svgSize);
 		};
 
@@ -79,10 +83,25 @@ public:
 			nullptr
 		);
 
+		/*
+
+		loopButton.setImages(
+			loopBtnIcon.get(),
+			loopBtnIconHover.get(),
+			loopBtnIconDown.get()
+			);
+			*/
+		loopButton.setClickingTogglesState(true);
+		loopButton.setColour(juce::TextButton::buttonOnColourId,  juce::Colours::lightgreen);
+		loopButton.setColour(juce::TextButton::textColourOnId,    juce::Colours::black);
+		loopButton.setColour(juce::TextButton::textColourOffId,   juce::Colours::white);
+		loopButton.onClick = [this] { appController.toggleLoopingFlag(); };
+
 		//Adding and making visible ==========================
 		addAndMakeVisible(&playButton);
 		addAndMakeVisible(&stopButton);
 		addAndMakeVisible(&pauseButton);
+		addAndMakeVisible(&loopButton);
 		addAndMakeVisible(&volumeSlider);
 		addAndMakeVisible(&volumeLabel);
 		addAndMakeVisible(&playbackLocationIndicator);
@@ -113,6 +132,7 @@ public:
 		//playButton.onStateChange = {[this] {Haptics::tick();}};
 		stopButton.onClick = [this] {appController.stopBtnPressed(); };
 		pauseButton.onClick = [this] {appController.pauseBtnPressed(); };
+		loopButton.onStateChange = [this] {appController.setLoopingFlag(loopButton.getToggleState()); };
 		playbackLocationIndicator.onTextChange = [this] {updatePlaybackLabel(playbackLocationIndicator.getText());};
 		playMode_fromBeginning.onClick	= [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromBeginning);};
 		playMode_fromCurrentPos.onClick = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromCurrentPosition);};
@@ -125,6 +145,7 @@ public:
 		playButton.setEnabled(false);
 		stopButton.setEnabled(false);
 		pauseButton.setEnabled(false);
+		loopButton.setEnabled(false);
 		volumeSlider.setEnabled(false);
 		playbackLocationIndicator.setEnabled(false);
 
@@ -192,6 +213,14 @@ private:
 	std::unique_ptr<juce::Drawable> pauseBtnIcon;
 	std::unique_ptr<juce::Drawable> pauseBtnIconHover;
 	std::unique_ptr<juce::Drawable> pauseBtnIconDown;
+
+	/*
+	juce::DrawableButton loopButton{"Loop Button", juce::DrawableButton::ImageFitted };
+	std::unique_ptr<juce::Drawable> loopBtnIcon;
+	std::unique_ptr<juce::Drawable> loopBtnIconHover;
+	std::unique_ptr<juce::Drawable> loopBtnIconDown;
+	*/
+	juce::TextButton loopButton {"Loop" };
 
 	juce::Label startPlaybackModeLabel {{}, "Position to start playback from: "};
 	juce::ToggleButton	playMode_fromCurrentPos	{"Current"},

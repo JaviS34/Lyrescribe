@@ -7,6 +7,7 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState) {
 
 		volumeSlider.setEnabled(true);
 		playbackLocationIndicator.setEnabled(true);
+		loopButton.setEnabled(true);
 
 		if (currentPlaybackState == PlaybackState::Playing) {
 			playButton.setEnabled(true);
@@ -32,6 +33,8 @@ void PlaybackControls::updateFromState(PlaybackState currentPlaybackState) {
 		stopButton.setEnabled(false);
 		pauseButton.setEnabled(false);
 		volumeSlider.setEnabled(false);
+		loopButton.setEnabled(false);
+		playbackLocationIndicator.setEnabled(false);
 		return;
 	}
 
@@ -108,7 +111,6 @@ void PlaybackControls::resized()
     volumeSlider.setBounds(leftArea.reduced(10, 20));
     volumeLabel.attachToComponent(&volumeSlider, false);
 
-
     // --- LEFT-MID: Play modes ---
     bounds.removeFromLeft(10);
     auto playModeArea = bounds.removeFromLeft(120);
@@ -120,21 +122,25 @@ void PlaybackControls::resized()
 
     startPlaybackModeLabel.attachToComponent(&playMode_fromBeginning, false);
 
-
     // --- RIGHT: Indicator (anchored to the far right) ---
-    int indicatorWidth  = 120;
-    int indicatorHeight = 30;
+    const int indicatorWidth  = 120;
+    const int indicatorHeight = 30;
 
     auto indicatorArea = bounds.removeFromRight(indicatorWidth);
-
     playbackLocationIndicator.setBounds(
-            indicatorArea.withSizeKeepingCentre(indicatorWidth, indicatorHeight)
+        indicatorArea.withSizeKeepingCentre(indicatorWidth, indicatorHeight)
     );
 
+    // --- RIGHT-MID: Loop button (between transport and indicator) ---
+    const int loopWidth  = 70;
+    const int loopHeight = 28;
+
+    auto loopArea = bounds.removeFromRight(loopWidth + 20); // +20 for padding
+    loopButton.setBounds(loopArea.withSizeKeepingCentre(loopWidth, loopHeight));
 
     // --- CENTER: Transport (centered in remaining space) ---
     const int spacing = 10;
-    int height = bounds.getHeight();
+    const int height  = bounds.getHeight();
 
     int playSize = juce::jmin(height, 55);
     int sideSize = static_cast<int>(playSize * 0.85f);
@@ -205,6 +211,10 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source) {
 //Timer Callbacks=======================================================================
 void PlaybackControls::timerCallback() {
 	//JUCES code to format our display( ONLY DISPLAY)
+	//TODO make this reactive and not polling
+	if (!appController.getLoopingFlag() && loopButton.getToggleState()) {
+		loopButton.setToggleState(false, juce::dontSendNotification);
+	}
 	updateFromState(appController.getPlaybackState());
 	if (!playbackLocationIndicator.isBeingEdited()) {
 		if (appState.getFileLoadedFlag()) {

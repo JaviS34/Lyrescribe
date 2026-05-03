@@ -81,11 +81,12 @@ public:
 	 * @param position The position to request playback from.
 	 */
 	void requestPlaybackPosition	(double position) const;
-	void setLastPlaybackPosition	(double position) {lastClickedPlaybackPosition = position;};
-	void setStartPlaybackMode		(StartPlaybackMode mode){startPlaybackMode = mode;};
-	void setLoopStartPosition		(double position){loopStartPosition = position;};
-	void setLoopEndPosition			(double position){loopEndPosition = position;};
-	void setLoopingFlag				(bool flag){isLooping = flag;};
+	void setLastPlaybackPosition	(const double position) {lastClickedPlaybackPosition = position;};
+	void setStartPlaybackMode		(const StartPlaybackMode mode){startPlaybackMode = mode;};
+	void setLoopStartPosition		(const double position){loopStartPosition = position;};
+	void setLoopEndPosition			(const double position){loopEndPosition = position;};
+	void setLoopingFlag				(const bool flag){isLooping = flag;};
+	void toggleLoopingFlag			(){isLooping = !isLooping;};
 
 	void setDarkTheme()
 	{
@@ -142,13 +143,15 @@ private:
 	bool fastForwardKeyDown				= false;
 	bool rewindKeyDown					= false;
 	bool isLooping						= false;
+	bool insideLoopRegion				= false;
+	bool smoothLooping					= true;
 	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
 	int  scrubDirection					= 0;
 
 	double visualPlaybackPosition		=  0.0;
 	double lastClickedPlaybackPosition	= -1.0;
-	double loopStartPosition			= -1.0;
-	double loopEndPosition				= -1.0;
+	double loopStartPosition			= 5.0;
+	double loopEndPosition				= 10.0;
 
 	//defaulting to "from current position"
 	StartPlaybackMode startPlaybackMode{StartPlaybackMode::fromCurrentPosition};
