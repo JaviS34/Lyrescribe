@@ -107,56 +107,71 @@ void MainComponent::paint(juce::Graphics& g) {
 	// (Our component is opaque, so we must completely fill the background with a solid colour)
 	//g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 	g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
+	if(appController.getLoadedFileFlag()){
+		topBar.setFileInfoText(appSettings.getLoadedFileName());
+	}
+	else{
+		topBar.setFileInfoText("Select a file to display.");
+	}
+
+	/*
 	g.setFont(juce::FontOptions(15.0f));//bottom txt size
 	g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
 	// WaveformDisplay::drawContainer(g, fileInfoBounds, true);
 	g.setColour(appSettings.theme.getBackground());
-	g.fillRoundedRectangle(fileInfoBounds.toFloat(), LyreGlobals::CORNER_ROUNDNESS);
+	g.fillRoundedRectangle(topBar.fileInfo.getBounds().toFloat(), LyreGlobals::CORNER_ROUNDNESS);
 
 	//Font
 	g.setColour(appSettings.theme.getText());
 	g.setFont(juce::FontOptions(14.0f));
 	if(appController.getLoadedFileFlag()){
-		g.drawFittedText(appSettings.getLoadedFileName(), fileInfoBounds.toNearestInt(), juce::Justification::centred, 2);
+		g.drawFittedText(appSettings.getLoadedFileName(), topBar.fileInfo.getBounds().toNearestInt(), juce::Justification::centred, 2);
 	}
 	else{
 		g.drawFittedText("Please click the \"Open File\" button and select an audio file",
-						 fileInfoBounds.toNearestInt(),
+						 topBar.fileInfo.getBounds().toNearestInt(),
 						 juce::Justification::centred,1);
 	}
+	 */
 }
 
 void MainComponent::resized()
 {
-    constexpr int playbackControlsHeight = 80;
-    constexpr int openFileButtonHeight   = 40;
-	constexpr int reduceValue = 3;
 
-    auto bounds = getLocalBounds().reduced(LyreGlobals::BORDER_DIST_X, LyreGlobals::BORDER_DIST_Y);
 
-    // 1. Playback controls — anchored to the bottom
-    playbackCtrlsBounds = bounds.removeFromBottom(playbackControlsHeight).reduced(reduceValue);
+    juce::Grid grid;
+    using Track = juce::Grid::TrackInfo;
+    using Fr = juce::Grid::Fr;
+    grid.templateRows = {
+            Track(Fr(1)),  // file info
+           // Track(Fr(1)),  // ruler (new)
+            Track(Fr(12)),// waveform (flexible)
+            Track(Fr(3)),   // playback controls
+    };
+    grid.templateColumns = {
+            Track(Fr(1))
+    };
+/*
+    grid.templateRows = {
+            Track(Fr(40)),  // file info
+            Track(Fr(40)),  // buttons
+            Track(Fr(30)),  // ruler (new)
+            Track(Fr(1)),// waveform (flexible)
+            Track(80),   // playback controls
+    };
 
-    // 2. Open file button — anchored to the top
-	fileInfoBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
-	fileInfo.setBounds(fileInfoBounds);
-	auto btnsBounds = bounds.removeFromTop(openFileButtonHeight).reduced(reduceValue);
-	auto btnWidth = btnsBounds.getWidth()/4;
-    openFileBtnBounds = btnsBounds.removeFromRight(btnWidth);
-	auto ligthThemeBounds = btnsBounds.removeFromRight(btnWidth);
-	auto darkThemeBounds = btnsBounds.removeFromRight(btnWidth);
-	auto themePickerBounds = btnsBounds;
-
-    // 3. Waveform — fills whatever remains in the middle
-    waveformBounds = bounds.reduced(reduceValue);
-
-    playbackControls.setBounds(playbackCtrlsBounds);
-    openFileButton.setBounds(openFileBtnBounds);
-	lightTheme.setBounds(ligthThemeBounds);
-	darkTheme.setBounds(darkThemeBounds);
-	themePicker.setBounds(themePickerBounds);
-    waveformDisplay.setBounds(waveformBounds);
+    grid.templateColumns = { Track(1_fr) };
+*/
+    grid.items = {
+            juce::GridItem(topBar),
+            //juce::GridItem(rulerComponent),
+            juce::GridItem(waveformDisplay),
+            juce::GridItem(playbackControls)
+    };
+    grid.performLayout(getLocalBounds().reduced(10));
 }
+
+
 
 void MainComponent::parentHierarchyChanged()
 {
