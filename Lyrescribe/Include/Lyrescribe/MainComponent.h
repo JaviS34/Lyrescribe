@@ -25,11 +25,15 @@
 
 #include "FocusDebugger.h"
 
-class RulerComponent : public juce::Component, public juce::ValueTree::Listener {
+class RulerComponent : public juce::Component, public juce::ChangeListener {
 public:
-    RulerComponent(AppController& controller, juce::ValueTree settingsTree):
-                        appController(controller),
-                        appSettingsTree(settingsTree){}
+    RulerComponent(AppController& controller):
+                        appController(controller){
+        appController.addChangeListener(this);
+    }
+    ~RulerComponent() override{
+        appController.removeChangeListener(this);
+    }
     /**
      * enum class to determine how the ruler is subdivided.
      */
@@ -70,9 +74,10 @@ public:
     }
 
 private:
-    void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& identifier) override{
-        if(identifier == IDs::fileLoaded){
-            fileLoaded = appSettingsTree.getProperty(IDs::fileLoaded);
+    void changeListenerCallback(juce::ChangeBroadcaster *source) override{
+        if (source == &appController) {
+            std::cout << "change seen on ruler component";
+            fileLoaded = appController.getLoadedFileFlag();
             repaint();
         }
     }
@@ -86,7 +91,6 @@ private:
     bool   fileLoaded           = false;
 
     AppController& appController;
-    juce::ValueTree appSettingsTree;
 
 };
 
@@ -259,7 +263,7 @@ public:
             //this must be first since it's an argument to the following
                       audioEngine(appSettings, thumbnail, formatManager),
                       appController(appSettings, audioEngine, appCommandManager),
-                      rulerComponent(appController,appSettings.getSettingsTree()),
+                      rulerComponent(appController),
                       playbackControls(appSettings, appController),
                       waveformDisplay(appSettings, appController, thumbnail),
                       mainMenuComponent(appController, appCommandManager) {
@@ -306,8 +310,9 @@ public:
         });
 
         topBar.onThemePicker([this]() {
+            auto theme = appSettings.getThemeSettings();
             if (themeWindow == nullptr)
-                themeWindow = std::make_unique<ThemeEditorWindow>(appSettings.theme);
+                themeWindow = std::make_unique<ThemeEditorWindow>(theme);
             else {
                 themeWindow->setVisible(true);
                 themeWindow->toFront(true);

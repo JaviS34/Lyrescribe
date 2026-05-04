@@ -349,10 +349,11 @@ void AppController::loadFile() {
                 appSettings.setFilePath(file.getFullPathName());
                 lastClickedPlaybackPosition = -1.0;
                 isLooping = false;
+                sendChangeMessage();
             }
         }
     });
-    sendChangeMessage();
+
 }
 
 /**

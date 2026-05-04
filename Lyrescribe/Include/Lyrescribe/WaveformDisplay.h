@@ -22,7 +22,7 @@ public:
 	appSettings(settings),
 	appController(controller),
 	thumbnail(thumbnailIn),
-	themeSettings(appSettings.theme)
+	themeSettings(appSettings.getThemeSettings())
 	{
 		//TODO review whether this is the right solution to things
 		setWantsKeyboardFocus(false);

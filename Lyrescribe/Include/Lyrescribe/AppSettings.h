@@ -192,7 +192,7 @@ private:
 	juce::ValueTree themeSettings;
 
 	//==== Internal helpers ====
-	juce::Colour getColour (juce::Identifier id) const
+	juce::Colour getColour (const juce::Identifier &id) const
 	{
 		//TODO major jumbo mumbo here
 		return juce::Colour(
@@ -202,7 +202,7 @@ private:
 ));
 	}
 
-	void setColour (juce::Identifier id, juce::Colour c)
+	void setColour (const juce::Identifier &id, juce::Colour c)
 	{
 		themeSettings.setProperty(id, static_cast<int>(c.getARGB()), nullptr);
 	}
@@ -216,14 +216,15 @@ private:
 };
 
 /**
- * This class serves as the middle man between user requests GUI/UI and
- * actual actions performed.
+ * This class serves to contain settings pertinent to the app as a whole.
+ * Properties are stores as a value tree that will broadcast changes
+ * as they are updated.
  */
 class AppSettings : public juce::ChangeBroadcaster, private juce::ValueTree::Listener
 {
 public:
 
-	AppSettings() :
+	AppSettings():
 	appSettingsTree(IDs::appSettings),
 	theme(getOrCreateChild(ThemeIDs::theme))  {
 		initializeDefaults();
@@ -238,6 +239,7 @@ public:
 	juce::String getLoadedFileName() const;
 	double getLoadedFileLengthSeconds() const;
 	juce::String getFilePath() const;
+	ThemeSettings getThemeSettings(){return theme;}
 
 	// ===== Setters =====
 	void setFileLoadedFlag(bool);
@@ -248,13 +250,11 @@ public:
 	juce::ValueTree getSettingsTree(){return appSettingsTree;}
 
 
-
-	ThemeSettings theme;
-
 private:
 	//This should never be called from the audio engine as it isn't RT safe
 	//However, should these be public? Put it here because it was initializing after the function call to add children
 	juce::ValueTree appSettingsTree;
+	ThemeSettings theme;
 
 	 //===========Value Tree===================
 	void initializeDefaults();

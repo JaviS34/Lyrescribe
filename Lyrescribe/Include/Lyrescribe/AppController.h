@@ -22,7 +22,7 @@ public juce::ChangeBroadcaster
 {
 public:
 	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
-		appSettings(state), audioEngine(engine), themeSettings(appSettings.theme), appCommandManager(commandManager)  {
+		appSettings(state), audioEngine(engine), themeSettings(appSettings.getThemeSettings()), appCommandManager(commandManager)  {
 		audioEngine.addChangeListener(this);
 		startTimerHz(30);
 	}

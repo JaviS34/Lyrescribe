@@ -18,30 +18,6 @@ void AppSettings::initializeDefaults() {
 }
 
 
-//===========Transport Source Functions=======================
-/*
-void AppSettings::setPlaybackState(PlaybackState newPlaybackState){
-	playbackState = newPlaybackState;
-	sendChangeMessage();
-}
-
-void AppSettings::setPlayheadMode(PlayheadMode newPlayheadMode) {
-	playheadMode = newPlayheadMode;
-	sendChangeMessage();
-}
-
-
-void AppSettings::setFileLoadedFlag(bool fileLoaded){
-	fileLoadedCorrectly = fileLoaded;
-	sendChangeMessage();
-}
-void AppSettings::setLoadedFileName(juce::String loadedFileName) {
-	//clion suggestion, not sure of how efficient it is
-	fileName = std::move(loadedFileName);
-	sendChangeMessage();
-}
-*/
-
 //Getters==========================================================================
 bool AppSettings::getFileLoadedFlag() const {
 	return appSettingsTree[IDs::fileLoaded];
@@ -60,12 +36,7 @@ juce::String AppSettings::getFilePath() const {
 }
 
 
-
-
-
 //Setters==========================================================================
-
-
 
 void AppSettings::setLoadedFileName(const juce::String& name) {
 	appSettingsTree.setProperty(IDs::fileName, name, nullptr);
