@@ -25,74 +25,7 @@
 
 #include "FocusDebugger.h"
 
-class RulerComponent : public juce::Component, public juce::ChangeListener {
-public:
-    RulerComponent(AppController& controller):
-                        appController(controller){
-        appController.addChangeListener(this);
-    }
-    ~RulerComponent() override{
-        appController.removeChangeListener(this);
-    }
-    /**
-     * enum class to determine how the ruler is subdivided.
-     */
-    enum class RulerUnitType{
-        seconds,
-        bars
-    };
 
-    /**Sets the ruler unit type to use for the ruler
-     * @param rulerUnitType_ the ruler unit type to set to.
-     */
-    void setRulerType(RulerUnitType rulerUnitType_){rulerUnitType = rulerUnitType_;}
-
-    /**Sets the left and right endpoints of the ruler. Will only take effect if the
-     * unit type is set to seconds.
-     * @param leftEndpoint  the left (starting) endpoint of the ruler in seconds.
-     * @param rightEndpoint the right endpoint of the ruler in seconds.
-     */
-    void setEndpoints(double leftEndpoint, double rightEndpoint) {
-        //function call will do nothing if not in seconds mode.
-        if (rulerUnitType != RulerUnitType::seconds) return;
-    }
-
-    void paint(juce::Graphics &g) override {
-        if(!fileLoaded){
-            g.fillAll(LyreGlobals::MAIN_COMP_BCK_COLOR);
-            g.drawFittedText("File Not Loaded", getLocalBounds(),juce::Justification::centred,1);
-
-        }
-        else{
-            g.drawFittedText("File Loaded", getLocalBounds(),juce::Justification::centred,1);
-
-        }
-
-    }
-    void resized() override {
-
-    }
-
-private:
-    void changeListenerCallback(juce::ChangeBroadcaster *source) override{
-        if (source == &appController) {
-            std::cout << "change seen on ruler component";
-            fileLoaded = appController.getLoadedFileFlag();
-            repaint();
-        }
-    }
-    /**
-     * The type of divisions to display in the ruler.
-     */
-    RulerUnitType rulerUnitType {RulerUnitType::seconds};
-
-    double rulerLeftEndpoint    = -1.0;
-    double rulerRulerEndpoint   = -1.0;
-    bool   fileLoaded           = false;
-
-    AppController& appController;
-
-};
 
 class TopBar : public juce::Component {
 public:
@@ -263,7 +196,7 @@ public:
             //this must be first since it's an argument to the following
                       audioEngine(appSettings, thumbnail, formatManager),
                       appController(appSettings, audioEngine, appCommandManager),
-                      rulerComponent(appController),
+                    //  rulerComponent(appController),
                       playbackControls(appSettings, appController),
                       waveformDisplay(appSettings, appController, thumbnail),
                       mainMenuComponent(appController, appCommandManager) {
@@ -278,7 +211,7 @@ public:
 
         //file chooser
         addAndMakeVisible(&topBar);
-        addAndMakeVisible(&rulerComponent);
+      //  addAndMakeVisible(&rulerComponent);
         //addAndMakeVisible(&lightTheme);
         //addAndMakeVisible(&darkTheme);
         addAndMakeVisible(&playbackControls);
@@ -407,7 +340,7 @@ private:
     AppSettings appSettings;              // 1. Initialized first - State and update container
     AudioEngine audioEngine;            // 2. Uses appSettings
     AppController appController;        //
-    RulerComponent rulerComponent;
+ //   RulerComponent rulerComponent;
     PlaybackControls playbackControls;  // 3. Uses appSettings & audioEngine
     WaveformDisplay waveformDisplay;    // 4. Uses appSettings & audioEngine
     juce::ApplicationCommandManager appCommandManager; //This should give us a way to handle the commands.

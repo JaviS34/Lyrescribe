@@ -24,6 +24,8 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 {
 	//need to convert to float for the other bounds to work since they're ints.
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+	auto rulerBounds = bounds.removeFromTop(30);
+	rulerComponent.setBounds(rulerBounds.toNearestInt());
 
 	//calling function to draw since we need to reuse
 
@@ -42,6 +44,8 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 }
 void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds) {
 	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+	auto rulerBounds = bounds.removeFromTop(30);
+	rulerComponent.setBounds(rulerBounds.toNearestInt());
 
 	//Background=================================================
 	//drawContainer(g, bounds, drawRoundedCorners);
