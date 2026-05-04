@@ -144,7 +144,7 @@ void MainComponent::resized()
     using Fr = juce::Grid::Fr;
     grid.templateRows = {
             Track(Fr(1)),  // file info
-           // Track(Fr(1)),  // ruler (new)
+            Track(Fr(1)),  // ruler (new)
             Track(Fr(12)),// waveform (flexible)
             Track(Fr(3)),   // playback controls
     };
@@ -164,7 +164,7 @@ void MainComponent::resized()
 */
     grid.items = {
             juce::GridItem(topBar),
-            //juce::GridItem(rulerComponent),
+            juce::GridItem(rulerComponent),
             juce::GridItem(waveformDisplay),
             juce::GridItem(playbackControls)
     };

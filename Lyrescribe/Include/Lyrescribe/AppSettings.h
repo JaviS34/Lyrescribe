@@ -245,13 +245,16 @@ public:
 	void setLoadedFileLength(double);
 	void setFilePath(const juce::String& path);
 
-	//This should never be called from the audio engine as it isn't RT safe
-	//However, should these be public? Put it here because it was initializing after the function call to add children
-	juce::ValueTree appSettingsTree;
+	juce::ValueTree getSettingsTree(){return appSettingsTree;}
+
+
 
 	ThemeSettings theme;
 
 private:
+	//This should never be called from the audio engine as it isn't RT safe
+	//However, should these be public? Put it here because it was initializing after the function call to add children
+	juce::ValueTree appSettingsTree;
 
 	 //===========Value Tree===================
 	void initializeDefaults();
@@ -268,5 +271,7 @@ private:
 		}
 		return child;
 	}
+
+
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AppSettings)
 };
