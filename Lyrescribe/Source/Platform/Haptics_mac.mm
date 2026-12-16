@@ -1,5 +1,5 @@
 #import <AppKit/AppKit.h>
-#include "Haptics.h"
+#include "Platform/Haptics.h"
 
 namespace Haptics
 {

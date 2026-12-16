@@ -6,29 +6,33 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#include "AppSettings.h"
+/**
+ * Enum for the state of the audio file playback.
+ */
 
+enum class PlaybackState {
+	Starting,
+	Playing,    //actual state
+	Pausing,
+	Paused,     //actual state
+	Stopping,
+	Stopped,    //actual state
+};
 
 //AudioEngine listens to changes in state only. One direct call to restart from playback buttons.
 /**
  * This class just wraps around JUCE's audio processing.
- * The AppState reference is read only to provide safety checks.
- * This can potentially be removed in the future.
  */
 class AudioEngine : public juce::AudioAppComponent,
 	//private juce::Timer,
 	private juce::ChangeListener,
 	public juce::ChangeBroadcaster {
 public:
-	//receiving references from MainComponent
-	//this method gets called, takes a reference to the audio state
-	explicit AudioEngine(const AppSettings& appsettings, juce::AudioThumbnail& thumbnailIn,
-		juce::AudioFormatManager& formatManagerIn) : appSettings(appsettings),
+	//this method gets called, takes a reference to the thumbnail and format manager
+	explicit AudioEngine(juce::AudioThumbnail& thumbnailIn,
+		juce::AudioFormatManager& formatManagerIn) :
 		thumbnail(thumbnailIn),
 		formatManager(formatManagerIn) {
-		//We don't need to subscribe to appSettings changes since the only place we write appSettings is through AudioEngine
-		//  thumbnail.addChangeListener(this);
-		// appSettings.addChangeListener(this);
 		//0 audio inputs, 2 audio outputs
 		setAudioChannels(0, 2);
 
@@ -41,8 +45,6 @@ public:
 
 	//destructor for removing listener
 	~AudioEngine() override {
-		//appSettings.removeChangeListener(this);
-		//thumbnail.removeChangeListener(this);
 		transportSource.removeChangeListener(this);
 		shutdownAudio();
 	}
@@ -83,7 +85,6 @@ public:
 	*/
 	void requestStop();
 
-	//void    requestPositionShift   (double secondsToRewind);
 	PlaybackState getPlaybackState() const { return playbackState; }
 
 
@@ -99,8 +100,6 @@ private:
 	void stopPlayback();
 	void startPlayback();
 
-	//Reference to audio state from our main component. Read only.
-	const AppSettings& appSettings;
 	juce::AudioThumbnail& thumbnail;
 	juce::AudioFormatManager& formatManager;
 
@@ -117,7 +116,6 @@ private:
 	//internal variables
 	double fileLengthInSeconds = 0.0;
 	juce::String fileName = "";
-	double currentPosition = 0.0;
 	bool fileLoaded = false;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)

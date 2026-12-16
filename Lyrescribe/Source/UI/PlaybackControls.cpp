@@ -1,4 +1,5 @@
-#include "PlaybackControls.h"
+#include "UI/PlaybackControls.h"
+#include "Util/TimeFormat.h"
 
 
 void PlaybackControls::updateFromState(PlaybackState currentPlaybackState) {
@@ -50,7 +51,6 @@ void PlaybackControls::sliderValueChanged(juce::Slider* slider) {
 			Haptics::tick();
 		}
 		appController.volumeSliderChanged(volumeSlider.getValue());
-		//audioEngine.setVolume(volumeSlider.getValue());
 		volumeLastValue = volumeSlider.getValue();
 	}
 
@@ -59,7 +59,7 @@ void PlaybackControls::sliderValueChanged(juce::Slider* slider) {
 void PlaybackControls::paint(juce::Graphics& g) {
 	float const cornerRoundness = LyreGlobals::CORNER_ROUNDNESS;
 
-	g.setColour(LyreGlobals::PLAYBACK_CTRLS_BKG_COLOR);
+	g.setColour(themeSettings.getPlaybackBackground());
 	juce::Path clipPath;
 	clipPath.addRoundedRectangle(getLocalBounds(), cornerRoundness);
 	g.saveState();
@@ -67,35 +67,12 @@ void PlaybackControls::paint(juce::Graphics& g) {
 	g.fillAll();
 	g.restoreState();
 
-	const juce::FontOptions fontOptionsEditing{ LyreGlobals::TIME_LABEL_SIZE + 3 };
-	const juce::FontOptions fontOptionsNormal{ LyreGlobals::TIME_LABEL_SIZE };
-	/*
-		if (!playbackLocationIndicator.isBeingEdited()) {
-			//Font settings
-			if (appController.getPlayheadMode() == PlayheadMode::Scrubbing) {
-				playbackLocationIndicator.setFont(fontOptionsEditing);
-				//	resized();
-				playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::lightgreen);
-			}
-			else {
-				playbackLocationIndicator.setFont(fontOptionsNormal);
-				//resized();
-				playbackLocationIndicator.setColour(juce::Label::textColourId, juce::Colours::white);
-			}
-		}
-		*/
-
 	if (speakerLoud!= nullptr) {
 		speakerLoud->drawWithin(g,
 				volumeIcon.toFloat().reduced(5),
 				juce::RectanglePlacement::centred,
 				1.0f); // opacity
 	}
-
-
-
-
-
 
 }
 void PlaybackControls::resized()
@@ -164,39 +141,6 @@ void PlaybackControls::resized()
 
 //TODO check if this is worth keeping here or just getting rid of it completely.
 bool PlaybackControls::keyPressed(const juce::KeyPress& k) {
-	/*
-	//ignore if no file has been loaded
-	if(appSettings.getFileLoadedFlag() == 0)
-		return false;
-
-	if (k.getKeyCode() == togglePlaybackKey) {
-		if(appSettings.getPlaybackState() == PlaybackState::Playing){
-			audioEngine.requestPause();
-			return true;
-		}
-		if(appSettings.getPlaybackState() == PlaybackState::Stopped || appSettings.getPlaybackState() == PlaybackState::Paused){
-			audioEngine.requestStart();
-			return true;
-		}
-	}
-	if (k.getKeyCode() == customRewindKey || k.getKeyCode() == customFastForwardKey){
-		if(appSettings.getPlayheadMode()!=PlayheadMode::Scrubbing){
-			appSettings.setPlayheadMode(PlayheadMode::Scrubbing);
-
-			appSettings.setScrubDirection(k.getKeyCode() == customFastForwardKey? 1 : -1);
-
-			if(appSettings.getPlaybackState() == PlaybackState::Playing){
-				appSettings.setWantsPlayback(true);
-				audioEngine.requestPause();
-			}
-			else{
-				appSettings.setWantsPlayback(false);
-			}
-		}
-		return true;
-	}
-	return false;
-	*/
 	return false;
 }
 
@@ -219,15 +163,7 @@ void PlaybackControls::timerCallback() {
 	if (!playbackLocationIndicator.isBeingEdited()) {
 		if (appState.getFileLoadedFlag()) {
 			//only edit or update if not currently being edited
-			//TODO Don't see a reason why it's needed to actually check if we're playing
-			//if (appSettings.getPlaybackState() == PlaybackState::Playing)
-
-			const juce::RelativeTime position(appController.getVisualPlaybackPosition());
-			auto minutes = static_cast<int>(position.inMinutes()) % 60;
-			auto seconds = static_cast<int>(position.inSeconds()) % 60;
-			auto millis  = static_cast<int>(position.inMilliseconds()) % 1000;
-
-			auto positionString = juce::String::formatted("%02d:%02d:%03d", minutes, seconds, millis);
+			auto positionString = TimeFormat::formatSecondsAsTimecode(appController.getVisualPlaybackPosition());
 			playbackLocationIndicator.setText(positionString, juce::dontSendNotification);
 		}
 		else {

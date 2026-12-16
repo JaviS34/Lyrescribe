@@ -2,12 +2,10 @@
 // Created by Javier Sauceda on 2/11/26.
 //
 
-
-#include "AppController.h"
-
-#include <chrono>
+#include "Playback/AppController.h"
 
 #include "GLOBAL_CONSTANTS.h"
+#include "Util/TimeFormat.h"
 
 void AppController::setPlayheadMode(PlayheadMode mode) {
     previousMode = playheadMode;
@@ -69,7 +67,7 @@ void AppController::timerCallback() {
                 //IDEA should try not changing the position if we detect a toggle in direction, that small little bit
                 double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
                 //Constraining to a region
-                newPos = juce::jlimit<double>(0.0f, appSettings.getLoadedFileLengthSeconds(), newPos);
+                newPos = juce::jlimit<double>(0.0f, appState.getLoadedFileLengthSeconds(), newPos);
                 visualPlaybackPosition = (newPos);
                 return;
             }
@@ -244,88 +242,7 @@ void AppController::volumeSliderChanged(const double newValue) const {
  * playback position if decipherable.
  */
 void AppController::timeLabelEdited(const juce::String &newTime) const {
-    requestPlaybackPosition(parseTimeString(newTime));
-    /*
-        if (newTime.length() > 20) return;
-
-        const juce::String parseChars = "./|: ";
-
-        double newMillis = 0;
-        double newSeconds = 0;
-        double newMinutes = 0;
-        double newHours = 0;
-
-        if (newTime.containsAnyOf(parseChars)) {
-            int numSpecialChars = 0;
-            int nextParseCharIndex = 0;
-
-            for (int i = 0; i < newTime.length(); i++) {
-                for (int j = 0; j < parseChars.length(); j++) {
-                    if (newTime[i] == parseChars[j]) {
-                        switch (i) {
-                            // case 0: newHours    = newTime.substring(nextParseCharIndex,i).getDoubleValue(); break;
-                            case 0: newMinutes = newTime.substring(nextParseCharIndex, i).getDoubleValue(); break;
-                            case 1: newSeconds = newTime.substring(nextParseCharIndex, i).getDoubleValue(); break;
-                            case 2: newMillis = newTime.substring(nextParseCharIndex, i).getDoubleValue(); break;
-                            default: break;
-                        }
-                        numSpecialChars++;
-                        nextParseCharIndex++;
-                        if (numSpecialChars > 4) return;
-                    }
-                }
-            }
-        }
-        const double newTimeSeconds = newHours * 3600 + newMinutes * 60 + newSeconds + newMillis / 1000;
-        requestPlaybackPosition(newTimeSeconds);
-    */
-}
-
-// Returns milliseconds as a double, or -1.0 on parse failure
-double AppController::parseTimeString(const juce::String &input) {
-    juce::String s = input.trim();
-
-    // --- Tokenize on ':' ---
-    juce::StringArray tokens;
-    tokens.addTokens(s, ":", "");
-
-    // Remove empty tokens from things like leading/trailing colons
-    for (int i = tokens.size() - 1; i >= 0; --i)
-        if (tokens[i].trim().isEmpty())
-            tokens.remove(i);
-
-    if (tokens.isEmpty() || tokens.size() > 3)
-        return -1.0;
-
-    // Validate all tokens are numeric
-    for (const auto &t: tokens)
-        if (!t.trim().containsOnly("0123456789"))
-            return -1.0;
-
-    int minutes = 0, seconds = 0, millis = 0;
-
-    // --- Interpret based on token count ---
-    // 1 token:  treat as raw milliseconds          e.g. "5400"
-    // 2 tokens: treat as seconds:millis            e.g. "10:960"
-    // 3 tokens: treat as minutes:seconds:millis    e.g. "00:10:960"
-    if (tokens.size() == 1) {
-        millis = tokens[0].trim().getIntValue();
-    } else if (tokens.size() == 2) {
-        seconds = tokens[0].trim().getIntValue();
-        millis = tokens[1].trim().getIntValue();
-    } else // 3 tokens
-    {
-        minutes = tokens[0].trim().getIntValue();
-        seconds = tokens[1].trim().getIntValue();
-        millis = tokens[2].trim().getIntValue();
-    }
-
-    // --- Range validation ---
-    if (seconds >= 60 || millis >= 1000)
-        return -1.0;
-    // minutes is unbounded — a long file could be 90+ minutes
-
-    return static_cast<double>((minutes * 60 + seconds) * 1000 + millis);
+    requestPlaybackPosition(TimeFormat::parseTimeToSeconds(newTime));
 }
 
 void AppController::loadFile() {
@@ -343,10 +260,10 @@ void AppController::loadFile() {
                 stopPlayback();
             }
             if (audioEngine.loadFile(file)) {
-                appSettings.setFileLoadedFlag(true);
-                appSettings.setLoadedFileName(audioEngine.getFileName());
-                appSettings.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
-                appSettings.setFilePath(file.getFullPathName());
+                appState.setFileLoadedFlag(true);
+                appState.setLoadedFileName(audioEngine.getFileName());
+                appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+                appState.setFilePath(file.getFullPathName());
                 lastClickedPlaybackPosition = -1.0;
                 isLooping = false;
                 sendChangeMessage();
@@ -362,7 +279,7 @@ void AppController::loadFile() {
  * @return Returns true if press was handled/consumed by the function.
  */
 bool AppController::keyPressHandler(const juce::KeyPress &k) {
-    if (appSettings.getFileLoadedFlag() == 0)
+    if (appState.getFileLoadedFlag() == 0)
         return false;
 
     if (k.getKeyCode() == togglePlaybackKey) {
@@ -410,8 +327,6 @@ void AppController::updateScrubState() {
         if (playheadMode != PlayheadMode::Scrubbing) {
             keyboardScrubbing = true;
             setPlayheadMode(PlayheadMode::Scrubbing);
-
-            wasPlaying = (audioEngine.getPlaybackState() == PlaybackState::Playing);
         }
     } else {
         // No keys held → exit scrubbing, plus ensure we were keyboard scrubbing, saw a bug loading a file otherwise
@@ -422,12 +337,34 @@ void AppController::updateScrubState() {
     }
 }
 
+//=================Mouse-driven scrubbing=====================================
+//Encapsulates exactly what WaveformDisplay's mouse handlers used to sequence
+//inline: pause if currently playing, enter Scrubbing mode, track position, and
+//resume playback on release if it was playing when the scrub began.
 
-//Aux functions
-float dBToVolume(float const dB) {
-    return powf(10.0f, 0.05f * dB);
+void AppController::beginMouseScrub(const double timeSeconds) {
+    lastClickedPlaybackPosition = timeSeconds;
+    scrubWasPlaying = (audioEngine.getPlaybackState() == PlaybackState::Playing);
+    if (scrubWasPlaying)
+        pausePlayback();
+
+    setPlayheadMode(PlayheadMode::Scrubbing);
+    setVisualPlaybackPosition(timeSeconds);
 }
 
-float VolumeTodB(float const volume) {
-    return 20.0f * log10f(volume);
+void AppController::updateMouseScrub(const double timeSeconds) {
+    if (playheadMode != PlayheadMode::Scrubbing)
+        return;
+
+    setVisualPlaybackPosition(timeSeconds);
+}
+
+void AppController::endMouseScrub(const double timeSeconds) {
+    setPlayheadMode(PlayheadMode::FollowingTransport);
+
+    if (scrubWasPlaying) {
+        scrubWasPlaying = false;
+        startPlayback();
+    }
+    lastClickedPlaybackPosition = timeSeconds;
 }

@@ -2,15 +2,23 @@
 // Created by Javier Sauceda on 2/11/26.
 //
 #pragma once
-#include "AppSettings.h"
-#include "AudioEngine.h"
-#include "CustomLookAndFeel.h"
+#include "State/AppState.h"
+#include "Audio/AudioEngine.h"
 
 //defining our start playback mode
 enum class StartPlaybackMode {
 	fromMarker,
 	fromCurrentPosition,
 	fromBeginning,
+};
+
+/**
+ * Playhead modes to choose from.
+ */
+enum class PlayheadMode {
+	FollowingTransport, //the playhead follows the current playback position.
+	AnimatingSeek, //the playhead is animating a movement (TODO check if truly needed)
+	Scrubbing //the playhead is moving without changing the playback position
 };
 
 /**
@@ -21,8 +29,8 @@ public juce::Timer,
 public juce::ChangeBroadcaster
 {
 public:
-	AppController(AppSettings& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
-		appSettings(state), audioEngine(engine), themeSettings(appSettings.getThemeSettings()), appCommandManager(commandManager)  {
+	AppController(AppState& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
+		appState(state), audioEngine(engine), themeSettings(appState.getThemeSettings()), appCommandManager(commandManager)  {
 		audioEngine.addChangeListener(this);
 		startTimerHz(30);
 	}
@@ -36,9 +44,7 @@ public:
 	void pauseBtnPressed() const;
 	void volumeSliderChanged(double newValue) const;
 	void timeLabelEdited(const juce::String& newTime) const;
-	static double parseTimeString(const juce::String& input);
 
-	//void waveformClicked    (double position);
 	void loadFile();
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
@@ -47,6 +53,13 @@ public:
 	void startPlayback() const;
 	void spaceBarPressed() const;
 
+	//Mouse-driven scrubbing (used by WaveformDisplay). Encapsulates the same
+	//pause-if-playing / enter-Scrubbing-mode / resume-if-was-playing protocol
+	//that keyboard scrubbing below already goes through, so there's a single
+	//place that owns what "scrubbing" means.
+	void beginMouseScrub(double timeSeconds);
+	void updateMouseScrub(double timeSeconds);
+	void endMouseScrub(double timeSeconds);
 
 	void resetPlaybackPosition() const;
 	void togglePlayback() const;
@@ -58,14 +71,14 @@ public:
 	//returns the playback position in seconds
 	double getPlaybackPosition()			const { return audioEngine.getPlaybackPositionSeconds(); }
 	double getLastPlaybackPosition()		const { return lastClickedPlaybackPosition; }
-	double getLoadedFileLengthSeconds()		const { return appSettings.getLoadedFileLengthSeconds();}
+	double getLoadedFileLengthSeconds()		const { return appState.getLoadedFileLengthSeconds();}
 	double getVisualPlaybackPosition()		const { return visualPlaybackPosition; }
-	bool   getLoadedFileFlag()				const { return appSettings.getFileLoadedFlag();}
+	bool   getLoadedFileFlag()				const { return appState.getFileLoadedFlag();}
 	bool   getLoopingFlag()					const { return isLooping; }
 	double getLoopStartPosition()			const { return loopStartPosition;}
 	double getLoopEndPosition()				const { return loopEndPosition;}
 
-	
+
 	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };
 	PlayheadMode playheadMode{ PlayheadMode::FollowingTransport };
 
@@ -93,7 +106,6 @@ public:
 		auto& t = themeSettings;
 
 		t.setName("Dark");
-//		//appSettings.customLookAndFeelIn.setColour(juce::TextButton::buttonColourId, themeSettings.getBackground());
 
 		t.setPrimary   (juce::Colour(0xff1e1e1e)); // main panels
 		t.setSecondary (juce::Colour(0xff2a2a2a)); // secondary panels
@@ -113,9 +125,6 @@ public:
 	void setLightTheme()
 	{
 		auto& t = themeSettings;
-		//appSettings.customLookAndFeelIn.setColour(juce::TextButton::buttonColourId, themeSettings.getBackground());
-
-
 
 		t.setName("Light");
 
@@ -138,13 +147,13 @@ private:
 	//Keeping track of the internal restart request. May not need the AppState one.
 	void updateScrubState();
 	bool restartRequested				= false;
-	bool wasPlaying						= false;
 	bool keyboardScrubbing				= false;
 	bool fastForwardKeyDown				= false;
 	bool rewindKeyDown					= false;
 	bool isLooping						= false;
 	bool insideLoopRegion				= false;
 	bool smoothLooping					= true;
+	bool scrubWasPlaying				= false; // was audio playing when a mouse scrub began
 	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
 	int  scrubDirection					= 0;
 
@@ -158,11 +167,11 @@ private:
 
 
 
-	AppSettings& appSettings;
+	AppState& appState;
 	AudioEngine& audioEngine;
 	ThemeSettings themeSettings;
 	juce::ApplicationCommandManager& appCommandManager;
-	
+
 
 	//Keyboard bindings
 	int togglePlaybackKey = juce::KeyPress::spaceKey;

@@ -2,7 +2,7 @@
 // Created by Javier Sauceda on 2/17/26.
 //
 
-#include "MenuComponent.h"
+#include "UI/MenuComponent.h"
 
 #include <memory>
 

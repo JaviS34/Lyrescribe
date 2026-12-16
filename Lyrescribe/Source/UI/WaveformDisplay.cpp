@@ -1,24 +1,5 @@
-#include "WaveformDisplay.h"
-
-/*
-inline void WaveformDisplay::drawContainer(juce::Graphics& g, juce::Rectangle<float> bounds, bool isRounded) {
-	//bounds.toFloat();
-	g.saveState();
-	g.setColour(LyreGlobals::WFM_BCK_COLOR);
-	if (isRounded) {
-		g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-		g.setColour(juce::Colours::black);
-		g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
-	}
-	else {
-		g.fillRect(bounds);
-		g.setColour(juce::Colours::black);
-		g.drawRect(bounds, LyreGlobals::BORDER_THICKNESS);
-	}
-	g.restoreState();
-	return;
-}
-*/
+#include "UI/WaveformDisplay.h"
+#include "GLOBAL_CONSTANTS.h"
 
 void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
 {
@@ -30,14 +11,11 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 	//calling function to draw since we need to reuse
 
 	g.setColour(themeSettings.getWaveformBackground());
-	//g.setColour(LyreGlobals::WFM_BCK_COLOR);
 	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-	//g.setColour(theme.waveformColor);
 	g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
 	//Font
-	//g.setColour(LyreGlobals::GENERAL_FONT_COLOR);
 	g.setColour(themeSettings.getText());
 	g.setFont(juce::FontOptions(25.0f));
 	g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
@@ -48,9 +26,7 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	rulerComponent.setBounds(rulerBounds.toNearestInt());
 
 	//Background=================================================
-	//drawContainer(g, bounds, drawRoundedCorners);
 	g.setColour(themeSettings.getWaveformBackground());
-	//g.setColour(LyreGlobals::WFM_BCK_COLOR);
 	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
 	g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
@@ -61,7 +37,6 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	//Drawing waveforms==========================================
 	for (int i = 0; i < numWfms; i++) {
 		g.setColour(themeSettings.getWaveform());
-		//g.setColour(LyreGlobals::WFM_COLOR);
 		thumbnail.drawChannel(g,
 			bounds.toNearestInt().
 			withHeight(areaPerWfm).
@@ -73,7 +48,6 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 
 	}
 	//=======================================Playhead===========================================
-	// 
 	//creating clipping path for the playhead to work with the rounded corners
 	juce::Path clipPath;
 	clipPath.addRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
@@ -91,7 +65,6 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 		thumbnailBounds.getY(),
 		LyreGlobals::PLAY_HEAD_THICKNESS,
 		thumbnailBounds.getHeight() };
-	//g.drawLine(drawPosition, float(thumbnailBounds.getY()), drawPosition + 5, (float) thumbnailBounds.getBottom(),2.0f);
 
 
 	//===================================Last clicked marker ================================
@@ -123,13 +96,12 @@ double WaveformDisplay::xToTime(float mouseX) const {
 	auto proportion =
 		(mouseX - bounds.getX()) / bounds.getWidth();
 	proportion = juce::jlimit(0.0f, 1.0f, proportion);
-    //DBG(thumbnail.getTotalLength());
 	return juce::jlimit<double>(0,appController.getLoadedFileLengthSeconds()-0.0001,(proportion * thumbnail.getTotalLength()));
 }
 
 void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
 {
-    if (!appSettings.getFileLoadedFlag()) {
+    if (!appState.getFileLoadedFlag()) {
         return;
     }
 	//break out if not using the left button to drag
@@ -137,20 +109,12 @@ void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
 		return;
 
 	const double clickTime = xToTime((float)e.position.x);
-	appController.setLastPlaybackPosition(xToTime(e.position.x));
-
-	wasPlaying = (appController.getPlaybackState() == PlaybackState::Playing);
-
-	if (wasPlaying)
-		appController.pausePlayback();
-
-	appController.setPlayheadMode(PlayheadMode::Scrubbing);
-	appController.setVisualPlaybackPosition(clickTime);
+	appController.beginMouseScrub(clickTime);
 	displayedTime = appController.getVisualPlaybackPosition();
 }
 
 void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
-    if (!appSettings.getFileLoadedFlag()) {
+    if (!appState.getFileLoadedFlag()) {
         return;
     }
 
@@ -159,10 +123,9 @@ void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
 	if(appController.getPlayheadMode() != PlayheadMode::Scrubbing)
 		return;
 
-		//TODO check that dragging without explicitly pausing here won't break out pause while dragging logic.
 	auto dragTime = xToTime(e.position.x);
-	
-	appController.setVisualPlaybackPosition(dragTime);
+
+	appController.updateMouseScrub(dragTime);
 	displayedTime = appController.getVisualPlaybackPosition();
 
 	if (lastDragPos >= 0.00) {
@@ -173,26 +136,19 @@ void WaveformDisplay::mouseDrag(const juce::MouseEvent& e) {
 
 void WaveformDisplay::mouseUp(const juce::MouseEvent& e)
 {
-    if (!appSettings.getFileLoadedFlag()) {
+    if (!appState.getFileLoadedFlag()) {
         return;
     }
 	if (!e.mods.isLeftButtonDown())
 		return;
 
-	appController.setPlayheadMode(PlayheadMode::FollowingTransport);
-
-	if (wasPlaying)
-	{
-		wasPlaying = false;
-		appController.startPlayback();
-	}
-	appController.setLastPlaybackPosition(xToTime(e.position.x));
+	appController.endMouseScrub(xToTime(e.position.x));
 }
 
 void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 
-	if (displayedTime > appSettings.getLoadedFileLengthSeconds())
-		displayedTime = appSettings.getLoadedFileLengthSeconds();
+	if (displayedTime > appState.getLoadedFileLengthSeconds())
+		displayedTime = appState.getLoadedFileLengthSeconds();
 	if (displayedTime < 0)
 		displayedTime = 0;
 	displayedTime = timeInSeconds;
@@ -237,7 +193,6 @@ void WaveformDisplay::tryTriggerHaptic() {
 }
 //===================PlayHead Functions===================================
 void WaveformDisplay::smoothScrub(double seconds) {
-	//isAnimatingSeek = true;
 	//In case we repeat the action
 
 	double currentTime = appController.getPlaybackPosition();
@@ -246,7 +201,7 @@ void WaveformDisplay::smoothScrub(double seconds) {
 
 	targetTime = currentTime + seconds;
 
-	double fileLength = appSettings.getLoadedFileLengthSeconds();
+	double fileLength = appState.getLoadedFileLengthSeconds();
 	if (targetTime > fileLength)
 		targetTime = fileLength;
 	if (targetTime < 0)
@@ -290,11 +245,4 @@ double WaveformDisplay::xToTime(double x) const
 {
 	auto visibleTimeRange = appController.getLoadedFileLengthSeconds();
 	return startTime + (x / getWidth()) * visibleTimeRange;
-}
-
-juce::String formatTime(double seconds){
-	int mins = (int)(seconds / 60.0);
-	int secs = (int)seconds % 60;
-
-	return juce::String::formatted("%d:%02d", mins, secs);
 }

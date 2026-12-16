@@ -1,4 +1,4 @@
-#include "AppSettings.h"
+#include "State/AppState.h"
 
 
 
@@ -6,7 +6,7 @@
 
 
 //===========Value Tree Stuff ================================
-void AppSettings::initializeDefaults() {
+void AppState::initializeDefaults() {
 	// Ensure theme child exists
 	if (!appSettingsTree.getChildWithName(IDs::themeSettings).isValid())
 		appSettingsTree.addChild(juce::ValueTree(IDs::themeSettings), -1, nullptr);
@@ -19,43 +19,43 @@ void AppSettings::initializeDefaults() {
 
 
 //Getters==========================================================================
-bool AppSettings::getFileLoadedFlag() const {
+bool AppState::getFileLoadedFlag() const {
 	return appSettingsTree[IDs::fileLoaded];
 }
 //TODO consider the extension and automatically detecting the format
-juce::String AppSettings::getLoadedFileName() const {
+juce::String AppState::getLoadedFileName() const {
 	return appSettingsTree[IDs::fileName];
 }
 
-double AppSettings::getLoadedFileLengthSeconds() const {
+double AppState::getLoadedFileLengthSeconds() const {
 	return appSettingsTree[IDs::fileLength];
 }
 
-juce::String AppSettings::getFilePath() const {
+juce::String AppState::getFilePath() const {
 	return appSettingsTree[IDs::filePath];
 }
 
 
 //Setters==========================================================================
 
-void AppSettings::setLoadedFileName(const juce::String& name) {
+void AppState::setLoadedFileName(const juce::String& name) {
 	appSettingsTree.setProperty(IDs::fileName, name, nullptr);
 }
 
-void AppSettings::setFileLoadedFlag(bool flag) {
+void AppState::setFileLoadedFlag(bool flag) {
 	appSettingsTree.setProperty(IDs::fileLoaded, flag, nullptr);
 }
 
-void AppSettings::setLoadedFileLength(double length) {
+void AppState::setLoadedFileLength(double length) {
 	appSettingsTree.setProperty(IDs::fileLength, length, nullptr);
 }
 
-void AppSettings::setFilePath(const juce::String& path) {
+void AppState::setFilePath(const juce::String& path) {
 	appSettingsTree.setProperty(IDs::filePath, path, nullptr);
 }
 
 
-void AppSettings::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id)
+void AppState::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id)
 {
 	sendChangeMessage();
 }

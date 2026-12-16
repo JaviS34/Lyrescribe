@@ -69,30 +69,40 @@ CPMAddPackage(
 
 #Including source files here
 set(SourceFiles
-  Lyrescribe/Source/Main.cpp
-  Lyrescribe/Source/MainComponent.cpp
-  Lyrescribe/Source/AudioEngine.cpp
-  Lyrescribe/Source/AppSettings.cpp
-  Lyrescribe/Source/AppController.cpp
-  Lyrescribe/Source/PlaybackControls.cpp
-  Lyrescribe/Source/WaveformDisplay.cpp
-  Lyrescribe/Source/CustomLookAndFeel.cpp
-  Lyrescribe/Source/MenuComponent.cpp
+  Lyrescribe/Source/App/Main.cpp
+  Lyrescribe/Source/App/MainComponent.cpp
+  Lyrescribe/Source/State/AppState.cpp
+  Lyrescribe/Source/Audio/AudioEngine.cpp
+  Lyrescribe/Source/Playback/AppController.cpp
+  Lyrescribe/Source/UI/PlaybackControls.cpp
+  Lyrescribe/Source/UI/WaveformDisplay.cpp
+  Lyrescribe/Source/UI/MenuComponent.cpp
+  Lyrescribe/Source/Util/TimeFormat.cpp
 
-  Lyrescribe/Include/Lyrescribe/AudioEngine.h
-  Lyrescribe/Include/Lyrescribe/AppSettings.h
-  Lyrescribe/Include/Lyrescribe/AppController.h
-  Lyrescribe/Include/Lyrescribe/PlaybackControls.h
-  Lyrescribe/Include/Lyrescribe/WaveformDisplay.h
-  Lyrescribe/Include/Lyrescribe/CustomLookAndFeel.h
-  Lyrescribe/Include/Lyrescribe/MainComponent.h
-  Lyrescribe/Include/Lyrescribe/MenuComponent.h
+  Lyrescribe/Include/Lyrescribe/App/MainComponent.h
+  Lyrescribe/Include/Lyrescribe/App/TopBar.h
+  Lyrescribe/Include/Lyrescribe/App/ThemeEditorComponent.h
+  Lyrescribe/Include/Lyrescribe/App/ThemeEditorWindow.h
 
-  Lyrescribe/Include/Lyrescribe/FocusDebugger.h
+  Lyrescribe/Include/Lyrescribe/State/AppState.h
+  Lyrescribe/Include/Lyrescribe/State/ThemeSettings.h
+  Lyrescribe/Include/Lyrescribe/State/Project.h
 
+  Lyrescribe/Include/Lyrescribe/Audio/AudioEngine.h
+
+  Lyrescribe/Include/Lyrescribe/Playback/AppController.h
+
+  Lyrescribe/Include/Lyrescribe/UI/PlaybackControls.h
+  Lyrescribe/Include/Lyrescribe/UI/WaveformDisplay.h
+  Lyrescribe/Include/Lyrescribe/UI/RulerComponent.h
+  Lyrescribe/Include/Lyrescribe/UI/MenuComponent.h
+
+  Lyrescribe/Include/Lyrescribe/Util/TimeFormat.h
+
+  Lyrescribe/Include/Lyrescribe/Debug/FocusDebugger.h
 
   #Mac haptics
-  Lyrescribe/Include/Lyrescribe/Haptics.h
+  Lyrescribe/Include/Lyrescribe/Platform/Haptics.h
 
   #our own definitions for constants;
   Lyrescribe/Include/Lyrescribe/GLOBAL_CONSTANTS.h
@@ -102,7 +112,7 @@ set(SourceFiles
   #Source/LyrescribeApp.h
   #Source/TransportComponent.cpp
   #Source/TransportComponent.h
-  
+
 )
 
 
@@ -187,12 +197,12 @@ target_sources(${PROJECT_NAME}
 if (APPLE)
   target_sources(${PROJECT_NAME}
   PRIVATE
-    Lyrescribe/Source/Haptics_mac.mm
+    Lyrescribe/Source/Platform/Haptics_mac.mm
   )
 else()
   target_sources(${PROJECT_NAME}
   PRIVATE
-    Lyrescribe/Source/Haptics_stub.cpp
+    Lyrescribe/Source/Platform/Haptics_stub.cpp
   )
 endif()
 
