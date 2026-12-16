@@ -18,7 +18,37 @@ void AudioEngine::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
 		return;
 	}
 
+	// Publish where this buffer starts and when, for getEstimatedPlaybackPositionSeconds().
+	const double position = transportSource.getCurrentPosition();
+	const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+	clockSequence.fetch_add(1, std::memory_order_acq_rel);
+	clockPositionSeconds.store(position, std::memory_order_relaxed);
+	clockTimeSeconds.store(now, std::memory_order_relaxed);
+	clockSequence.fetch_add(1, std::memory_order_release);
+	clockStale.store(false, std::memory_order_release);
+
 	AudioEngine::transportSource.getNextAudioBlock(bufferToFill);
+}
+
+double AudioEngine::getEstimatedPlaybackPositionSeconds() const
+{
+	if (!transportSource.isPlaying() || clockStale.load(std::memory_order_acquire))
+		return transportSource.getCurrentPosition();
+
+	double position = 0.0, time = 0.0;
+	for (;;) {
+		const auto before = clockSequence.load(std::memory_order_acquire);
+		position = clockPositionSeconds.load(std::memory_order_relaxed);
+		time = clockTimeSeconds.load(std::memory_order_relaxed);
+		std::atomic_thread_fence(std::memory_order_acquire);
+		if ((before & 1u) == 0 && before == clockSequence.load(std::memory_order_relaxed))
+			break;
+	}
+
+	// Don't run away if the audio callback stalls: extrapolate at most a little past the buffer.
+	constexpr double maxExtrapolationSeconds = 0.1;
+	const double elapsed = juce::Time::getMillisecondCounterHiRes() * 0.001 - time;
+	return juce::jmin(position + juce::jlimit(0.0, maxExtrapolationSeconds, elapsed), fileLengthInSeconds);
 }
 //! [getNextAudioBlock]
 
@@ -51,6 +81,7 @@ bool AudioEngine::setPlaybackPositionSeconds(double time) {
 		time = 0;
 	}
 	transportSource.setPosition(time);
+	markClockStale();
 	return true;
 }
 
@@ -92,11 +123,14 @@ void AudioEngine::setVolume(const float requestedVolume)
 
 void AudioEngine::stopPlayback() {
 	transportSource.stop();
+	markClockStale();
 }
 void AudioEngine::startPlayback() {
 	//TODO this probably should be handled somewhere else
-	if (fileLoaded)
+	if (fileLoaded) {
+		markClockStale();
 		transportSource.start();
+	}
 }
 
 
@@ -139,6 +173,7 @@ bool AudioEngine::loadFile(const juce::File& file)
 		auto newSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);   // [11]
 		//should handle resetting position to 0
 		transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
+		markClockStale();
 		//TODO investigate release vs reset                                                     // [13]
 		readerSource.reset(newSource.release());                                          // [14]
 		//Build the waveform peak data in the background (reads the file with its own reader).
@@ -169,6 +204,7 @@ void AudioEngine::unloadFile()
 {
 	transportSource.stop();
 	transportSource.setSource(nullptr);
+	markClockStale();
 	readerSource.reset();
 	waveformPeaks.clear();
 

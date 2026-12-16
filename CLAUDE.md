@@ -94,6 +94,13 @@ Closing a file: `AppController::closeFile()` → `AudioEngine::unloadFile()` (st
 controller state. Keep that order; destroying the reader source before detaching it leaves the audio thread
 with a dangling pointer.
 
+Frame clock: `WaveformDisplay` animates from a `juce::VBlankAttachment` (`onFrame()`), not a timer, so it
+runs at the display's refresh rate (120 Hz on ProMotion) and skips repaints when nothing visible changed.
+Each frame calls `AppController::updateVisualPlayhead(vblankTimestamp)`, which advances the on-screen playhead
+by the frame period and nudges it toward `AudioEngine::getEstimatedPlaybackPositionSeconds()` (the position
+the audio thread publishes once per buffer, lock-free, extrapolated to "now"); big differences (seek, loop
+wrap) snap. Loop logic must keep using the real engine position, not the visual one.
+
 Waveform data comes from `Audio/WaveformPeaks` (replaced `juce::AudioThumbnail`): a min/max pyramid
 (16 samples/bin, x4 per level) built on a background thread from its own reader and queried with
 `getMinMax()`. Only fully built bins are read (atomic `baseBinsReady`), so drawing works while it loads.

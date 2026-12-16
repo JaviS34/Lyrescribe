@@ -43,7 +43,7 @@ void AppController::timerCallback() {
     switch (playheadMode) {
         //If no longer scrubbing: (should imply current mode is NOT scrubbing
         case PlayheadMode::FollowingTransport:
-            visualPlaybackPosition = (enginePos); //Visual Position In State
+            updateVisualPlayhead(); // fallback; normally driven per display frame
             //Looping logic
             if (enginePos > loopStartPosition &&
                 enginePos < loopEndPosition &&
@@ -76,6 +76,44 @@ void AppController::timerCallback() {
     }
 }
 
+
+void AppController::updateVisualPlayhead(double frameTimestampSeconds) {
+    const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    double dt = 0.0;
+    if (frameTimestampSeconds >= 0.0) {
+        // Frame-driven: step by the display's real frame period. Vblank callbacks reach the
+        // message thread unevenly (~3-14 ms apart at 120 Hz), but frames are presented on a
+        // fixed cadence, so stepping by frame timestamps keeps on-screen motion even.
+        dt = lastFrameTimestampSeconds >= 0.0 ? frameTimestampSeconds - lastFrameTimestampSeconds : 0.0;
+        lastFrameTimestampSeconds = frameTimestampSeconds;
+        lastFrameDrivenUpdateSeconds = now;
+    } else {
+        // Timer fallback: only while frames aren't arriving, so the two paths never double-step.
+        if (now - lastFrameDrivenUpdateSeconds < 0.05)
+            return;
+        dt = now - lastVisualUpdateSeconds;
+        lastFrameTimestampSeconds = -1.0;
+    }
+    dt = juce::jlimit(0.0, 0.1, dt);
+    lastVisualUpdateSeconds = now;
+
+    if (playheadMode != PlayheadMode::FollowingTransport)
+        return;
+
+    const double target = audioEngine.getEstimatedPlaybackPositionSeconds();
+    if (!audioEngine.isPlaying()) {
+        visualPlaybackPosition = target; // paused/stopped: show the exact position
+        return;
+    }
+
+    // Predict with wall time (playback rate 1.0 - scale dt here once variable speed lands),
+    // then pull a fraction of the way toward the engine. Large errors are real jumps: snap.
+    constexpr double snapThresholdSeconds = 0.05;
+    constexpr double correction = 0.08; // per update; low enough to filter callback jitter
+    const double predicted = visualPlaybackPosition + dt;
+    const double error = target - predicted;
+    visualPlaybackPosition = std::abs(error) > snapThresholdSeconds ? target : predicted + error * correction;
+}
 
 void AppController::changeListenerCallback(juce::ChangeBroadcaster *broadcaster) {
     if (broadcaster == &audioEngine) {

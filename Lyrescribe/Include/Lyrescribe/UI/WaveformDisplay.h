@@ -26,8 +26,7 @@
 
 // WaveformDisplay.h
 class WaveformDisplay : public juce::Component,
-	public juce::ChangeListener,
-	public juce::Timer
+	public juce::ChangeListener
 {
 public:
 	WaveformDisplay(AppState& settings, AppController& controller, WaveformPeaks& peaksIn):
@@ -55,7 +54,6 @@ public:
 		setWantsKeyboardFocus(false);
 		appState.addChangeListener(this);
 		peaks.addChangeListener(this);
-		startTimerHz(160);
 		themeSettings.onChange = [this] { styleOpenFileButton(); repaint(); };
 		updateEmptyState();
 	}
@@ -65,7 +63,8 @@ public:
 		peaks.removeChangeListener(this);
 	}
 
-	void timerCallback() override;
+	/** Called once per display refresh (vblank): advances the playhead, follows it, repaints if needed. */
+	void onFrame(double frameTimestampSeconds);
 
 
 	void mouseDown(const juce::MouseEvent& e) override;
@@ -148,7 +147,7 @@ private:
 	double const seekDuration = 0.1; //seek duration in seconds
 	int scrubDirection = 0; //1 for forwards, -1 for backwards
 
-	int timerRateHz = 160;
+	int timerRateHz = 160; // only used by the unfinished animatePlayhead()
 
 	//animating our playhead movement
 	void animatePlayhead(double timeToShift, double duration);
@@ -172,5 +171,19 @@ private:
 	void updateEmptyState();
 	float timeToX(double seconds) const;
 	double xToTime(float mouseX) const;
+
+	//================Frame clock =========================
+	// What was last drawn; a frame only repaints when one of these changed (or while playing),
+	// so the app idles at ~0% CPU but animates at the display's full rate (120 Hz on ProMotion).
+	struct FrameState {
+		double playhead = -1.0, lastClicked = -1.0, loopStart = 0.0, loopEnd = 0.0;
+		juce::Range<double> view;
+		bool looping = false;
+		bool operator== (const FrameState&) const = default;
+	};
+	FrameState lastFrameState;
+
+	// Declared last: starts calling onFrame() as soon as it's constructed.
+	juce::VBlankAttachment vblankAttachment { this, [this](double timestampSec) { onFrame(timestampSec); } };
 
 };

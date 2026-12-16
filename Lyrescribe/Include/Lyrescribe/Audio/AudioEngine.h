@@ -8,6 +8,8 @@
 
 #include "Audio/WaveformPeaks.h"
 
+#include <atomic>
+
 /**
  * Enum for the state of the audio file playback.
  */
@@ -67,6 +69,12 @@ public:
 	/** e.g. "*.wav;*.aiff;*.flac;*.mp3..." - every format the format manager can decode. */
 	juce::String    getSupportedFileWildcard() const { return formatManager.getWildcardForAllFormats(); }
 	double          getPlaybackPositionSeconds() const;
+	/**
+	 * Playback position estimated for *right now*, for smooth on-screen motion. The transport's
+	 * own position only advances once per audio buffer (uneven steps); this extrapolates from
+	 * the last buffer's (position, time) pair with a high-resolution clock. Message thread only.
+	 */
+	double          getEstimatedPlaybackPositionSeconds() const;
 	bool            isPlaying() const { return transportSource.isPlaying(); }
 	//Setters===========================================================
 	bool            setPlaybackPositionSeconds(double time);
@@ -98,6 +106,16 @@ public:
 
 
 private:
+	//==== Playhead clock: written by the audio thread once per buffer, read by the UI ====
+	// Single-writer seqlock: odd sequence = write in progress; readers retry on a change.
+	std::atomic<juce::uint32> clockSequence { 0 };
+	std::atomic<double> clockPositionSeconds { 0.0 };
+	std::atomic<double> clockTimeSeconds { 0.0 };
+	// Set by the message thread on seek/start/stop/load: the last buffer's sample no longer
+	// describes the transport, so readers fall back to the transport until the next buffer.
+	std::atomic<bool> clockStale { true };
+	void markClockStale() { clockStale.store(true, std::memory_order_release); }
+
 	void changeListenerCallback(juce::ChangeBroadcaster*) override;
 	PlaybackState playbackState{ PlaybackState::Stopped };
 

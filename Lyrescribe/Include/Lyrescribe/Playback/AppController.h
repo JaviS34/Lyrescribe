@@ -78,6 +78,14 @@ public:
 	double getLastPlaybackPosition()		const { return lastClickedPlaybackPosition; }
 	double getLoadedFileLengthSeconds()		const { return appState.getLoadedFileLengthSeconds();}
 	double getVisualPlaybackPosition()		const { return visualPlaybackPosition; }
+	/**
+	 * Advances the on-screen playhead while following the transport. Call once per display frame
+	 * with the vblank timestamp (WaveformDisplay does); the 30 Hz timer calls it without one as a
+	 * fallback when no frames arrive (e.g. window hidden). Produces smooth, monotonic motion:
+	 * advances by exactly one frame period per frame and gently corrects toward the engine's
+	 * estimate, snapping only on real jumps (seek, loop wrap).
+	 */
+	void updateVisualPlayhead(double frameTimestampSeconds = -1.0);
 	bool   getLoadedFileFlag()				const { return appState.getFileLoadedFlag();}
 	bool   getLoopingFlag()					const { return isLooping; }
 	double getLoopStartPosition()			const { return loopStartPosition;}
@@ -173,6 +181,9 @@ private:
 	int  scrubDirection					= 0;
 
 	double visualPlaybackPosition		=  0.0;
+	double lastVisualUpdateSeconds		=  0.0; // hi-res clock time of the last update
+	double lastFrameTimestampSeconds	= -1.0; // display clock time of the last frame-driven update
+	double lastFrameDrivenUpdateSeconds	= -1.0; // hi-res clock time of the last frame-driven update
 	double lastClickedPlaybackPosition	= -1.0;
 	// No region until the user makes one (start == end means "no loop region").
 	double loopStartPosition			= 0.0;

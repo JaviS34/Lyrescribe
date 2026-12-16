@@ -28,6 +28,9 @@ architecture notes and AI-assistant guidance on this codebase.
   start/end of the file) and **Off**. Scrolling manually switches to Off. The small **Follow** button at the
   top toggles Cursor mode on/off. (Planned to move into a settings screen.) The ruler, playhead, loop
   handles and mouse mapping all follow the zoom.
+- **Smooth, display-synced animation** — the waveform view redraws on every display refresh (120 Hz on
+  ProMotion / high-refresh screens, 60 Hz elsewhere) instead of on a fixed timer, and the playhead glides at
+  an even speed between audio buffers. Nothing is redrawn while idle.
 - **Overview / scrollbar strip** under the waveform (Transcribe!-style; trial feature): shows the whole file
   with the loop region, playhead and last-clicked marker, and highlights the visible window. Drag the window to scroll, drag its
   edges to zoom, click elsewhere to jump the view there, double-click to show the whole file.

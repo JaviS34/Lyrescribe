@@ -312,9 +312,18 @@ void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 		displayedTime = 0;
 	displayedTime = timeInSeconds;
 }
-void WaveformDisplay::timerCallback() {
+void WaveformDisplay::onFrame(double frameTimestampSeconds) {
+	appController.updateVisualPlayhead(frameTimestampSeconds);
 	displayedTime = appController.getVisualPlaybackPosition();
 	followPlayhead();
+
+	const FrameState state { displayedTime, appController.getLastPlaybackPosition(),
+	                         appController.getLoopStartPosition(), appController.getLoopEndPosition(),
+	                         visibleRange, appController.getLoopingFlag() };
+	const bool playing = appController.getPlaybackState() == PlaybackState::Playing;
+	if (state == lastFrameState && !playing)
+		return;
+	lastFrameState = state;
 	repaint();
 }
 
