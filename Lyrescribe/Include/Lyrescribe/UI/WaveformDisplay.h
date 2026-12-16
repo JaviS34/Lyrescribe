@@ -152,6 +152,13 @@ private:
 	juce::Range<float> plotPixels() const { return { plotArea.getX(), plotArea.getRight() }; }
 	double getMinVisibleLength() const;
 	void followPlayhead();
+
+	// Auto-follow state. Following disengages when the user scrolls/zooms the playhead out of
+	// view (so it doesn't fight them) and re-engages when the playhead comes back into view or
+	// playback starts.
+	bool followEngaged = true;
+	bool wasPlayingForFollow = false;
+	juce::Range<double> rangeAfterLastFollow; // to tell user view changes from our own paging
 	float timeToX(double seconds) const;
 	double xToTime(float mouseX) const;
 

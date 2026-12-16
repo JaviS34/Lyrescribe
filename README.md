@@ -20,7 +20,8 @@ architecture notes and AI-assistant guidance on this codebase.
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
 - **Zoom & scroll** — Cmd + scroll wheel or trackpad pinch zooms around the mouse; plain scroll / two-finger
   swipe pans; **Cmd + =**, **Cmd + -**, **Cmd + 0** zoom in, out and to fit (also in the new **View** menu).
-  While playing zoomed in, the view pages forward when the playhead leaves it. The ruler, playhead, loop
+  While playing zoomed in, the view pages forward when the playhead leaves it; scrolling/zooming the
+  playhead out of view pauses that following until the playhead comes back into view or you press Play. The ruler, playhead, loop
   handles and mouse mapping all follow the zoom.
 - **Overview / scrollbar strip** under the waveform (Transcribe!-style; trial feature): shows the whole file
   with the loop region and playhead, and highlights the visible window. Drag the window to scroll, drag its

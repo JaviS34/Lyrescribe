@@ -109,16 +109,27 @@ void WaveformDisplay::mouseMagnify(const juce::MouseEvent& e, float scaleFactor)
 
 void WaveformDisplay::followPlayhead()
 {
-	// While playing zoomed in, flip to the next page once the playhead leaves the view
-	// (Transcribe!-style paging), unless the user is dragging the overview.
-	if (visibleRange.isEmpty() || overview.isDragging()
-	    || appController.getPlayheadMode() != PlayheadMode::FollowingTransport
-	    || appController.getPlaybackState() != PlaybackState::Playing)
-		return;
-	if (visibleRange.getLength() >= appState.getLoadedFileLengthSeconds())
-		return;
-	if (displayedTime < visibleRange.getStart() || displayedTime > visibleRange.getEnd())
+	const bool playing = appController.getPlaybackState() == PlaybackState::Playing;
+	const bool playheadVisible = visibleRange.contains(displayedTime);
+
+	if (playing && !wasPlayingForFollow)
+		followEngaged = true;                // pressing Play brings the playhead back into view
+	else if (visibleRange != rangeAfterLastFollow)
+		followEngaged = playheadVisible;     // user scrolled/zoomed: only keep following if it's still on screen
+	else if (playheadVisible)
+		followEngaged = true;                // playhead walked back into the view on its own
+	wasPlayingForFollow = playing;
+
+	// While engaged and playing zoomed in, flip to the next page once playback carries the
+	// playhead out of view (Transcribe!-style paging; also catches loop jumps back to the start).
+	const bool canPage = followEngaged && playing && !playheadVisible && !overview.isDragging()
+	                  && !visibleRange.isEmpty()
+	                  && appController.getPlayheadMode() == PlayheadMode::FollowingTransport
+	                  && visibleRange.getLength() < appState.getLoadedFileLengthSeconds();
+	if (canPage)
 		setVisibleRange(visibleRange.movedToStartAt(displayedTime - visibleRange.getLength() * LyreGlobals::FOLLOW_PAGE_LEAD));
+
+	rangeAfterLastFollow = visibleRange;
 }
 
 void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)
