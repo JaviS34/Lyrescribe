@@ -74,8 +74,17 @@ than quietly picking a side.
 Colors come from `ThemeSettings` (name, primary/secondary/background/accent/text/waveform/playhead/playback
 background), editable at runtime via the "Theme Picker" window and switched via `AppController::setDarkTheme()`
 / `setLightTheme()`. `GLOBAL_CONSTANTS.h` (`LyreGlobals::`) now holds only sizes/durations, not colors — new
-themed UI should read from `ThemeSettings` so it reacts to theme changes. Some paint code still hardcodes colors
-(e.g. `juce::Colours::black` borders, `RulerComponent`'s white ticks).
+themed UI should read from `ThemeSettings` so it reacts to theme changes. Each component holds its own
+`ThemeSettings` copy and sets its own `onChange` (copies re-register as tree listeners; `onChange` isn't copied).
+Some paint code still hardcodes colors (e.g. the `juce::Colours::black` borders).
+
+### Timeline (waveform + ruler) and zoom
+
+`WaveformDisplay` owns the visible time range (`setVisibleRange()`, reset to the whole file on load) and pushes
+it to `RulerComponent`, which is a passive view. All time<->x conversion goes through `UI/TimeAxis.h` so the
+waveform, playhead/markers, mouse mapping and ruler stay aligned; both components inset their plot area by
+`LyreGlobals::WFM_PLOT_INSET_X`. Anything new drawn on the timeline (loop handles, zoom) should use the same
+range + `TimeAxis` rather than its own math. Layout lives in `WaveformDisplay::resized()`, not `paint()`.
 
 ### File organization
 

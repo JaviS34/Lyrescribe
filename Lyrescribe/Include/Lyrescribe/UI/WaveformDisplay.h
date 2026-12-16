@@ -17,6 +17,7 @@
 #include "State/AppState.h"
 #include "Playback/AppController.h"
 #include "UI/RulerComponent.h"
+#include "UI/TimeAxis.h"
 
 #include "Platform/Haptics.h"
 
@@ -32,7 +33,7 @@ public:
 	appController(controller),
 	thumbnail(thumbnailIn),
 	themeSettings(appState.getThemeSettings()),
-	rulerComponent(settings, controller)
+	rulerComponent(settings)
 	{
 		//TODO review whether this is the right solution to things
 		addAndMakeVisible(rulerComponent);
@@ -59,6 +60,16 @@ public:
 	//getting our private playhead mode
 	void requestPlayheadPosition(double timeInSeconds);
 
+	void resized() override;
+
+	/**
+	 * The time range (seconds) currently shown across the waveform and ruler.
+	 * Reset to the whole file on load. This is the hook for zoom/scroll: change
+	 * the range and the waveform, playhead, mouse mapping and ruler all follow.
+	 */
+	void setVisibleRange(juce::Range<double> newRange);
+	juce::Range<double> getVisibleRange() const { return visibleRange; }
+
 private:
 	AppState& appState;
 	AppController& appController;
@@ -82,11 +93,7 @@ private:
 	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	//in case the thumbnail changes
-	void changeListenerCallback(juce::ChangeBroadcaster* source) override {
-		if (source == &thumbnail) {
-			repaint();
-		}
-	}
+	void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 	void applyTheme(const ThemeSettings& t)
 	{
 		themeSettings = t;
@@ -98,10 +105,8 @@ private:
 	void tryTriggerHaptic();
 
 	//================Play Head ===========================
-	juce::Rectangle<int> playHeadArea;
 	juce::Rectangle<int> looStartArea;
 	juce::Rectangle<int> looEndArea;
-	juce::Rectangle<int> lastPlayHeadArea;
 	double lastDragPos = -1.0;
 	juce::uint32 lastHapticTime = 0;
 
@@ -120,9 +125,14 @@ private:
 	//animating our playhead movement
 	void animatePlayhead(double timeToShift, double duration);
 
-	double timeToX(double t) const;
-	double xToTime(double x) const;
+	//================Timeline layout =====================
+	juce::Rectangle<float> waveformBox; // rounded box the waveform is drawn in (below the ruler)
+	juce::Rectangle<float> plotArea;    // waveformBox minus inset: where time is mapped to x
+	juce::Range<double> visibleRange;   // seconds shown across plotArea; empty when no file
+	juce::String visibleRangeFilePath;  // file the current visibleRange was reset for
 
+	juce::Range<float> plotPixels() const { return { plotArea.getX(), plotArea.getRight() }; }
+	float timeToX(double seconds) const;
 	double xToTime(float mouseX) const;
 
 };

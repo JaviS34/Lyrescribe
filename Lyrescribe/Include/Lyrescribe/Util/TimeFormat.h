@@ -15,4 +15,8 @@ namespace TimeFormat
 
 	/** Formats a duration in seconds as "mm:ss:mmm". */
 	juce::String formatSecondsAsTimecode(double seconds);
+
+	// Clock-style label: "m:ss", or "h:mm:ss" from one hour, plus `decimals` (0-3)
+	// fractional digits, e.g. formatClock(75.5, 1) == "1:15.5". Used by the ruler.
+	juce::String formatClock(double seconds, int decimals);
 }

@@ -59,4 +59,25 @@ namespace TimeFormat
 
 		return juce::String::formatted("%02d:%02d:%03d", minutes, secs, millis);
 	}
+
+	juce::String formatClock(double seconds, int decimals)
+	{
+		constexpr juce::int64 scales[] = { 1, 10, 100, 1000 };
+		decimals = juce::jlimit(0, 3, decimals);
+		const auto scale = scales[decimals];
+
+		// Round once in integer units so e.g. 59.999 with 0 decimals becomes 1:00, not 0:60.
+		const auto units = static_cast<juce::int64>(std::llround(juce::jmax(0.0, seconds) * static_cast<double>(scale)));
+		const auto whole = units / scale;
+		const auto hours = whole / 3600;
+		const auto minutes = (whole / 60) % 60;
+		const auto secs = whole % 60;
+
+		juce::String out = hours > 0 ? juce::String(hours) + ":" + juce::String(minutes).paddedLeft('0', 2)
+		                             : juce::String(minutes);
+		out << ":" << juce::String(secs).paddedLeft('0', 2);
+		if (decimals > 0)
+			out << "." << juce::String(units % scale).paddedLeft('0', decimals);
+		return out;
+	}
 }

@@ -1,102 +1,120 @@
 #include "UI/WaveformDisplay.h"
 #include "GLOBAL_CONSTANTS.h"
 
-void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds)
+//===================Layout / visible range================================
+void WaveformDisplay::resized()
 {
-	//need to convert to float for the other bounds to work since they're ints.
-	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
-	auto rulerBounds = bounds.removeFromTop(30);
-	rulerComponent.setBounds(rulerBounds.toNearestInt());
+	auto area = getLocalBounds().toFloat();
+	// Ruler spans the full width so its own border lines up with the waveform box below.
+	rulerComponent.setBounds(area.removeFromTop(LyreGlobals::RULER_HEIGHT).toNearestInt());
+	area.removeFromTop(LyreGlobals::RULER_GAP);
 
-	//calling function to draw since we need to reuse
+	waveformBox = area.reduced(LyreGlobals::BORDER_THICKNESS);
+	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
+}
 
+void WaveformDisplay::setVisibleRange(juce::Range<double> newRange)
+{
+	// Keep the view inside the file; an empty range means "nothing to show".
+	const double fileLength = appState.getLoadedFileLengthSeconds();
+	if (fileLength > 0.0)
+		newRange = juce::Range<double>(0.0, fileLength).constrainRange(newRange);
+	else
+		newRange = {};
+
+	visibleRange = newRange;
+	rulerComponent.setVisibleRange(visibleRange);
+	repaint();
+}
+
+void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)
+{
+	if (source == &appState) {
+		// AppState broadcasts for any property (including theme edits), so only reset
+		// the view when the loaded file actually changes - preserves zoom otherwise.
+		const auto path = appState.getFileLoadedFlag() ? appState.getFilePath() : juce::String();
+		if (path != visibleRangeFilePath) {
+			visibleRangeFilePath = path;
+			setVisibleRange({ 0.0, appState.getLoadedFileLengthSeconds() });
+		}
+	}
+	repaint();
+}
+
+float WaveformDisplay::timeToX(double seconds) const
+{
+	return TimeAxis::timeToX(seconds, visibleRange, plotPixels());
+}
+
+//retuns the number of seconds corresponding to the location clicked
+double WaveformDisplay::xToTime(float mouseX) const
+{
+	const double t = TimeAxis::xToTime(mouseX, visibleRange, plotPixels());
+	const double clamped = juce::jlimit(visibleRange.getStart(), visibleRange.getEnd(), t);
+	return juce::jlimit(0.0, juce::jmax(0.0, appState.getLoadedFileLengthSeconds() - 0.0001), clamped);
+}
+
+//===================Painting=============================================
+void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>&)
+{
 	g.setColour(themeSettings.getWaveformBackground());
-	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.fillRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
 	g.setColour(juce::Colours::black);
-	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	g.drawRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 
-	//Font
 	g.setColour(themeSettings.getText());
 	g.setFont(juce::FontOptions(25.0f));
-	g.drawFittedText("No File Loaded", bounds.toNearestInt(), juce::Justification::centred, 1);
+	g.drawFittedText("No File Loaded", waveformBox.toNearestInt(), juce::Justification::centred, 1);
 }
-void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds) {
-	auto bounds = thumbnailBounds.toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
-	auto rulerBounds = bounds.removeFromTop(30);
-	rulerComponent.setBounds(rulerBounds.toNearestInt());
 
+void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>&) {
 	//Background=================================================
 	g.setColour(themeSettings.getWaveformBackground());
-	g.fillRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
-	g.setColour(juce::Colours::black);
-	g.drawRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	g.fillRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
 
-	int numWfms = thumbnail.getNumChannels();
-	int areaPerWfm = (bounds.toNearestInt().getHeight()) / (numWfms);
-
-	//Drawing waveforms==========================================
-	for (int i = 0; i < numWfms; i++) {
-		g.setColour(themeSettings.getWaveform());
-		thumbnail.drawChannel(g,
-			bounds.toNearestInt().
-			withHeight(areaPerWfm).
-			withY(areaPerWfm * (i)),
-			0.0, // start time
-			thumbnail.getTotalLength(), // end time
-			0,  //channel num
-			0.95f); // vertical zoom, leaving some padding
-
-	}
-	//=======================================Playhead===========================================
-	//creating clipping path for the playhead to work with the rounded corners
+	//Everything below stays inside the rounded waveform box (never over the ruler).
 	juce::Path clipPath;
-	clipPath.addRoundedRectangle(bounds, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	clipPath.addRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
 	g.saveState();
 	g.reduceClipRegion(clipPath);
 
-	//length in seconds
-	auto audioLength = thumbnail.getTotalLength();
-	auto audioPosition = displayedTime;
-	//percentage of file in seconds in scaled by our width, offset by out x coordinate
-	auto drawPosition = (audioPosition / audioLength) * thumbnailBounds.getWidth()
-		+ thumbnailBounds.getX();
-	playHeadArea = {
-		int(drawPosition),
-		thumbnailBounds.getY(),
-		LyreGlobals::PLAY_HEAD_THICKNESS,
-		thumbnailBounds.getHeight() };
-
-
-	//===================================Last clicked marker ================================
-	g.setColour(themeSettings.getPlayhead());
-	g.fillRect(thumbnailBounds.getIntersection(playHeadArea).toFloat());
-	auto lastPlayHeadAreaDrawPos = (appController.getLastPlaybackPosition() / audioLength) * thumbnailBounds.getWidth();
-	//if the user hasn't clicked anywhere, don't draw
-	if (appController.getLastPlaybackPosition() >= 0){
-	lastPlayHeadArea = {
-		static_cast<int>(lastPlayHeadAreaDrawPos),
-		thumbnailBounds.getY(),
-		static_cast<int>(LyreGlobals::PLAY_HEAD_THICKNESS - 1),
-		thumbnailBounds.getHeight(),
-	};
-	g.setColour(themeSettings.getPlayhead().withHue(0.8f));
-	g.fillRect(thumbnailBounds.getIntersection(lastPlayHeadArea).toFloat());
+	//Drawing waveforms: one lane per channel, all over the visible time range
+	const int numChannels = thumbnail.getNumChannels();
+	if (numChannels > 0 && !visibleRange.isEmpty()) {
+		const float laneHeight = plotArea.getHeight() / static_cast<float>(numChannels);
+		g.setColour(themeSettings.getWaveform());
+		for (int channel = 0; channel < numChannels; ++channel) {
+			const auto lane = plotArea.withY(plotArea.getY() + laneHeight * static_cast<float>(channel))
+			                          .withHeight(laneHeight);
+			thumbnail.drawChannel(g, lane.toNearestInt(),
+				visibleRange.getStart(), visibleRange.getEnd(),
+				channel,
+				0.95f); // vertical zoom, leaving some padding
+		}
 	}
 
-	//need to restore the original clip region
+	const auto drawMarker = [&](double seconds, float thickness) {
+		if (!visibleRange.contains(seconds) && seconds != visibleRange.getEnd())
+			return;
+		const float x = timeToX(seconds);
+		g.fillRect(juce::Rectangle<float>(x - thickness * 0.5f, waveformBox.getY(), thickness, waveformBox.getHeight()));
+	};
+
+	//Last clicked marker (only once the user has clicked somewhere)
+	if (appController.getLastPlaybackPosition() >= 0) {
+		g.setColour(themeSettings.getPlayhead().withHue(0.8f));
+		drawMarker(appController.getLastPlaybackPosition(), static_cast<float>(LyreGlobals::PLAY_HEAD_THICKNESS - 1));
+	}
+
+	//Playhead
+	g.setColour(themeSettings.getPlayhead());
+	drawMarker(displayedTime, static_cast<float>(LyreGlobals::PLAY_HEAD_THICKNESS));
+
 	g.restoreState();
 
-}
-
-
-//retuns the number of seconds corresponding to the location clicked
-double WaveformDisplay::xToTime(float mouseX) const {
-
-	auto bounds = getLocalBounds().toFloat();
-	auto proportion =
-		(mouseX - bounds.getX()) / bounds.getWidth();
-	proportion = juce::jlimit(0.0f, 1.0f, proportion);
-	return juce::jlimit<double>(0,appController.getLoadedFileLengthSeconds()-0.0001,(proportion * thumbnail.getTotalLength()));
+	//Border last so it sits on top of the waveform and markers
+	g.setColour(juce::Colours::black);
+	g.drawRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
 }
 
 void WaveformDisplay::mouseDown(const juce::MouseEvent& e)
@@ -232,17 +250,4 @@ void WaveformDisplay::animatePlayhead(double timeToShift, double duration) {
 			// appController.setPlayheadMode(PlayheadMode::FollowingTransport);
 		}
 	}
-}
-
-
-double WaveformDisplay::timeToX(double t) const
-{
-	auto visibleTimeRange = appController.getLoadedFileLengthSeconds();
-	return (t - 0) / visibleTimeRange * getWidth();
-}
-
-double WaveformDisplay::xToTime(double x) const
-{
-	auto visibleTimeRange = appController.getLoadedFileLengthSeconds();
-	return startTime + (x / getWidth()) * visibleTimeRange;
 }

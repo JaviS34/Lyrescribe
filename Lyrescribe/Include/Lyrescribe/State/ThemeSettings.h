@@ -25,6 +25,26 @@ public:
 	ThemeSettings(juce::ValueTree tree):themeSettings(std::move(tree)) {
 		themeSettings.addListener(this);
 	}
+
+	// Components each hold their own copy (from AppState::getThemeSettings()), so copies
+	// must register as listeners too, otherwise their onChange never fires. onChange is
+	// intentionally not copied: each owner sets its own callback.
+	ThemeSettings(const ThemeSettings& other) : themeSettings(other.themeSettings) {
+		themeSettings.addListener(this);
+	}
+
+	ThemeSettings& operator=(const ThemeSettings& other) {
+		if (this != &other) {
+			themeSettings.removeListener(this);
+			themeSettings = other.themeSettings;
+			themeSettings.addListener(this);
+		}
+		return *this;
+	}
+
+	~ThemeSettings() override {
+		themeSettings.removeListener(this);
+	}
 //Getters and Setters=========================
 
 	juce::String getName() const

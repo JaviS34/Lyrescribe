@@ -62,6 +62,11 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
         case CommandIDs::lightTheme:
             result.setInfo("Light Theme", "Applies the light theme", "Graphics", 0);
             break;
+        case CommandIDs::themePicker:
+            // Registered in getAllCommands, so it needs info (empty names trip a JUCE assertion).
+            // TODO not yet handled in perform(): the menu item currently does nothing.
+            result.setInfo("Theme Picker", "Opens the theme editor", "Graphics", 0);
+            break;
         default:
 			break;
 	}

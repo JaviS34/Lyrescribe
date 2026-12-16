@@ -95,6 +95,7 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/UI/PlaybackControls.h
   Lyrescribe/Include/Lyrescribe/UI/WaveformDisplay.h
   Lyrescribe/Include/Lyrescribe/UI/RulerComponent.h
+  Lyrescribe/Include/Lyrescribe/UI/TimeAxis.h
   Lyrescribe/Include/Lyrescribe/UI/MenuComponent.h
 
   Lyrescribe/Include/Lyrescribe/Util/TimeFormat.h
