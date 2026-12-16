@@ -44,56 +44,52 @@ basic `Component`/`Graphics` usage) — module headers live at
 
 ### Composition and initialization order
 
-`MainComponent` (`Lyrescribe/Include/Lyrescribe/MainComponent.h`) is the root object and wires everything
-together in its member-initializer list. The order is load-bearing and commented in the header as such:
-`AppSettings` → `AudioEngine` (takes `AppSettings&`) → `AppController` (takes both) → `PlaybackControls` /
-`WaveformDisplay` (take `AppSettings&` + `AppController&`) → `MenuComponent`. Don't reorder these members
-without checking what each constructor reads from the previous ones.
+`MainComponent` (`Lyrescribe/Include/Lyrescribe/App/MainComponent.h`) is the root object and wires everything
+together in its member-initializer list. Member declaration order is load-bearing and commented in the header:
+`AudioFormatManager`/`AudioThumbnailCache` → `AudioThumbnail` → `ApplicationCommandManager` → `AppState` →
+`AudioEngine` (takes thumbnail + format manager) → `AppController` (takes `AppState&`, `AudioEngine&`, command
+manager) → `PlaybackControls` / `WaveformDisplay` (take `AppState&` + `AppController&`) → `MenuComponent` →
+`TopBar`. Don't reorder these members without checking what each constructor reads from the previous ones.
 
 The data/control flow is a mediator pattern:
-- **`AppSettings`** owns persistent app state (loaded file info, theme) in a `juce::ValueTree`, broadcasting
-  change notifications via the tree's listener mechanism. `ThemeSettings` is a nested `ValueTree`-backed
-  sub-object reached via `AppSettings::getThemeSettings()`.
-- **`AudioEngine`** wraps a `juce::AudioTransportSource`/`AudioFormatReaderSource` pair and is the only
-  thing that mutates playback. It takes `AppSettings` by `const&` (read-only) and broadcasts changes itself.
-- **`AppController`** is the only component UI widgets talk to. It receives user intent calls
-  (`playBtnPressed()`, `loadFile()`, `setLoopingFlag()`, etc.), translates them into `AudioEngine`/`AppSettings`
-  calls, and is itself a `ChangeBroadcaster` that `MainComponent`/`WaveformDisplay`/`PlaybackControls` listen to.
-  UI components should not reach into `AudioEngine` or `AppSettings` directly — go through `AppController`.
+- **`AppState`** (`State/AppState.h`) owns app state (loaded file info, theme) in a `juce::ValueTree`,
+  broadcasting change notifications via the tree's listener mechanism. `ThemeSettings` (`State/ThemeSettings.h`)
+  is a nested `ValueTree`-backed sub-object reached via `AppState::getThemeSettings()`.
+- **`AudioEngine`** (`Audio/AudioEngine.h`) wraps a `juce::AudioTransportSource`/`AudioFormatReaderSource` pair
+  and is the only thing that mutates playback. It does not know about `AppState`; it broadcasts changes itself.
+- **`AppController`** (`Playback/AppController.h`) is the only component UI widgets talk to. It receives user
+  intent calls (`playBtnPressed()`, `loadFile()`, `setLoopingFlag()`, `begin/update/endMouseScrub()`, etc.),
+  translates them into `AudioEngine`/`AppState` calls, and is itself a `ChangeBroadcaster` that
+  `MainComponent`/`WaveformDisplay`/`PlaybackControls` listen to. UI components should not drive `AudioEngine`
+  directly — go through `AppController`.
 
 **Known inconsistency, not yet resolved:** some state (file info, theme) lives in the `ValueTree`-backed
-`AppSettings`, while other state of the same kind (loop start/end, looping flag, playback mode, keyboard-scrub
+`AppState`, while other state of the same kind (loop start/end, looping flag, playhead mode, keyboard-scrub
 flags) lives as plain member fields directly on `AppController`. This is a known architecture migration in
-progress, not necessarily a bug to silently "fix" — recent commits are deliberately moving state out of ad
-hoc places and into `AppController`/`AppSettings`. If you touch state ownership, call out the choice rather
+progress, not necessarily a bug to silently "fix". If you touch state ownership, call out the choice rather
 than quietly picking a side.
 
-### Theming has two sources of truth
+### Theming
 
-`Lyrescribe/Include/Lyrescribe/GLOBAL_CONSTANTS.h` defines static `LyreGlobals::...` colors, while
-`ThemeSettings` (inside `AppSettings.h`) stores a separate, live-editable set of theme colors in the
-`ValueTree` (name, primary/secondary/background/accent/text/waveform/playhead, editable at runtime via the
-"Theme Picker" window in `MainComponent`). Most components should read colors from `ThemeSettings` so they
-update when the user changes the theme; a few (e.g. `RulerComponent`) currently paint with `LyreGlobals`
-constants directly and won't react to theme changes. Be aware of which one a component is using before
-adding new themed UI.
+Colors come from `ThemeSettings` (name, primary/secondary/background/accent/text/waveform/playhead/playback
+background), editable at runtime via the "Theme Picker" window and switched via `AppController::setDarkTheme()`
+/ `setLightTheme()`. `GLOBAL_CONSTANTS.h` (`LyreGlobals::`) now holds only sizes/durations, not colors — new
+themed UI should read from `ThemeSettings` so it reacts to theme changes. Some paint code still hardcodes colors
+(e.g. `juce::Colours::black` borders, `RulerComponent`'s white ticks).
 
-### File organization convention (with two known exceptions)
+### File organization
 
-Each class generally gets its own header in `Lyrescribe/Include/Lyrescribe/` and implementation in
-`Lyrescribe/Source/`. Two files currently break this on purpose/by history and shouldn't be "fixed" as a
-side effect of unrelated work:
-- `MainComponent.h` also defines `TopBar`, `ThemeEditorComponent`, and `ThemeEditorWindow`.
-- `WaveformDisplay.h` also defines `RulerComponent` (the ruler was recently moved to live alongside the
-  waveform display — see git log).
-
-`CustomLookAndFeel.h`/`.cpp` currently has its implementation fully commented out — the app runs with
-JUCE's default `LookAndFeel`, nothing custom is actually wired in despite the file existing.
+Headers live in `Lyrescribe/Include/Lyrescribe/<Layer>/` and implementations in `Lyrescribe/Source/<Layer>/`,
+with layers `App/` (entry point, `MainComponent`, `TopBar`, theme editor), `Audio/`, `Playback/`
+(`AppController`), `State/`, `UI/` (`PlaybackControls`, `WaveformDisplay`, `RulerComponent`, `MenuComponent`),
+`Util/` (`TimeFormat`), `Platform/`, `Debug/`. Includes are written relative to `Include/Lyrescribe/`
+(e.g. `#include "State/AppState.h"`). Small header-only classes (`TopBar`, `ThemeEditor*`, `RulerComponent`)
+have no `.cpp`. New files must be added to `SourceFiles` in `CMakeLists.txt`.
 
 ### Platform-specific code
 
-`Haptics.h` declares `Haptics::tick()`; `CMakeLists.txt` conditionally compiles
-`Lyrescribe/Source/Haptics_mac.mm` on Apple and `Haptics_stub.cpp` (no-op) everywhere else — add new
+`Platform/Haptics.h` declares `Haptics::tick()`; `CMakeLists.txt` conditionally compiles
+`Lyrescribe/Source/Platform/Haptics_mac.mm` on Apple and `Haptics_stub.cpp` (no-op) everywhere else — add new
 platform variants the same way rather than `#ifdef`-ing inside one file.
 
 ### Binary assets

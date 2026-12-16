@@ -242,7 +242,10 @@ void AppController::volumeSliderChanged(const double newValue) const {
  * playback position if decipherable.
  */
 void AppController::timeLabelEdited(const juce::String &newTime) const {
-    requestPlaybackPosition(TimeFormat::parseTimeToSeconds(newTime));
+    const double seconds = TimeFormat::parseTimeToSeconds(newTime);
+    if (seconds < 0.0) // unparseable input; leave the playhead where it is
+        return;
+    requestPlaybackPosition(juce::jmin(seconds, appState.getLoadedFileLengthSeconds()));
 }
 
 void AppController::loadFile() {

@@ -151,6 +151,8 @@ private:
      is listed before the AudioThumbnail object since it is passed as an argument to the AudioThumbnail constructor.
      It is also important that the AudioFormatManager object [3] is listed before the AudioThumbnail object for the same reason.
      */
+    //initializing format manager. Allows reading different audio file types
+    juce::AudioFormatManager formatManager;
     juce::AudioThumbnailCache thumbnailCache;
     /**
          The AudioThumbnail class is also a type of ChangeBroadcaster class.
@@ -158,15 +160,13 @@ private:
          These changes will be when the AudioThumbnail object has changed such that we need to update our drawing of the waveform.
     */
     juce::AudioThumbnail thumbnail;
-    //initializing format manager. Allows reading different audio file types
-    juce::AudioFormatManager formatManager;
     // WATCH THE ORDER - stuff relies on each other
+    juce::ApplicationCommandManager appCommandManager; // must precede AppController, which holds a reference to it
     AppState appState;                  // 1. Initialized first - State and update container
     AudioEngine audioEngine;            // 2. Uses thumbnail/formatManager
     AppController appController;        // 3. Uses appState & audioEngine
     PlaybackControls playbackControls;  // 4. Uses appState & appController
     WaveformDisplay waveformDisplay;    // 5. Uses appState & appController
-    juce::ApplicationCommandManager appCommandManager; //This should give us a way to handle the commands.
     //TODO command manager is only for discrete things! not continuous presses or anything like that.
 
     //Commands are now obtained/stored in the menu component (for now)

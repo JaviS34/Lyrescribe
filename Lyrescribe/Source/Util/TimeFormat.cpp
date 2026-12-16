@@ -52,7 +52,8 @@ namespace TimeFormat
 	juce::String formatSecondsAsTimecode(double seconds)
 	{
 		const juce::RelativeTime position(seconds);
-		auto minutes = static_cast<int>(position.inMinutes()) % 60;
+		// minutes are not wrapped: matches parseTimeToSeconds, which allows 60+ minutes
+		auto minutes = static_cast<int>(position.inMinutes());
 		auto secs    = static_cast<int>(position.inSeconds()) % 60;
 		auto millis  = static_cast<int>(position.inMilliseconds()) % 1000;
 
