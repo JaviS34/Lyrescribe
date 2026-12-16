@@ -52,7 +52,6 @@ void AppController::timerCallback() {
             }
             if (insideLoopRegion && isLooping && enginePos >= loopEndPosition) {
                 if (smoothLooping) {
-                    jassert(audioEngine.getPlaybackState() != PlaybackState::Playing);
                     pausePlayback();
                     requestPlaybackPosition(loopStartPosition);
                     startPlayback();
@@ -268,7 +267,7 @@ void AppController::loadFile() {
                 appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
                 appState.setFilePath(file.getFullPathName());
                 lastClickedPlaybackPosition = -1.0;
-                isLooping = false;
+                clearLoopRegion();
                 sendChangeMessage();
             }
         }
@@ -370,4 +369,31 @@ void AppController::endMouseScrub(const double timeSeconds) {
         startPlayback();
     }
     lastClickedPlaybackPosition = timeSeconds;
+}
+
+//=================Loop region=================================================
+void AppController::setLoopRegion(double start, double end) {
+    const double fileLength = appState.getLoadedFileLengthSeconds();
+    if (start > end)
+        std::swap(start, end);
+    start = juce::jlimit(0.0, fileLength, start);
+    end   = juce::jlimit(0.0, fileLength, end);
+
+    // Keep a usable region even when both handles are dragged onto each other.
+    constexpr double minLoopLength = 0.01;
+    if (end - start < minLoopLength) {
+        end   = juce::jmin(fileLength, start + minLoopLength);
+        start = juce::jmax(0.0, end - minLoopLength);
+    }
+
+    loopStartPosition = start;
+    loopEndPosition   = end;
+    insideLoopRegion  = false; // re-evaluated by timerCallback against the new region
+}
+
+void AppController::clearLoopRegion() {
+    loopStartPosition = 0.0;
+    loopEndPosition   = 0.0;
+    isLooping         = false;
+    insideLoopRegion  = false;
 }

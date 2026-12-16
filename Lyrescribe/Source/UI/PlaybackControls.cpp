@@ -156,8 +156,9 @@ void PlaybackControls::changeListenerCallback(juce::ChangeBroadcaster* source) {
 void PlaybackControls::timerCallback() {
 	//JUCES code to format our display( ONLY DISPLAY)
 	//TODO make this reactive and not polling
-	if (!appController.getLoopingFlag() && loopButton.getToggleState()) {
-		loopButton.setToggleState(false, juce::dontSendNotification);
+	// Looping can change from elsewhere (e.g. creating a loop on the ruler), so mirror it both ways.
+	if (loopButton.getToggleState() != appController.getLoopingFlag()) {
+		loopButton.setToggleState(appController.getLoopingFlag(), juce::dontSendNotification);
 	}
 	updateFromState(appController.getPlaybackState());
 	if (!playbackLocationIndicator.isBeingEdited()) {

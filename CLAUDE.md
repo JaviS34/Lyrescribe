@@ -85,6 +85,13 @@ it to `RulerComponent`, which is a passive view. All time<->x conversion goes th
 waveform, playhead/markers, mouse mapping and ruler stay aligned; both components inset their plot area by
 `LyreGlobals::WFM_PLOT_INSET_X`. Anything new drawn on the timeline (loop handles, zoom) should use the same
 range + `TimeAxis` rather than its own math. Layout lives in `WaveformDisplay::resized()`, not `paint()`.
+The ruler sits flush on the waveform: the ruler has a square, borderless bottom and the waveform's top border
+is the divider; both use half-pixel-inset boxes so 1px borders are crisp.
+
+Loop region: the ruler handles loop interaction (create/drag handles/double-click clear) and calls
+`AppController::setLoopRegion()` / `clearLoopRegion()`; start == end means "no region" (`hasLoopRegion()`).
+Loop state still lives as plain fields on `AppController` (see the known inconsistency above). The Loop
+button mirrors `getLoopingFlag()` via PlaybackControls' timer, so code may change the flag directly.
 
 ### File organization
 

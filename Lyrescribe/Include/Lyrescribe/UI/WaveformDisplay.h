@@ -33,7 +33,7 @@ public:
 	appController(controller),
 	thumbnail(thumbnailIn),
 	themeSettings(appState.getThemeSettings()),
-	rulerComponent(settings)
+	rulerComponent(settings, controller)
 	{
 		//TODO review whether this is the right solution to things
 		addAndMakeVisible(rulerComponent);
@@ -126,7 +126,8 @@ private:
 	void animatePlayhead(double timeToShift, double duration);
 
 	//================Timeline layout =====================
-	juce::Rectangle<float> waveformBox; // rounded box the waveform is drawn in (below the ruler)
+	juce::Rectangle<float> waveformBox; // box the waveform is drawn in (directly below the ruler)
+	juce::Path waveformOutline;         // waveformBox with a square top (joins the ruler) and rounded bottom
 	juce::Rectangle<float> plotArea;    // waveformBox minus inset: where time is mapped to x
 	juce::Range<double> visibleRange;   // seconds shown across plotArea; empty when no file
 	juce::String visibleRangeFilePath;  // file the current visibleRange was reset for

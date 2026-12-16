@@ -17,9 +17,12 @@ namespace LyreGlobals {
 	static constexpr float WFM_PLOT_INSET_X = 4.0f;
 	//Ruler==============================================================================
 	static constexpr int RULER_HEIGHT = 26;
-	static constexpr int RULER_GAP = 4;                    // space between ruler and waveform
 	static constexpr double RULER_MIN_LABEL_SPACING = 80.0; // px between labelled ticks
 	static constexpr double RULER_MIN_TICK_SPACING = 5.0;   // px between minor ticks
+	static constexpr int RULER_DRAG_THRESHOLD = 3;           // px of movement before a ruler click becomes a loop drag
+	//Loop region========================================================================
+	static constexpr float LOOP_HANDLE_HIT_WIDTH = 6.0f;     // px either side of a handle that grabs it
+	static constexpr float LOOP_HANDLE_FLAG_SIZE = 7.0f;     // px size of the flag drawn atop each handle
 	//Playhead===========================================================================
 	static constexpr int PLAY_HEAD_THICKNESS = 3;
 

@@ -4,12 +4,17 @@
 //===================Layout / visible range================================
 void WaveformDisplay::resized()
 {
-	auto area = getLocalBounds().toFloat();
-	// Ruler spans the full width so its own border lines up with the waveform box below.
-	rulerComponent.setBounds(area.removeFromTop(LyreGlobals::RULER_HEIGHT).toNearestInt());
-	area.removeFromTop(LyreGlobals::RULER_GAP);
+	auto area = getLocalBounds();
+	// Ruler spans the full width so its border lines up with the waveform box below.
+	// There's no gap: the waveform's top border is the divider, making them one panel.
+	rulerComponent.setBounds(area.removeFromTop(LyreGlobals::RULER_HEIGHT));
 
-	waveformBox = area.reduced(LyreGlobals::BORDER_THICKNESS);
+	// Half-pixel inset so the 1px border lands on whole pixels (matches RulerComponent::getBox()).
+	waveformBox = area.toFloat().reduced(0.5f);
+	waveformOutline.clear();
+	waveformOutline.addRoundedRectangle(waveformBox.getX(), waveformBox.getY(), waveformBox.getWidth(), waveformBox.getHeight(),
+	                                    LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
+	                                    false, false, true, true);
 	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
 }
 
@@ -58,9 +63,9 @@ double WaveformDisplay::xToTime(float mouseX) const
 void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>&)
 {
 	g.setColour(themeSettings.getWaveformBackground());
-	g.fillRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.fillPath(waveformOutline);
 	g.setColour(juce::Colours::black);
-	g.drawRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	g.strokePath(waveformOutline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
 
 	g.setColour(themeSettings.getText());
 	g.setFont(juce::FontOptions(25.0f));
@@ -70,13 +75,23 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>&) {
 	//Background=================================================
 	g.setColour(themeSettings.getWaveformBackground());
-	g.fillRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	g.fillPath(waveformOutline);
 
-	//Everything below stays inside the rounded waveform box (never over the ruler).
-	juce::Path clipPath;
-	clipPath.addRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS);
+	//Everything below stays inside the waveform box (never over the ruler).
 	g.saveState();
-	g.reduceClipRegion(clipPath);
+	g.reduceClipRegion(waveformOutline);
+
+	//Loop region tint, behind the waveform so the waveform stays crisp
+	if (appController.hasLoopRegion() && !visibleRange.isEmpty()) {
+		const auto loopColour = themeSettings.getAccent().withMultipliedAlpha(appController.getLoopingFlag() ? 1.0f : 0.45f);
+		const float x1 = timeToX(appController.getLoopStartPosition());
+		const float x2 = timeToX(appController.getLoopEndPosition());
+		g.setColour(loopColour.withMultipliedAlpha(0.15f));
+		g.fillRect(juce::Rectangle<float>::leftTopRightBottom(x1, waveformBox.getY(), x2, waveformBox.getBottom()));
+		g.setColour(loopColour.withMultipliedAlpha(0.6f));
+		g.drawVerticalLine(juce::roundToInt(x1), waveformBox.getY(), waveformBox.getBottom());
+		g.drawVerticalLine(juce::roundToInt(x2), waveformBox.getY(), waveformBox.getBottom());
+	}
 
 	//Drawing waveforms: one lane per channel, all over the visible time range
 	const int numChannels = thumbnail.getNumChannels();
@@ -114,7 +129,7 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 
 	//Border last so it sits on top of the waveform and markers
 	g.setColour(juce::Colours::black);
-	g.drawRoundedRectangle(waveformBox, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+	g.strokePath(waveformOutline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
 }
 
 void WaveformDisplay::mouseDown(const juce::MouseEvent& e)

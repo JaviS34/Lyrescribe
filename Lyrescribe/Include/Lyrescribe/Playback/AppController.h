@@ -77,6 +77,7 @@ public:
 	bool   getLoopingFlag()					const { return isLooping; }
 	double getLoopStartPosition()			const { return loopStartPosition;}
 	double getLoopEndPosition()				const { return loopEndPosition;}
+	bool   hasLoopRegion()					const { return loopEndPosition > loopStartPosition; }
 
 
 	PlayheadMode previousMode{ PlayheadMode::FollowingTransport };
@@ -100,6 +101,10 @@ public:
 	void setLoopEndPosition			(const double position){loopEndPosition = position;};
 	void setLoopingFlag				(const bool flag){isLooping = flag;};
 	void toggleLoopingFlag			(){isLooping = !isLooping;};
+	//Sets both loop edges at once (any order); clamps to the file and enforces a minimum length.
+	void setLoopRegion(double start, double end);
+	//Removes the loop region and turns looping off.
+	void clearLoopRegion();
 
 	void setDarkTheme()
 	{
@@ -159,8 +164,9 @@ private:
 
 	double visualPlaybackPosition		=  0.0;
 	double lastClickedPlaybackPosition	= -1.0;
-	double loopStartPosition			= 5.0;
-	double loopEndPosition				= 10.0;
+	// No region until the user makes one (start == end means "no loop region").
+	double loopStartPosition			= 0.0;
+	double loopEndPosition				= 0.0;
 
 	//defaulting to "from current position"
 	StartPlaybackMode startPlaybackMode{StartPlaybackMode::fromCurrentPosition};

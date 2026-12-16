@@ -5,29 +5,34 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "GLOBAL_CONSTANTS.h"
+#include "Playback/AppController.h"
 #include "State/AppState.h"
 #include "UI/TimeAxis.h"
 #include "Util/TimeFormat.h"
 
 /**
- * Seconds-based timeline ruler drawn above the waveform.
+ * Seconds-based timeline ruler drawn above the waveform, plus the loop-region handles.
  *
- * The ruler is a passive view: WaveformDisplay owns the visible time range and
- * pushes it here via setVisibleRange(), so zooming the waveform automatically
- * rescales the ruler. Tick spacing is picked from a table of "nice" steps
- * (10 ms .. 1 h) so labels never crowd, whatever the zoom level.
+ * Display: WaveformDisplay owns the visible time range and pushes it here via
+ * setVisibleRange(), so zooming the waveform automatically rescales the ruler. Tick
+ * spacing is picked from a table of "nice" steps (10 ms .. 1 h) so labels never crowd.
  *
- * Horizontal layout contract: the ruler is given the same x/width as the
- * waveform component, and maps time into getPlotPixels(), which applies the
- * same border + inset as WaveformDisplay's plot area. Keep the two in sync.
+ * Interaction (loop region lives in AppController):
+ *   - drag on empty ruler   -> create a loop region and turn looping on
+ *   - drag a handle         -> move that edge (dragging past the other edge swaps them)
+ *   - click without a drag  -> seek, same as clicking the waveform
+ *   - double-click          -> clear the loop region
+ *
+ * Layout contract: the ruler spans the same x/width as WaveformDisplay and maps time into
+ * getPlotPixels(), which uses the same inset as WaveformDisplay's plot area. Its bottom
+ * edge is square and has no border: WaveformDisplay's top border is the divider, so the two
+ * read as one panel.
  */
 class RulerComponent : public juce::Component {
 public:
-	explicit RulerComponent(AppState& state) : themeSettings(state.getThemeSettings()) {
+	RulerComponent(AppState& state, AppController& controller)
+		: appState(state), appController(controller), themeSettings(state.getThemeSettings()) {
 		themeSettings.onChange = [this] { repaint(); };
-		// Clicks fall through to WaveformDisplay so clicking the ruler seeks.
-		// Revisit when loop handles are added to the ruler.
-		setInterceptsMouseClicks(false, false);
 	}
 
 	/** An empty range means "nothing loaded": only the background is drawn. */
@@ -41,21 +46,100 @@ public:
 	juce::Range<double> getVisibleRange() const { return visibleRange; }
 
 	void paint(juce::Graphics& g) override {
-		const auto box = getLocalBounds().toFloat().reduced(LyreGlobals::BORDER_THICKNESS);
+		const auto box = getBox();
+		juce::Path outline;
+		// Square bottom corners; the box extends half a pixel past the bottom edge so no
+		// bottom border is visible - the waveform's top border acts as the divider.
+		outline.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(),
+		                            LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
+		                            true, true, false, false);
 
 		g.setColour(themeSettings.getWaveformBackground());
-		g.fillRoundedRectangle(box, LyreGlobals::WFM_CORNER_ROUNDNESS);
+		g.fillPath(outline);
 
-		if (!visibleRange.isEmpty())
+		if (!visibleRange.isEmpty()) {
+			g.saveState();
+			g.reduceClipRegion(outline);
+			paintLoopBand(g);
 			paintTicks(g, box);
+			paintLoopHandles(g);
+			g.restoreState();
+		}
 
 		g.setColour(juce::Colours::black);
-		g.drawRoundedRectangle(box, LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::BORDER_THICKNESS);
+		g.strokePath(outline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
+	}
+
+	//==========================Mouse: loop handles / seek===========================
+	void mouseMove(const juce::MouseEvent& e) override {
+		setMouseCursor(handleAt(e.position.x) != Handle::none ? juce::MouseCursor::LeftRightResizeCursor
+		                                                      : juce::MouseCursor::NormalCursor);
+	}
+
+	void mouseExit(const juce::MouseEvent&) override {
+		setMouseCursor(juce::MouseCursor::NormalCursor);
+	}
+
+	void mouseDown(const juce::MouseEvent& e) override {
+		dragState = DragState::idle;
+		if (!canInteract() || !e.mods.isLeftButtonDown())
+			return;
+
+		switch (handleAt(e.position.x)) {
+			case Handle::start:
+				// Grabbed the start handle: the end edge stays put while dragging.
+				fixedEdgeTime = appController.getLoopEndPosition();
+				dragState = DragState::dragging;
+				break;
+			case Handle::end:
+				fixedEdgeTime = appController.getLoopStartPosition();
+				dragState = DragState::dragging;
+				break;
+			case Handle::none:
+				// Might become a new loop (drag) or a seek (click); decided once the mouse moves.
+				fixedEdgeTime = xToTime(e.position.x);
+				dragState = DragState::pendingClick;
+				break;
+		}
+	}
+
+	void mouseDrag(const juce::MouseEvent& e) override {
+		if (dragState == DragState::idle)
+			return;
+
+		if (dragState == DragState::pendingClick) {
+			if (e.getDistanceFromDragStart() < LyreGlobals::RULER_DRAG_THRESHOLD)
+				return;
+			dragState = DragState::dragging;
+			appController.setLoopingFlag(true); // a freshly drawn loop should loop
+		}
+
+		// One rule for creating and resizing: region spans the fixed edge and the mouse.
+		const double t = xToTime(e.position.x);
+		appController.setLoopRegion(juce::jmin(t, fixedEdgeTime), juce::jmax(t, fixedEdgeTime));
+		repaint();
+	}
+
+	void mouseUp(const juce::MouseEvent& e) override {
+		if (dragState == DragState::pendingClick) {
+			// Plain click on the ruler: seek there, the same way clicking the waveform does.
+			const double t = xToTime(e.position.x);
+			appController.beginMouseScrub(t);
+			appController.endMouseScrub(t);
+		}
+		dragState = DragState::idle;
+	}
+
+	void mouseDoubleClick(const juce::MouseEvent&) override {
+		if (!canInteract())
+			return;
+		appController.clearLoopRegion();
+		repaint();
 	}
 
 private:
 	struct TickStep {
-		double major;      // seconds between labelled ticks
+		double major;       // seconds between labelled ticks
 		int minorDivisions; // unlabelled ticks per major step
 	};
 
@@ -67,9 +151,38 @@ private:
 		{ 1800.0, 3 }, { 3600.0, 4 },
 	};
 
-	juce::Range<float> getPlotPixels(juce::Rectangle<float> box) const {
-		const auto plot = box.reduced(LyreGlobals::WFM_PLOT_INSET_X, 0.0f);
+	enum class Handle { none, start, end };
+	enum class DragState { idle, pendingClick, dragging };
+
+	// Half-pixel inset so 1px borders land on whole pixels; height runs past the bottom edge.
+	juce::Rectangle<float> getBox() const {
+		return { 0.5f, 0.5f, static_cast<float>(getWidth()) - 1.0f, static_cast<float>(getHeight()) };
+	}
+
+	juce::Range<float> getPlotPixels() const {
+		const auto plot = getBox().reduced(LyreGlobals::WFM_PLOT_INSET_X, 0.0f);
 		return { plot.getX(), plot.getRight() };
+	}
+
+	float timeToX(double seconds) const { return TimeAxis::timeToX(seconds, visibleRange, getPlotPixels()); }
+
+	double xToTime(float x) const {
+		const double t = TimeAxis::xToTime(x, visibleRange, getPlotPixels());
+		return juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(),
+		                    juce::jlimit(visibleRange.getStart(), visibleRange.getEnd(), t));
+	}
+
+	bool canInteract() const { return appState.getFileLoadedFlag() && !visibleRange.isEmpty(); }
+
+	Handle handleAt(float x) const {
+		if (!canInteract() || !appController.hasLoopRegion())
+			return Handle::none;
+		const float startDist = std::abs(x - timeToX(appController.getLoopStartPosition()));
+		const float endDist = std::abs(x - timeToX(appController.getLoopEndPosition()));
+		const float hit = LyreGlobals::LOOP_HANDLE_HIT_WIDTH;
+		if (startDist > hit && endDist > hit)
+			return Handle::none;
+		return startDist <= endDist ? Handle::start : Handle::end;
 	}
 
 	static TickStep chooseStep(double pixelsPerSecond) {
@@ -85,8 +198,43 @@ private:
 		return 2;
 	}
 
+	juce::Colour loopColour() const {
+		return themeSettings.getAccent().withMultipliedAlpha(appController.getLoopingFlag() ? 1.0f : 0.45f);
+	}
+
+	void paintLoopBand(juce::Graphics& g) const {
+		if (!appController.hasLoopRegion())
+			return;
+		const float x1 = timeToX(appController.getLoopStartPosition());
+		const float x2 = timeToX(appController.getLoopEndPosition());
+		g.setColour(loopColour().withMultipliedAlpha(0.35f));
+		g.fillRect(juce::Rectangle<float>::leftTopRightBottom(x1, 0.0f, x2, static_cast<float>(getHeight())));
+	}
+
+	void paintLoopHandles(juce::Graphics& g) const {
+		if (!appController.hasLoopRegion())
+			return;
+		const auto colour = loopColour();
+		const float height = static_cast<float>(getHeight());
+		const float flag = LyreGlobals::LOOP_HANDLE_FLAG_SIZE;
+
+		const auto drawHandle = [&](double seconds, bool pointsRight) {
+			const float x = timeToX(seconds);
+			g.setColour(colour);
+			g.fillRect(juce::Rectangle<float>(x - 1.0f, 0.0f, 2.0f, height));
+			// Small flag at the top pointing into the region, so start/end are distinguishable.
+			juce::Path p;
+			const float dir = pointsRight ? 1.0f : -1.0f;
+			p.addTriangle(x, 0.0f, x + dir * flag, 0.0f, x, flag);
+			g.fillPath(p);
+		};
+
+		drawHandle(appController.getLoopStartPosition(), true);
+		drawHandle(appController.getLoopEndPosition(), false);
+	}
+
 	void paintTicks(juce::Graphics& g, juce::Rectangle<float> box) const {
-		const auto pixels = getPlotPixels(box);
+		const auto pixels = getPlotPixels();
 		const double pixelsPerSecond = pixels.getLength() / visibleRange.getLength();
 		if (pixelsPerSecond <= 0.0)
 			return;
@@ -96,13 +244,12 @@ private:
 		const bool drawMinor = minor * pixelsPerSecond >= LyreGlobals::RULER_MIN_TICK_SPACING;
 		const int decimals = decimalsFor(step.major);
 
-		const float bottom = box.getBottom();
-		const float majorLength = box.getHeight() * 0.45f;
-		const float minorLength = box.getHeight() * 0.2f;
+		// Ticks stop at the component's bottom edge, right on top of the waveform's border.
+		const float bottom = static_cast<float>(getHeight());
+		const float majorLength = bottom * 0.45f;
+		const float minorLength = bottom * 0.2f;
 		const auto textColour = themeSettings.getText();
 
-		g.saveState();
-		g.reduceClipRegion(box.toNearestInt());
 		const juce::Font font{ juce::FontOptions(11.0f) };
 		g.setFont(font);
 
@@ -133,16 +280,19 @@ private:
 					continue;
 
 				g.setColour(textColour.withAlpha(0.85f));
-				g.drawText(label, juce::Rectangle<float>{ labelX, box.getY(), labelWidth + 1.0f, box.getHeight() - majorLength },
+				g.drawText(label, juce::Rectangle<float>{ labelX, box.getY(), labelWidth + 1.0f, bottom - majorLength - box.getY() },
 				           juce::Justification::bottomLeft, false);
 			}
 		}
-
-		g.restoreState();
 	}
 
-	juce::Range<double> visibleRange;
+	AppState& appState;
+	AppController& appController;
 	ThemeSettings themeSettings;
+	juce::Range<double> visibleRange;
+
+	DragState dragState = DragState::idle;
+	double fixedEdgeTime = 0.0; // the loop edge that stays put during a drag
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RulerComponent)
 };

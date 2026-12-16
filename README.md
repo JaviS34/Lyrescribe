@@ -19,8 +19,13 @@ architecture notes and AI-assistant guidance on this codebase.
 - Audio file loading and playback (play / pause / stop)
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
 - **Seconds ruler** above the waveform, aligned with it: labelled major ticks (`m:ss`, `h:mm:ss` past an
-  hour, decimals when zoomed in) plus minor ticks, automatically spaced so labels never crowd. Clicking the
-  ruler seeks, like clicking the waveform.
+  hour, decimals when zoomed in) plus minor ticks, automatically spaced so labels never crowd. The ruler and
+  waveform form one panel (rounded outer corners, square shared edge). Clicking the ruler seeks, like
+  clicking the waveform.
+- **Loop region handles on the ruler** — drag across empty ruler space to create a loop (this also turns
+  looping on), drag either handle to adjust it (dragging one past the other swaps them), double-click the
+  ruler to clear it. The region is shaded on the ruler and tinted across the waveform; it's drawn dimmer
+  while looping is off. The Loop button toggles looping for the current region and stays in sync with it.
 - Keyboard playback control (space to toggle playback, arrow keys to scrub/seek)
 - Playback controls: volume, and a choice of where playback starts from (beginning / current position / marker)
 
@@ -31,9 +36,9 @@ architecture notes and AI-assistant guidance on this codebase.
 - **Timeline ruler** — the seconds ruler is done (see above). Still planned: a second ruler marked in bars.
   Each ruler should be independently toggleable, with both able to be shown at once, though one must always
   be active.
-- **Looping** — loop region state (start/end, on/off) already exists; drag-to-select loop handles on the
-  ruler are next now that the seconds ruler is in place (the ruler currently passes clicks through to the
-  waveform, which will need to change for the handles).
+- **Looping** — handles and playback looping work (see above). Not yet: keyboard shortcuts for setting loop
+  in/out points, moving the whole region by dragging its middle, and deciding whether Play should jump into
+  the loop when the playhead is outside it (today playback only loops once it passes through the region).
 - **Menu bar items** — a menu component exists but isn't wired up yet to control playback, looping, or
   themes (e.g. the "Theme Picker" menu item is registered but does nothing yet).
 

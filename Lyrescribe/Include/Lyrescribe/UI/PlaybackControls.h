@@ -81,7 +81,7 @@ public:
 		loopButton.setColour(juce::TextButton::buttonOnColourId,  juce::Colours::lightgreen);
 		loopButton.setColour(juce::TextButton::textColourOnId,    juce::Colours::black);
 		loopButton.setColour(juce::TextButton::textColourOffId,   juce::Colours::white);
-		loopButton.onClick = [this] { appController.toggleLoopingFlag(); };
+		loopButton.onClick = [this] { appController.setLoopingFlag(loopButton.getToggleState()); };
 
 		//Adding and making visible ==========================
 		addAndMakeVisible(&playButton);
@@ -107,7 +107,6 @@ public:
 		playButton.onClick = [this] {appController.playBtnPressed(); };
 		stopButton.onClick = [this] {appController.stopBtnPressed(); };
 		pauseButton.onClick = [this] {appController.pauseBtnPressed(); };
-		loopButton.onStateChange = [this] {appController.setLoopingFlag(loopButton.getToggleState()); };
 		playbackLocationIndicator.onTextChange = [this] {updatePlaybackLabel(playbackLocationIndicator.getText());};
 		playMode_fromBeginning.onClick	= [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromBeginning);};
 		playMode_fromCurrentPos.onClick = [this] {appController.setStartPlaybackMode(StartPlaybackMode::fromCurrentPosition);};
