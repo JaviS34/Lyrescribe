@@ -247,6 +247,30 @@ void AppController::timeLabelEdited(const juce::String &newTime) const {
     requestPlaybackPosition(juce::jmin(seconds, appState.getLoadedFileLengthSeconds()));
 }
 
+void AppController::closeFile() {
+    if (!appState.getFileLoadedFlag())
+        return;
+
+    // Leave any scrub cleanly before the transport goes away.
+    keyboardScrubbing = false;
+    scrubWasPlaying = false;
+    scrubDirection = 0;
+    playheadMode = PlayheadMode::FollowingTransport;
+    previousMode = PlayheadMode::FollowingTransport;
+
+    audioEngine.unloadFile();
+
+    // Back to the same state as a fresh launch.
+    appState.setFileLoadedFlag(false);
+    appState.setLoadedFileName({});
+    appState.setLoadedFileLength(0.0);
+    appState.setFilePath({});
+    clearLoopRegion();
+    lastClickedPlaybackPosition = -1.0;
+    visualPlaybackPosition = 0.0;
+    sendChangeMessage();
+}
+
 void AppController::loadFile() {
     chooser = std::make_unique<juce::FileChooser>("Select a Wave file to play...",
                                                   juce::File{},

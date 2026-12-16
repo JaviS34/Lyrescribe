@@ -15,6 +15,7 @@ void AppState::initializeDefaults() {
 	appSettingsTree.setProperty(IDs::fileLoaded, false, nullptr);
 	appSettingsTree.setProperty(IDs::fileLength, 0.0,   nullptr);
 	appSettingsTree.setProperty(IDs::filePath,   "",    nullptr);
+	appSettingsTree.setProperty(IDs::followMode, static_cast<int>(FollowMode::page), nullptr);
 }
 
 
@@ -54,6 +55,14 @@ void AppState::setFilePath(const juce::String& path) {
 	appSettingsTree.setProperty(IDs::filePath, path, nullptr);
 }
 
+
+FollowMode AppState::getFollowMode() const {
+	return static_cast<FollowMode>(static_cast<int>(appSettingsTree[IDs::followMode]));
+}
+
+void AppState::setFollowMode(FollowMode mode) {
+	appSettingsTree.setProperty(IDs::followMode, static_cast<int>(mode), nullptr);
+}
 
 void AppState::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id)
 {

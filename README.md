@@ -16,15 +16,19 @@ architecture notes and AI-assistant guidance on this codebase.
 ## Features
 
 ### Implemented
-- Audio file loading and playback (play / pause / stop)
+- Audio file loading and playback (play / pause / stop). **Open** from the centred "Open File..." button in
+  the empty waveform or **Cmd + O**; **Close File** (**Cmd + W**, File menu) fully releases the file and
+  returns to the empty state, ready to open another.
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
 - **Zoom & scroll** — Cmd + scroll wheel or trackpad pinch zooms around the mouse; plain scroll / two-finger
   swipe pans; **Cmd + =**, **Cmd + -**, **Cmd + 0** zoom in, out and to fit (also in the new **View** menu).
-  While playing zoomed in, the view pages forward when the playhead leaves it; scrolling/zooming the
-  playhead out of view pauses that following until the playhead comes back into view or you press Play. The ruler, playhead, loop
+  The view can follow playback in three modes (View menu): **Page** (default — flip to the next page when
+  the playhead leaves the view), **Cursor** (keep the playhead centred and scroll with it, except at the
+  start/end of the file) and **Off**. Scrolling manually switches to Off. The small **Follow** button at the
+  top toggles Cursor mode on/off. (Planned to move into a settings screen.) The ruler, playhead, loop
   handles and mouse mapping all follow the zoom.
 - **Overview / scrollbar strip** under the waveform (Transcribe!-style; trial feature): shows the whole file
-  with the loop region and playhead, and highlights the visible window. Drag the window to scroll, drag its
+  with the loop region, playhead and last-clicked marker, and highlights the visible window. Drag the window to scroll, drag its
   edges to zoom, click elsewhere to jump the view there, double-click to show the whole file.
 - **Accurate waveform drawing** — waveform peaks are computed in the background at several resolutions
   (finest: one min/max per 16 samples, ~0.36 ms at 44.1 kHz), so detail holds up when zoomed in. Zoom stops
@@ -55,8 +59,9 @@ architecture notes and AI-assistant guidance on this codebase.
   setting loop in/out points at the playhead, and deciding whether Play should jump into the loop when the
   playhead is outside it (today playback only loops once it passes through the region). Open question:
   whether dragging a handle should also require a modifier.
-- **Menu bar items** — a menu component exists but isn't wired up yet to control playback, looping, or
-  themes (e.g. the "Theme Picker" menu item is registered but does nothing yet).
+- **Menu bar items** — File (Open/Close), View (zoom, follow mode) and Settings (light/dark theme, Theme
+  Picker) work. The top-bar theme buttons were removed in favour of the menu. Not yet in menus: playback and
+  looping controls; the Edit menu is a placeholder.
 
 ### Planned next — flagship feature
 - **Variable-speed playback**, primarily slowing audio down without distorting pitch (time-stretching).
@@ -64,6 +69,7 @@ architecture notes and AI-assistant guidance on this codebase.
   the right approach before implementation.
 
 ### Future
+- **Settings screen** — home for preferences such as the follow mode (currently in the View menu).
 - **Sample-level zoom** — zooming past 16 samples per pixel would need raw sample reads for the visible
   window (a sample-accurate line instead of min/max columns). Not needed for transcription so far.
 - **Decide on the overview strip** — kept as a trial; may be removed or restyled.

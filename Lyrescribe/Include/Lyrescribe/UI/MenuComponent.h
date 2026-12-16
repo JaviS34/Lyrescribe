@@ -30,6 +30,9 @@ enum CommandIDs
 	zoomIn,
 	zoomOut,
 	zoomToFit,
+	followPage,
+	followContinuous,
+	followOff,
 };
 // We do not need to implement the `MenuBarComponent`,
 // it is added as a class member.

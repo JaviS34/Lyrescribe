@@ -7,7 +7,10 @@ public:
 
 	~Builder() override { stopThread(4000); }
 
-	void run() override { owner.build(*this, *reader); }
+	void run() override {
+		owner.build(*this, *reader);
+		reader.reset(); // done reading: release the file handle now rather than on the next load/clear
+	}
 
 private:
 	WaveformPeaks& owner;

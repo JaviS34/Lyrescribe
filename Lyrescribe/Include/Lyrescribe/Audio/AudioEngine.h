@@ -89,6 +89,9 @@ public:
 
 	PlaybackState getPlaybackState() const { return playbackState; }
 
+	/** Releases the current file completely (see the comment in AudioEngine.cpp). */
+	void unloadFile();
+
 
 
 

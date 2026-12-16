@@ -85,6 +85,15 @@ the file bounds and the zoom limit) and pushes it to `RulerComponent` and `Wavef
 overview/scrollbar strip, which requests changes via `onVisibleRangeRequested`). Zoom/scroll entry points:
 `zoomBy()`, `zoomToFit()`, `scrollBy()`, wheel/pinch handlers, and the View-menu commands in `MainComponent`.
 
+Follow mode (`FollowMode` page/continuous/off) is a user setting stored in `AppState` (ValueTree) and reached
+through `AppController::get/setFollowMode()`; `WaveformDisplay::followPlayhead()` applies it each frame while
+playing, and manual scrolling (wheel pan, dragging the overview window) sets it to `off`.
+
+Closing a file: `AppController::closeFile()` → `AudioEngine::unloadFile()` (stop → `transportSource.setSource
+(nullptr)` → destroy the reader source, which closes the file → clear `WaveformPeaks`) → reset `AppState` and
+controller state. Keep that order; destroying the reader source before detaching it leaves the audio thread
+with a dangling pointer.
+
 Waveform data comes from `Audio/WaveformPeaks` (replaced `juce::AudioThumbnail`): a min/max pyramid
 (16 samples/bin, x4 per level) built on a background thread from its own reader and queried with
 `getMinMax()`. Only fully built bins are read (atomic `baseBinsReady`), so drawing works while it loads.

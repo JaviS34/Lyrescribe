@@ -58,33 +58,13 @@ public:
 
 
 
-        //Open File Button
-        addAndMakeVisible(topBar);
-
-        topBar.onOpenFile([this] {
-            appController.loadFile();
-            repaint();
-        });
-
-        topBar.onLightTheme([this] {
-            appController.setLightTheme();
-            repaint();
-        });
-
-        topBar.onDarkTheme([this] {
-            appController.setDarkTheme();
-            repaint();
-        });
-
-        topBar.onThemePicker([this]() {
-            auto theme = appState.getThemeSettings();
-            if (themeWindow == nullptr)
-                themeWindow = std::make_unique<ThemeEditorWindow>(theme);
-            else {
-                themeWindow->setVisible(true);
-                themeWindow->toFront(true);
-            }
-        });
+        appState.addChangeListener(this);
+        topBar.onFollowClicked = [this] {
+            // Quick toggle between "follow cursor" and not following.
+            appController.setFollowMode(appController.getFollowMode() == FollowMode::continuous
+                                            ? FollowMode::off : FollowMode::continuous);
+        };
+        updateTopBar();
 
         //adding wav and aiff as well as the ones in Projucer setup
         formatManager.registerBasicFormats();
@@ -132,13 +112,16 @@ public:
 
 
     void changeListenerCallback(juce::ChangeBroadcaster *source) override {
-        if (source == &appController) {
-            DBG("Repainted via callback from app controller.");
-			//TODO handle this repainting somewhere else.
-			//this callback is only triggered when the file has been loaded.
+        if (source == &appController || source == &appState) {
+            updateTopBar();
+            // Menu ticks (follow mode) and enabled states (close file) may have changed.
+            appCommandManager.commandStatusChanged();
             repaint();
         }
     }
+
+    void updateTopBar();
+    void openThemeEditor();
 
 private:
 

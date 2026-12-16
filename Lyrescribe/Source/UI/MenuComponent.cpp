@@ -19,6 +19,8 @@ commandManager(command_manager) {
 	//This component should not register commands here, otherwise it'll be fragmented
 	// getting the new component to show up.
 	addAndMakeVisible(menuComponent.get());
+	// Rebuild menus when command state changes (ticks for follow mode, Close File enabled state).
+	setApplicationCommandManagerToWatch(&commandManager);
 	MenuComponent::resized(); // this is NEEDED for the first time rendering.
 
 	#if JUCE_MAC
@@ -67,6 +69,10 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 		menu.addCommandItem(&commandManager, CommandIDs::zoomIn);
 		menu.addCommandItem(&commandManager, CommandIDs::zoomOut);
 		menu.addCommandItem(&commandManager, CommandIDs::zoomToFit);
+		menu.addSeparator();
+		menu.addCommandItem(&commandManager, CommandIDs::followPage);
+		menu.addCommandItem(&commandManager, CommandIDs::followContinuous);
+		menu.addCommandItem(&commandManager, CommandIDs::followOff);
 	}
 	else if (menuName == "Settings") {
 		menu.addCommandItem(&commandManager, CommandIDs::settings);

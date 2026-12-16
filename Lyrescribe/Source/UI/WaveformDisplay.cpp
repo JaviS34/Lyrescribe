@@ -20,6 +20,7 @@ void WaveformDisplay::resized()
 	                                    LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
 	                                    false, false, true, true);
 	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
+	openFileButton.setBounds(juce::Rectangle<int>(140, 32).withCentre(waveformBox.getCentre().toInt().translated(0, 28)));
 
 	// A narrower plot raises the zoom limit; re-apply it.
 	if (!visibleRange.isEmpty())
@@ -98,6 +99,9 @@ void WaveformDisplay::mouseWheelMove(const juce::MouseEvent& e, const juce::Mous
 
 	// Plain wheel / two-finger swipe pans; horizontal motion wins when present.
 	const float delta = std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY;
+	if (delta == 0.0f)
+		return;
+	noteManualScroll();
 	scrollBy(-static_cast<double>(delta) * visibleRange.getLength() * LyreGlobals::WHEEL_SCROLL_SENSITIVITY);
 }
 
@@ -109,27 +113,51 @@ void WaveformDisplay::mouseMagnify(const juce::MouseEvent& e, float scaleFactor)
 
 void WaveformDisplay::followPlayhead()
 {
-	const bool playing = appController.getPlaybackState() == PlaybackState::Playing;
-	const bool playheadVisible = visibleRange.contains(displayedTime);
+	if (visibleRange.isEmpty() || overview.isDragging()
+	    || appController.getPlaybackState() != PlaybackState::Playing
+	    || appController.getPlayheadMode() != PlayheadMode::FollowingTransport
+	    || visibleRange.getLength() >= appState.getLoadedFileLengthSeconds())
+		return;
 
-	if (playing && !wasPlayingForFollow)
-		followEngaged = true;                // pressing Play brings the playhead back into view
-	else if (visibleRange != rangeAfterLastFollow)
-		followEngaged = playheadVisible;     // user scrolled/zoomed: only keep following if it's still on screen
-	else if (playheadVisible)
-		followEngaged = true;                // playhead walked back into the view on its own
-	wasPlayingForFollow = playing;
+	switch (appController.getFollowMode()) {
+		case FollowMode::page:
+			// Flip to the next page once playback carries the playhead out of view
+			// (Transcribe!-style; also catches loop jumps back to the start).
+			if (!visibleRange.contains(displayedTime))
+				setVisibleRange(visibleRange.movedToStartAt(displayedTime - visibleRange.getLength() * LyreGlobals::FOLLOW_PAGE_LEAD));
+			break;
+		case FollowMode::continuous:
+			// Keep the playhead centred; setVisibleRange clamps at the file's ends, so near the
+			// start/end the view stops and the playhead moves off-centre instead.
+			setVisibleRange(visibleRange.movedToStartAt(displayedTime - visibleRange.getLength() * 0.5));
+			break;
+		case FollowMode::off:
+			break;
+	}
+}
 
-	// While engaged and playing zoomed in, flip to the next page once playback carries the
-	// playhead out of view (Transcribe!-style paging; also catches loop jumps back to the start).
-	const bool canPage = followEngaged && playing && !playheadVisible && !overview.isDragging()
-	                  && !visibleRange.isEmpty()
-	                  && appController.getPlayheadMode() == PlayheadMode::FollowingTransport
-	                  && visibleRange.getLength() < appState.getLoadedFileLengthSeconds();
-	if (canPage)
-		setVisibleRange(visibleRange.movedToStartAt(displayedTime - visibleRange.getLength() * LyreGlobals::FOLLOW_PAGE_LEAD));
+void WaveformDisplay::noteManualScroll()
+{
+	if (appController.getFollowMode() != FollowMode::off)
+		appController.setFollowMode(FollowMode::off);
+}
 
-	rangeAfterLastFollow = visibleRange;
+//===================Empty state===========================================
+void WaveformDisplay::styleOpenFileButton()
+{
+	// Blend into the empty waveform: no fill, subtle outline, theme text colour.
+	const auto text = themeSettings.getText();
+	openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+	openFileButton.setColour(juce::TextButton::buttonOnColourId, juce::Colours::transparentBlack);
+	openFileButton.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.8f));
+	openFileButton.setColour(juce::TextButton::textColourOnId, text);
+	openFileButton.setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.25f));
+	openFileButton.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+}
+
+void WaveformDisplay::updateEmptyState()
+{
+	openFileButton.setVisible(!appState.getFileLoadedFlag());
 }
 
 void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)
@@ -142,6 +170,7 @@ void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)
 			visibleRangeFilePath = path;
 			setVisibleRange({ 0.0, appState.getLoadedFileLengthSeconds() });
 		}
+		updateEmptyState();
 	}
 	repaint();
 }
@@ -167,9 +196,9 @@ void WaveformDisplay::paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectang
 	g.setColour(juce::Colours::black);
 	g.strokePath(waveformOutline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
 
-	g.setColour(themeSettings.getText());
+	g.setColour(themeSettings.getText().withAlpha(0.85f));
 	g.setFont(juce::FontOptions(25.0f));
-	g.drawFittedText("No File Loaded", waveformBox.toNearestInt(), juce::Justification::centred, 1);
+	g.drawFittedText("No File Loaded", waveformBox.toNearestInt().translated(0, -18), juce::Justification::centred, 1);
 }
 
 void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>&) {

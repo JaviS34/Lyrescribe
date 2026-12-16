@@ -92,6 +92,12 @@ void WaveformOverview::paint(juce::Graphics& g) {
 		g.setColour(themeSettings.getText().withAlpha(0.7f));
 		g.drawRoundedRectangle(window, 3.0f, 1.5f);
 
+		// Last clicked position (same colour as in the main waveform)
+		if (appController.getLastPlaybackPosition() >= 0.0) {
+			g.setColour(themeSettings.getPlayhead().withHue(0.8f));
+			g.fillRect(juce::Rectangle<float>(timeToX(appController.getLastPlaybackPosition()) - 0.75f, box.getY(), 1.5f, box.getHeight()));
+		}
+
 		// Playhead
 		g.setColour(themeSettings.getPlayhead());
 		g.fillRect(juce::Rectangle<float>(timeToX(appController.getVisualPlaybackPosition()) - 0.75f, box.getY(), 1.5f, box.getHeight()));

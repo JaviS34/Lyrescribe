@@ -13,7 +13,18 @@ namespace IDs {
 	const juce::Identifier fileLoaded("fileLoaded");
 	const juce::Identifier fileLength("fileLength");
 	const juce::Identifier filePath("filePath");
+	const juce::Identifier followMode("followMode");
 }
+
+/**
+ * How the waveform view follows the playhead during playback. A user setting (lives in the
+ * ValueTree so it can move to a settings screen later).
+ */
+enum class FollowMode {
+	page = 0,       // flip to the next page when the playhead leaves the view
+	continuous = 1, // keep the playhead centred and scroll with it (except at the file's ends)
+	off = 2,        // never move the view; manual scrolling switches to this
+};
 
 /**
  * This class serves to contain state pertinent to the app as a whole: the currently
@@ -36,6 +47,7 @@ public:
 	juce::String getLoadedFileName() const;
 	double getLoadedFileLengthSeconds() const;
 	juce::String getFilePath() const;
+	FollowMode getFollowMode() const;
 	ThemeSettings getThemeSettings(){return theme;}
 
 	// ===== Setters =====
@@ -43,6 +55,7 @@ public:
 	void setLoadedFileName(const juce::String& name);
 	void setLoadedFileLength(double);
 	void setFilePath(const juce::String& path);
+	void setFollowMode(FollowMode mode);
 
 	juce::ValueTree getSettingsTree(){return appSettingsTree;}
 

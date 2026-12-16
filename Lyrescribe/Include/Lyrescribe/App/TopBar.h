@@ -2,79 +2,52 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <functional>
 #include <utility>
 
+/**
+ * Strip above the waveform: the loaded file's name (centred) and a small "Follow" toggle on the
+ * right for quickly switching the view to follow the playhead. File/theme actions live in the
+ * menu bar; opening a file from the empty state is the button inside the waveform.
+ */
 class TopBar : public juce::Component {
 public:
     TopBar() {
         addAndMakeVisible(fileInfo);
-        addAndMakeVisible(openFileButton);
-        addAndMakeVisible(lightTheme);
-        addAndMakeVisible(darkTheme);
-        addAndMakeVisible(themePicker);
-
-        openFileButton.setButtonText("Open Sound File...");
-        lightTheme.setButtonText("Light Theme");
-        darkTheme.setButtonText("Dark Theme");
-        themePicker.setButtonText("Theme Picker");
-
-        fileInfo.setText("No file loaded", juce::dontSendNotification);
         fileInfo.setJustificationType(juce::Justification::centred);
+
+        addAndMakeVisible(followButton);
+        followButton.setButtonText("Follow");
+        followButton.setTooltip("Keep the playhead centred while playing");
+        followButton.setColour(juce::TextButton::buttonOnColourId, juce::Colours::lightgreen);
+        followButton.setColour(juce::TextButton::textColourOnId, juce::Colours::black);
+        followButton.onClick = [this] {
+            if (onFollowClicked)
+                onFollowClicked();
+        };
     }
 
     void resized() override {
-        juce::Grid grid;
-        using Track = juce::Grid::TrackInfo;
-        using Px = juce::Grid::Px;
-        using Fr = juce::Grid::Fr;
-
-        grid.templateColumns = {
-                Track(Fr(4)),   // file info expands
-                Track(Fr(2)),
-                Track(Fr(1)),
-                Track(Fr(1)),
-                Track(Fr(1))
-        };
-
-        grid.templateRows = {Track(Fr(1))};
-
-        grid.items = {
-                juce::GridItem(fileInfo),
-                juce::GridItem(openFileButton),
-                juce::GridItem(lightTheme),
-                juce::GridItem(darkTheme),
-                juce::GridItem(themePicker)
-        };
-
-        grid.performLayout(getLocalBounds().reduced(5));
+        auto area = getLocalBounds().reduced(5);
+        // Small fixed-size toggle on the right; the label stays centred on the whole bar.
+        followButton.setBounds(area.removeFromRight(70).withSizeKeepingCentre(70, 24));
+        fileInfo.setBounds(getLocalBounds().reduced(80, 5));
     }
 
     // === Public API (this is the only way MainComponent talks to it) ===
 
-    void setFileInfoText(const juce::String &text) {
+    void setFileInfoText(const juce::String& text) {
         fileInfo.setText(text, juce::dontSendNotification);
     }
 
-    void onOpenFile(std::function<void()> fn) {
-        openFileButton.onClick = std::move(fn);
+    /** Lit when the view is in "follow cursor" (continuous) mode. */
+    void setFollowActive(bool active) {
+        followButton.setToggleState(active, juce::dontSendNotification);
     }
 
-    void onLightTheme(std::function<void()> fn) {
-        lightTheme.onClick = std::move(fn);
-    }
-
-    void onDarkTheme(std::function<void()> fn) {
-        darkTheme.onClick = std::move(fn);
-    }
-
-    void onThemePicker(std::function<void()> fn) {
-        themePicker.onClick = std::move(fn);
-    }
+    std::function<void()> onFollowClicked;
 
 private:
     juce::Label fileInfo;
-    juce::TextButton openFileButton;
-    juce::TextButton lightTheme;
-    juce::TextButton darkTheme;
-    juce::TextButton themePicker;
+    juce::TextButton followButton;
 };

@@ -34,6 +34,9 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
     commands.add(CommandIDs::zoomIn);
     commands.add(CommandIDs::zoomOut);
     commands.add(CommandIDs::zoomToFit);
+    commands.add(CommandIDs::followPage);
+    commands.add(CommandIDs::followContinuous);
+    commands.add(CommandIDs::followOff);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -50,6 +53,8 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
 			break;
 		case CommandIDs::closeFile:
 			result.setInfo ("Close File", "Closes the current file", "Transport", 0);
+			result.addDefaultKeypress ('w', juce::ModifierKeys::commandModifier);
+			result.setActive (appController.getLoadedFileFlag());
 			break;
 		case CommandIDs::closeApp:
 			result.setInfo ("Exit", "Closes the current app instance", "Application", 0);
@@ -66,8 +71,6 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
             result.setInfo("Light Theme", "Applies the light theme", "Graphics", 0);
             break;
         case CommandIDs::themePicker:
-            // Registered in getAllCommands, so it needs info (empty names trip a JUCE assertion).
-            // TODO not yet handled in perform(): the menu item currently does nothing.
             result.setInfo("Theme Picker", "Opens the theme editor", "Graphics", 0);
             break;
         case CommandIDs::zoomIn:
@@ -81,6 +84,18 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
         case CommandIDs::zoomToFit:
             result.setInfo("Zoom to Fit", "Shows the whole file", "View", 0);
             result.addDefaultKeypress('0', juce::ModifierKeys::commandModifier);
+            break;
+        case CommandIDs::followPage:
+            result.setInfo("Follow: Page", "Flip to the next page when the playhead leaves the view", "View", 0);
+            result.setTicked(appController.getFollowMode() == FollowMode::page);
+            break;
+        case CommandIDs::followContinuous:
+            result.setInfo("Follow: Cursor (centred)", "Keep the playhead centred and scroll with it", "View", 0);
+            result.setTicked(appController.getFollowMode() == FollowMode::continuous);
+            break;
+        case CommandIDs::followOff:
+            result.setInfo("Follow: Off", "Never move the view during playback", "View", 0);
+            result.setTicked(appController.getFollowMode() == FollowMode::off);
             break;
         default:
 			break;
@@ -100,7 +115,19 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 			appController.loadFile();
 			break;
 		case CommandIDs::closeFile:
-			//mainComponent.closeFile();
+			closeFile();
+			break;
+		case CommandIDs::themePicker:
+			openThemeEditor();
+			break;
+		case CommandIDs::followPage:
+			appController.setFollowMode(FollowMode::page);
+			break;
+		case CommandIDs::followContinuous:
+			appController.setFollowMode(FollowMode::continuous);
+			break;
+		case CommandIDs::followOff:
+			appController.setFollowMode(FollowMode::off);
 			break;
         case CommandIDs::darkTheme:
             appController.setDarkTheme();
@@ -134,11 +161,21 @@ void MainComponent::paint(juce::Graphics& g) {
 
 	// (Our component is opaque, so we must completely fill the background with a solid colour)
 	g.fillAll(appState.getThemeSettings().getBackground());
-	if(appController.getLoadedFileFlag()){
-		topBar.setFileInfoText(appState.getLoadedFileName());
-	}
-	else{
-		topBar.setFileInfoText("Select a file to display.");
+}
+
+void MainComponent::updateTopBar() {
+	// Empty state shows nothing here; the "Open File..." button sits in the waveform instead.
+	topBar.setFileInfoText(appController.getLoadedFileFlag() ? appState.getLoadedFileName() : juce::String());
+	topBar.setFollowActive(appController.getFollowMode() == FollowMode::continuous);
+}
+
+void MainComponent::openThemeEditor() {
+	auto theme = appState.getThemeSettings();
+	if (themeWindow == nullptr)
+		themeWindow = std::make_unique<ThemeEditorWindow>(theme);
+	else {
+		themeWindow->setVisible(true);
+		themeWindow->toFront(true);
 	}
 }
 
@@ -181,7 +218,7 @@ void MainComponent::parentHierarchyChanged()
 }
 
 void MainComponent::closeFile() {
-	//TODO find out how to properly close a file
+	appController.closeFile();
 }
 
 bool MainComponent::keyPressed (const juce::KeyPress& k){

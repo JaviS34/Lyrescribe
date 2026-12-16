@@ -154,5 +154,27 @@ bool AudioEngine::loadFile(const juce::File& file)
 	return false;
 }
 
+/**
+ * Closing a file = undoing everything loadFile() set up, in the reverse order:
+ *  1. stop the transport so the audio thread stops pulling samples;
+ *  2. detach the transport from the reader source (setSource(nullptr) takes the transport's
+ *     lock, so the audio callback can never touch the source after this returns);
+ *  3. destroy the AudioFormatReaderSource - it owns the AudioFormatReader, which owns the
+ *     file stream, so this is what actually releases the file handle;
+ *  4. clear the waveform peaks (stops their background reader thread, frees the memory);
+ *  5. reset our own bookkeeping and tell listeners.
+ * Doing (3) before (2) would leave the audio thread holding a dangling pointer.
+ */
+void AudioEngine::unloadFile()
+{
+	transportSource.stop();
+	transportSource.setSource(nullptr);
+	readerSource.reset();
+	waveformPeaks.clear();
 
-
+	fileLoaded = false;
+	fileName = {};
+	fileLengthInSeconds = 0.0;
+	playbackState = PlaybackState::Stopped;
+	sendChangeMessage();
+}

@@ -41,12 +41,23 @@ public:
 		//TODO review whether this is the right solution to things
 		addAndMakeVisible(rulerComponent);
 		addAndMakeVisible(overview);
-		overview.onVisibleRangeRequested = [this](juce::Range<double> r) { setVisibleRange(r); };
+		overview.onVisibleRangeRequested = [this](juce::Range<double> r) {
+			// Same length = the window was moved (scroll), different = an edge was dragged (zoom).
+			if (r.getLength() == visibleRange.getLength())
+				noteManualScroll();
+			setVisibleRange(r);
+		};
+
+		// Empty-state "Open File..." button, centred under the "No File Loaded" text.
+		addChildComponent(openFileButton);
+		openFileButton.onClick = [this] { appController.loadFile(); };
+		styleOpenFileButton();
 		setWantsKeyboardFocus(false);
 		appState.addChangeListener(this);
 		peaks.addChangeListener(this);
 		startTimerHz(160);
-		themeSettings.onChange = [this] {repaint();};
+		themeSettings.onChange = [this] { styleOpenFileButton(); repaint(); };
+		updateEmptyState();
 	}
 
 	~WaveformDisplay() override {
@@ -152,13 +163,13 @@ private:
 	juce::Range<float> plotPixels() const { return { plotArea.getX(), plotArea.getRight() }; }
 	double getMinVisibleLength() const;
 	void followPlayhead();
+	/** Manual scrolling turns following off (FollowMode::off) so the view never fights the user. */
+	void noteManualScroll();
 
-	// Auto-follow state. Following disengages when the user scrolls/zooms the playhead out of
-	// view (so it doesn't fight them) and re-engages when the playhead comes back into view or
-	// playback starts.
-	bool followEngaged = true;
-	bool wasPlayingForFollow = false;
-	juce::Range<double> rangeAfterLastFollow; // to tell user view changes from our own paging
+	//================Empty state ========================
+	juce::TextButton openFileButton { "Open File..." };
+	void styleOpenFileButton();
+	void updateEmptyState();
 	float timeToX(double seconds) const;
 	double xToTime(float mouseX) const;
 

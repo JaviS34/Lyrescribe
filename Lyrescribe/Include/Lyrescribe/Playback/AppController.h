@@ -46,6 +46,11 @@ public:
 	void timeLabelEdited(const juce::String& newTime) const;
 
 	void loadFile();
+	/** Closes the loaded file and returns the app to its empty state. */
+	void closeFile();
+
+	FollowMode getFollowMode() const { return appState.getFollowMode(); }
+	void setFollowMode(FollowMode mode) { appState.setFollowMode(mode); }
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
 	void pausePlayback() const;

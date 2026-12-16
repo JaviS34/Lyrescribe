@@ -25,7 +25,7 @@ namespace LyreGlobals {
 	static constexpr float LOOP_HANDLE_FLAG_SIZE = 7.0f;     // px size of the flag drawn atop each handle
 	static constexpr double DEFAULT_LOOP_LENGTH = 10.0;      // seconds; region created on file load
 	//Overview / zoom====================================================================
-	static constexpr int OVERVIEW_HEIGHT = 44;
+	static constexpr int OVERVIEW_HEIGHT = 35;
 	static constexpr int OVERVIEW_GAP = 6;                     // space between waveform and overview strip
 	static constexpr float OVERVIEW_EDGE_HIT_WIDTH = 5.0f;     // px either side of a window edge that grabs it
 	static constexpr double MIN_VISIBLE_SECONDS = 0.05;        // floor on the zoom limit
