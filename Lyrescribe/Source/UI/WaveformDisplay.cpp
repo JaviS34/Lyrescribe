@@ -83,7 +83,7 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 
 	//Loop region tint, behind the waveform so the waveform stays crisp
 	if (appController.hasLoopRegion() && !visibleRange.isEmpty()) {
-		const auto loopColour = themeSettings.getAccent().withMultipliedAlpha(appController.getLoopingFlag() ? 1.0f : 0.45f);
+		const auto loopColour = themeSettings.getLoopColour(appController.getLoopingFlag());
 		const float x1 = timeToX(appController.getLoopStartPosition());
 		const float x2 = timeToX(appController.getLoopEndPosition());
 		g.setColour(loopColour.withMultipliedAlpha(0.15f));

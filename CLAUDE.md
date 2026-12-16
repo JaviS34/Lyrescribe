@@ -88,8 +88,10 @@ range + `TimeAxis` rather than its own math. Layout lives in `WaveformDisplay::r
 The ruler sits flush on the waveform: the ruler has a square, borderless bottom and the waveform's top border
 is the divider; both use half-pixel-inset boxes so 1px borders are crisp.
 
-Loop region: the ruler handles loop interaction (create/drag handles/double-click clear) and calls
-`AppController::setLoopRegion()` / `clearLoopRegion()`; start == end means "no region" (`hasLoopRegion()`).
+Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The
+ruler handles loop interaction (see `RulerComponent`'s class comment for the gesture map: plain click seeks,
+drag inside moves, handles resize, Cmd-gestures redefine) via `setLoopRegion()` / `moveLoopRegion()`; ruler
+gestures never toggle looping. Colours come from `ThemeSettings::getLoopColour(isLooping)` (accent vs grey).
 Loop state still lives as plain fields on `AppController` (see the known inconsistency above). The Loop
 button mirrors `getLoopingFlag()` via PlaybackControls' timer, so code may change the flag directly.
 

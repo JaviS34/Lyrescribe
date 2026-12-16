@@ -17,11 +17,14 @@
  * setVisibleRange(), so zooming the waveform automatically rescales the ruler. Tick
  * spacing is picked from a table of "nice" steps (10 ms .. 1 h) so labels never crowd.
  *
- * Interaction (loop region lives in AppController):
- *   - drag on empty ruler   -> create a loop region and turn looping on
- *   - drag a handle         -> move that edge (dragging past the other edge swaps them)
- *   - click without a drag  -> seek, same as clicking the waveform
- *   - double-click          -> clear the loop region
+ * Interaction (loop region lives in AppController; it always exists once a file is loaded):
+ *   - click / drag outside the region -> seek / scrub, same as the waveform
+ *   - drag inside the region          -> move the whole region (a click without a drag seeks)
+ *   - drag a handle                   -> resize that edge (dragging past the other edge swaps them)
+ *   - Cmd + drag                      -> draw a new loop region
+ *   - Cmd + click / Cmd + Shift+click -> set loop start / loop end at that point
+ * None of these toggle looping itself; that's the Loop button. Handles are drawn in the accent
+ * colour while looping is on and greyed out while it's off.
  *
  * Layout contract: the ruler spans the same x/width as WaveformDisplay and maps time into
  * getPlotPixels(), which uses the same inset as WaveformDisplay's plot area. Its bottom
@@ -70,10 +73,12 @@ public:
 		g.strokePath(outline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
 	}
 
-	//==========================Mouse: loop handles / seek===========================
-	void mouseMove(const juce::MouseEvent& e) override {
-		setMouseCursor(handleAt(e.position.x) != Handle::none ? juce::MouseCursor::LeftRightResizeCursor
-		                                                      : juce::MouseCursor::NormalCursor);
+	//==========================Mouse: seek / loop region===========================
+	void mouseMove(const juce::MouseEvent& e) override { updateCursor(e.position.x, e.mods); }
+
+	void modifierKeysChanged(const juce::ModifierKeys& mods) override {
+		if (isMouseOver())
+			updateCursor(static_cast<float>(getMouseXYRelative().x), mods);
 	}
 
 	void mouseExit(const juce::MouseEvent&) override {
@@ -85,56 +90,100 @@ public:
 		if (!canInteract() || !e.mods.isLeftButtonDown())
 			return;
 
+		const double t = xToTime(e.position.x);
+
+		if (e.mods.isCommandDown()) {
+			// Cmd: redefine the loop. Drag draws a new region; a click sets one edge (see mouseUp).
+			fixedEdgeTime = t;
+			dragState = DragState::pendingLoopEdit;
+			return;
+		}
+
 		switch (handleAt(e.position.x)) {
 			case Handle::start:
-				// Grabbed the start handle: the end edge stays put while dragging.
+				// Resizing from the start handle: the end edge stays put.
 				fixedEdgeTime = appController.getLoopEndPosition();
-				dragState = DragState::dragging;
-				break;
+				dragState = DragState::resizingLoop;
+				return;
 			case Handle::end:
 				fixedEdgeTime = appController.getLoopStartPosition();
-				dragState = DragState::dragging;
-				break;
+				dragState = DragState::resizingLoop;
+				return;
 			case Handle::none:
-				// Might become a new loop (drag) or a seek (click); decided once the mouse moves.
-				fixedEdgeTime = xToTime(e.position.x);
-				dragState = DragState::pendingClick;
 				break;
 		}
+
+		if (isInsideLoop(e.position.x)) {
+			// Might move the region (drag) or seek (click); decided once the mouse moves.
+			grabOffset = t - appController.getLoopStartPosition();
+			dragState = DragState::pendingLoopMove;
+			return;
+		}
+
+		// Outside the region: behave exactly like the waveform (seek / scrub).
+		appController.beginMouseScrub(t);
+		dragState = DragState::scrubbing;
 	}
 
 	void mouseDrag(const juce::MouseEvent& e) override {
-		if (dragState == DragState::idle)
-			return;
+		const double t = xToTime(e.position.x);
+		const bool pastThreshold = e.getDistanceFromDragStart() >= LyreGlobals::RULER_DRAG_THRESHOLD;
 
-		if (dragState == DragState::pendingClick) {
-			if (e.getDistanceFromDragStart() < LyreGlobals::RULER_DRAG_THRESHOLD)
+		switch (dragState) {
+			case DragState::idle:
 				return;
-			dragState = DragState::dragging;
-			appController.setLoopingFlag(true); // a freshly drawn loop should loop
+			case DragState::scrubbing:
+				appController.updateMouseScrub(t);
+				return;
+			case DragState::pendingLoopEdit:
+				if (!pastThreshold)
+					return;
+				dragState = DragState::resizingLoop; // Cmd+drag: anchor is the mouse-down point
+				break;
+			case DragState::pendingLoopMove:
+				if (!pastThreshold)
+					return;
+				dragState = DragState::movingLoop;
+				break;
+			case DragState::movingLoop:
+			case DragState::resizingLoop:
+				break;
 		}
 
-		// One rule for creating and resizing: region spans the fixed edge and the mouse.
-		const double t = xToTime(e.position.x);
-		appController.setLoopRegion(juce::jmin(t, fixedEdgeTime), juce::jmax(t, fixedEdgeTime));
+		if (dragState == DragState::movingLoop)
+			appController.moveLoopRegion(t - grabOffset);
+		else
+			// Region spans the fixed edge and the mouse; crossing the fixed edge swaps sides.
+			appController.setLoopRegion(juce::jmin(t, fixedEdgeTime), juce::jmax(t, fixedEdgeTime));
 		repaint();
 	}
 
 	void mouseUp(const juce::MouseEvent& e) override {
-		if (dragState == DragState::pendingClick) {
-			// Plain click on the ruler: seek there, the same way clicking the waveform does.
-			const double t = xToTime(e.position.x);
-			appController.beginMouseScrub(t);
-			appController.endMouseScrub(t);
+		const double t = xToTime(e.position.x);
+		switch (dragState) {
+			case DragState::scrubbing:
+				appController.endMouseScrub(t);
+				break;
+			case DragState::pendingLoopMove:
+				// Clicked inside the region without dragging: seek there.
+				appController.beginMouseScrub(t);
+				appController.endMouseScrub(t);
+				break;
+			case DragState::pendingLoopEdit:
+				// Cmd+click sets the loop start, Cmd+Shift+click the loop end.
+				if (e.mods.isShiftDown())
+					appController.setLoopRegion(appController.getLoopStartPosition(), t);
+				else
+					appController.setLoopRegion(t, appController.getLoopEndPosition());
+				repaint();
+				break;
+			case DragState::idle:
+			case DragState::movingLoop:
+			case DragState::resizingLoop:
+				break;
 		}
 		dragState = DragState::idle;
-	}
-
-	void mouseDoubleClick(const juce::MouseEvent&) override {
-		if (!canInteract())
-			return;
-		appController.clearLoopRegion();
-		repaint();
+		updateCursor(e.position.x, e.mods);
 	}
 
 private:
@@ -152,7 +201,14 @@ private:
 	};
 
 	enum class Handle { none, start, end };
-	enum class DragState { idle, pendingClick, dragging };
+	enum class DragState {
+		idle,
+		scrubbing,       // plain click/drag outside the loop region
+		pendingLoopMove, // pressed inside the region; becomes movingLoop on drag, a seek on release
+		movingLoop,
+		resizingLoop,    // dragging a handle, or Cmd+dragging a new region
+		pendingLoopEdit, // Cmd held; becomes resizingLoop on drag, sets one edge on release
+	};
 
 	// Half-pixel inset so 1px borders land on whole pixels; height runs past the bottom edge.
 	juce::Rectangle<float> getBox() const {
@@ -173,6 +229,25 @@ private:
 	}
 
 	bool canInteract() const { return appState.getFileLoadedFlag() && !visibleRange.isEmpty(); }
+
+	bool isInsideLoop(float x) const {
+		return canInteract() && appController.hasLoopRegion()
+		    && x > timeToX(appController.getLoopStartPosition())
+		    && x < timeToX(appController.getLoopEndPosition());
+	}
+
+	void updateCursor(float x, const juce::ModifierKeys& mods) {
+		if (!canInteract())
+			setMouseCursor(juce::MouseCursor::NormalCursor);
+		else if (mods.isCommandDown())
+			setMouseCursor(juce::MouseCursor::CrosshairCursor);
+		else if (handleAt(x) != Handle::none)
+			setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+		else if (isInsideLoop(x))
+			setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+		else
+			setMouseCursor(juce::MouseCursor::NormalCursor);
+	}
 
 	Handle handleAt(float x) const {
 		if (!canInteract() || !appController.hasLoopRegion())
@@ -199,7 +274,7 @@ private:
 	}
 
 	juce::Colour loopColour() const {
-		return themeSettings.getAccent().withMultipliedAlpha(appController.getLoopingFlag() ? 1.0f : 0.45f);
+		return themeSettings.getLoopColour(appController.getLoopingFlag());
 	}
 
 	void paintLoopBand(juce::Graphics& g) const {
@@ -292,7 +367,8 @@ private:
 	juce::Range<double> visibleRange;
 
 	DragState dragState = DragState::idle;
-	double fixedEdgeTime = 0.0; // the loop edge that stays put during a drag
+	double fixedEdgeTime = 0.0; // the loop edge that stays put while resizing / Cmd+dragging
+	double grabOffset = 0.0;    // mouse time minus loop start when a region move began
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RulerComponent)
 };

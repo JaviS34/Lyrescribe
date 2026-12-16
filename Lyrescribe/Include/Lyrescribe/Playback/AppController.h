@@ -105,6 +105,11 @@ public:
 	void setLoopRegion(double start, double end);
 	//Removes the loop region and turns looping off.
 	void clearLoopRegion();
+	//Puts the loop region at its default spot (start of the file) with looping off.
+	//Called on file load so the loop handles are always visible.
+	void resetLoopRegion();
+	//Moves the region to start at newStart, keeping its length and staying inside the file.
+	void moveLoopRegion(double newStart);
 
 	void setDarkTheme()
 	{

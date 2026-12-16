@@ -22,10 +22,14 @@ architecture notes and AI-assistant guidance on this codebase.
   hour, decimals when zoomed in) plus minor ticks, automatically spaced so labels never crowd. The ruler and
   waveform form one panel (rounded outer corners, square shared edge). Clicking the ruler seeks, like
   clicking the waveform.
-- **Loop region handles on the ruler** — drag across empty ruler space to create a loop (this also turns
-  looping on), drag either handle to adjust it (dragging one past the other swaps them), double-click the
-  ruler to clear it. The region is shaded on the ruler and tinted across the waveform; it's drawn dimmer
-  while looping is off. The Loop button toggles looping for the current region and stays in sync with it.
+- **Loop region on the ruler** — a loop region always exists once a file is loaded (defaults to the first
+  10 s) and its handles are always visible: drawn in the accent colour while looping is on, greyed out while
+  it's off. The Loop button is the only thing that turns looping on/off. Ruler mouse controls:
+  - click / drag outside the region: seek / scrub, same as the waveform (keeps playing if playing)
+  - drag inside the region: move the whole region (a click without dragging seeks there)
+  - drag a handle: resize that edge (dragging past the other edge swaps them)
+  - **Cmd + drag**: draw a new loop region
+  - **Cmd + click** / **Cmd + Shift + click**: set the loop start / loop end at that point
 - Keyboard playback control (space to toggle playback, arrow keys to scrub/seek)
 - Playback controls: volume, and a choice of where playback starts from (beginning / current position / marker)
 
@@ -36,9 +40,10 @@ architecture notes and AI-assistant guidance on this codebase.
 - **Timeline ruler** — the seconds ruler is done (see above). Still planned: a second ruler marked in bars.
   Each ruler should be independently toggleable, with both able to be shown at once, though one must always
   be active.
-- **Looping** — handles and playback looping work (see above). Not yet: keyboard shortcuts for setting loop
-  in/out points, moving the whole region by dragging its middle, and deciding whether Play should jump into
-  the loop when the playhead is outside it (today playback only loops once it passes through the region).
+- **Looping** — region editing and playback looping work (see above). Not yet: keyboard shortcuts for
+  setting loop in/out points at the playhead, and deciding whether Play should jump into the loop when the
+  playhead is outside it (today playback only loops once it passes through the region). Open question:
+  whether dragging a handle should also require a modifier.
 - **Menu bar items** — a menu component exists but isn't wired up yet to control playback, looping, or
   themes (e.g. the "Theme Picker" menu item is registered but does nothing yet).
 

@@ -23,6 +23,7 @@ namespace LyreGlobals {
 	//Loop region========================================================================
 	static constexpr float LOOP_HANDLE_HIT_WIDTH = 6.0f;     // px either side of a handle that grabs it
 	static constexpr float LOOP_HANDLE_FLAG_SIZE = 7.0f;     // px size of the flag drawn atop each handle
+	static constexpr double DEFAULT_LOOP_LENGTH = 10.0;      // seconds; region created on file load
 	//Playhead===========================================================================
 	static constexpr int PLAY_HEAD_THICKNESS = 3;
 

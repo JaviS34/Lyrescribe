@@ -137,6 +137,12 @@ public:
 		setColour(ThemeIDs::waveform, c);
 	}
 
+	// Loop region/handle colour: the accent while looping is on, a neutral "disabled" grey while off.
+	juce::Colour getLoopColour(bool loopingEnabled) const
+	{
+		return loopingEnabled ? getAccent() : getText().withSaturation(0.0f).withMultipliedAlpha(0.45f);
+	}
+
 	juce::Colour getPlayhead() const
 	{
 		return getColour(ThemeIDs::playhead);

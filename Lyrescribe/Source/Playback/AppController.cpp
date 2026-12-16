@@ -267,7 +267,7 @@ void AppController::loadFile() {
                 appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
                 appState.setFilePath(file.getFullPathName());
                 lastClickedPlaybackPosition = -1.0;
-                clearLoopRegion();
+                resetLoopRegion();
                 sendChangeMessage();
             }
         }
@@ -396,4 +396,17 @@ void AppController::clearLoopRegion() {
     loopEndPosition   = 0.0;
     isLooping         = false;
     insideLoopRegion  = false;
+}
+
+void AppController::resetLoopRegion() {
+    const double fileLength = appState.getLoadedFileLengthSeconds();
+    setLoopRegion(0.0, juce::jmin(LyreGlobals::DEFAULT_LOOP_LENGTH, fileLength));
+    isLooping = false;
+}
+
+void AppController::moveLoopRegion(double newStart) {
+    const double length = loopEndPosition - loopStartPosition;
+    const double fileLength = appState.getLoadedFileLengthSeconds();
+    newStart = juce::jlimit(0.0, juce::jmax(0.0, fileLength - length), newStart);
+    setLoopRegion(newStart, newStart + length);
 }
