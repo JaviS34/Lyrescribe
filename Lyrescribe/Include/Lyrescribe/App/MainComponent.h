@@ -150,7 +150,7 @@ private:
     // WATCH THE ORDER - stuff relies on each other
     juce::ApplicationCommandManager appCommandManager; // must precede AppController, which holds a reference to it
     AppState appState;                  // 1. Initialized first - State and update container
-    AudioEngine audioEngine;            // 2. Uses thumbnail/formatManager
+    AudioEngine audioEngine;            // 2. Uses waveformPeaks/formatManager
     AppController appController;        // 3. Uses appState & audioEngine
     PlaybackControls playbackControls;  // 4. Uses appState & appController
     WaveformDisplay waveformDisplay;    // 5. Uses appState & appController

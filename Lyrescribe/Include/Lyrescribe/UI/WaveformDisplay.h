@@ -98,7 +98,7 @@ private:
 	void paint(juce::Graphics& g) override {
 		//Our bounds for the waveform
 		auto thumbnailBounds = getLocalBounds();
-		// Check if file is loaded via our appState (can also use thumbnail.getNumChannels() == 0)
+		// Check if file is loaded via our appState (can also use peaks.getNumChannels() == 0)
 		if (!appState.getFileLoadedFlag()) {
 			paintIfNoFileLoaded(g, thumbnailBounds);
 		}
@@ -109,7 +109,7 @@ private:
 
 	void paintIfNoFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
 	void paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle<int>& thumbnailBounds);
-	//in case the thumbnail changes
+	//in case the peak data or loaded file changes
 	void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 	void applyTheme(const ThemeSettings& t)
 	{
