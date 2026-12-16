@@ -24,6 +24,15 @@ namespace LyreGlobals {
 	static constexpr float LOOP_HANDLE_HIT_WIDTH = 6.0f;     // px either side of a handle that grabs it
 	static constexpr float LOOP_HANDLE_FLAG_SIZE = 7.0f;     // px size of the flag drawn atop each handle
 	static constexpr double DEFAULT_LOOP_LENGTH = 10.0;      // seconds; region created on file load
+	//Overview / zoom====================================================================
+	static constexpr int OVERVIEW_HEIGHT = 44;
+	static constexpr int OVERVIEW_GAP = 6;                     // space between waveform and overview strip
+	static constexpr float OVERVIEW_EDGE_HIT_WIDTH = 5.0f;     // px either side of a window edge that grabs it
+	static constexpr double MIN_VISIBLE_SECONDS = 0.05;        // floor on the zoom limit
+	static constexpr double KEY_ZOOM_STEP = 2.0;               // Cmd+= / Cmd+- zoom factor
+	static constexpr double WHEEL_ZOOM_SENSITIVITY = 4.0;      // Cmd+wheel: zoom factor 2^(-deltaY * this)
+	static constexpr double WHEEL_SCROLL_SENSITIVITY = 0.5;    // wheel pan: fraction of the view per unit delta
+	static constexpr double FOLLOW_PAGE_LEAD = 0.02;           // when paging, playhead lands this far into the view
 	//Playhead===========================================================================
 	static constexpr int PLAY_HEAD_THICKNESS = 3;
 

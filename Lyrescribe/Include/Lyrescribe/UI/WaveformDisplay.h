@@ -18,6 +18,8 @@
 #include "Playback/AppController.h"
 #include "UI/RulerComponent.h"
 #include "UI/TimeAxis.h"
+#include "UI/WaveformOverview.h"
+#include "Audio/WaveformPeaks.h"
 
 #include "Platform/Haptics.h"
 
@@ -28,25 +30,28 @@ class WaveformDisplay : public juce::Component,
 	public juce::Timer
 {
 public:
-	WaveformDisplay(AppState& settings, AppController& controller, juce::AudioThumbnail& thumbnailIn):
+	WaveformDisplay(AppState& settings, AppController& controller, WaveformPeaks& peaksIn):
 	appState(settings),
 	appController(controller),
-	thumbnail(thumbnailIn),
+	peaks(peaksIn),
 	themeSettings(appState.getThemeSettings()),
-	rulerComponent(settings, controller)
+	rulerComponent(settings, controller),
+	overview(settings, controller, peaksIn)
 	{
 		//TODO review whether this is the right solution to things
 		addAndMakeVisible(rulerComponent);
+		addAndMakeVisible(overview);
+		overview.onVisibleRangeRequested = [this](juce::Range<double> r) { setVisibleRange(r); };
 		setWantsKeyboardFocus(false);
 		appState.addChangeListener(this);
-		thumbnail.addChangeListener(this);
+		peaks.addChangeListener(this);
 		startTimerHz(160);
 		themeSettings.onChange = [this] {repaint();};
 	}
 
 	~WaveformDisplay() override {
 		appState.removeChangeListener(this);
-		thumbnail.removeChangeListener(this);
+		peaks.removeChangeListener(this);
 	}
 
 	void timerCallback() override;
@@ -70,12 +75,24 @@ public:
 	void setVisibleRange(juce::Range<double> newRange);
 	juce::Range<double> getVisibleRange() const { return visibleRange; }
 
+	//================Zoom / scroll =======================
+	/** factor < 1 zooms in, > 1 zooms out; anchorTime stays at the same screen position. */
+	void zoomBy(double factor, double anchorTime);
+	void zoomToFit();
+	void scrollBy(double seconds);
+	/** Where keyboard zoom centres: the playhead if it's on screen, else the middle of the view. */
+	double getZoomAnchor() const;
+
+	void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
+	void mouseMagnify(const juce::MouseEvent& e, float scaleFactor) override;
+
 private:
 	AppState& appState;
 	AppController& appController;
-	juce::AudioThumbnail& thumbnail;
+	WaveformPeaks& peaks;
 	ThemeSettings themeSettings;
 	RulerComponent rulerComponent;
+	WaveformOverview overview;
 
 
 	void paint(juce::Graphics& g) override {
@@ -133,6 +150,8 @@ private:
 	juce::String visibleRangeFilePath;  // file the current visibleRange was reset for
 
 	juce::Range<float> plotPixels() const { return { plotArea.getX(), plotArea.getRight() }; }
+	double getMinVisibleLength() const;
+	void followPlayhead();
 	float timeToX(double seconds) const;
 	double xToTime(float mouseX) const;
 

@@ -31,6 +31,9 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
     commands.add(CommandIDs::darkTheme);
     commands.add(CommandIDs::lightTheme);
     commands.add(CommandIDs::themePicker);
+    commands.add(CommandIDs::zoomIn);
+    commands.add(CommandIDs::zoomOut);
+    commands.add(CommandIDs::zoomToFit);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -67,6 +70,18 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
             // TODO not yet handled in perform(): the menu item currently does nothing.
             result.setInfo("Theme Picker", "Opens the theme editor", "Graphics", 0);
             break;
+        case CommandIDs::zoomIn:
+            result.setInfo("Zoom In", "Zooms the waveform in", "View", 0);
+            result.addDefaultKeypress('=', juce::ModifierKeys::commandModifier);
+            break;
+        case CommandIDs::zoomOut:
+            result.setInfo("Zoom Out", "Zooms the waveform out", "View", 0);
+            result.addDefaultKeypress('-', juce::ModifierKeys::commandModifier);
+            break;
+        case CommandIDs::zoomToFit:
+            result.setInfo("Zoom to Fit", "Shows the whole file", "View", 0);
+            result.addDefaultKeypress('0', juce::ModifierKeys::commandModifier);
+            break;
         default:
 			break;
 	}
@@ -92,6 +107,15 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
             break;
         case CommandIDs::lightTheme:
             appController.setLightTheme();
+            break;
+        case CommandIDs::zoomIn:
+            waveformDisplay.zoomBy(1.0 / LyreGlobals::KEY_ZOOM_STEP, waveformDisplay.getZoomAnchor());
+            break;
+        case CommandIDs::zoomOut:
+            waveformDisplay.zoomBy(LyreGlobals::KEY_ZOOM_STEP, waveformDisplay.getZoomAnchor());
+            break;
+        case CommandIDs::zoomToFit:
+            waveformDisplay.zoomToFit();
             break;
 		case CommandIDs::closeApp:
 			//mainComponent.closeFile();

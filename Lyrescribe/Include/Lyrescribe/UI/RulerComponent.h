@@ -18,7 +18,7 @@
  * spacing is picked from a table of "nice" steps (10 ms .. 1 h) so labels never crowd.
  *
  * Interaction (loop region lives in AppController; it always exists once a file is loaded):
- *   - click / drag outside the region -> seek / scrub, same as the waveform
+ *   - click / drag outside the region -> nothing (seeking is done on the waveform)
  *   - drag inside the region          -> move the whole region (a click without a drag seeks)
  *   - drag a handle                   -> resize that edge (dragging past the other edge swaps them)
  *   - Cmd + drag                      -> draw a new loop region
@@ -120,9 +120,7 @@ public:
 			return;
 		}
 
-		// Outside the region: behave exactly like the waveform (seek / scrub).
-		appController.beginMouseScrub(t);
-		dragState = DragState::scrubbing;
+		// Outside the region without a modifier: intentionally does nothing (no seek, no playback).
 	}
 
 	void mouseDrag(const juce::MouseEvent& e) override {
@@ -131,9 +129,6 @@ public:
 
 		switch (dragState) {
 			case DragState::idle:
-				return;
-			case DragState::scrubbing:
-				appController.updateMouseScrub(t);
 				return;
 			case DragState::pendingLoopEdit:
 				if (!pastThreshold)
@@ -161,9 +156,6 @@ public:
 	void mouseUp(const juce::MouseEvent& e) override {
 		const double t = xToTime(e.position.x);
 		switch (dragState) {
-			case DragState::scrubbing:
-				appController.endMouseScrub(t);
-				break;
 			case DragState::pendingLoopMove:
 				// Clicked inside the region without dragging: seek there.
 				appController.beginMouseScrub(t);
@@ -203,7 +195,6 @@ private:
 	enum class Handle { none, start, end };
 	enum class DragState {
 		idle,
-		scrubbing,       // plain click/drag outside the loop region
 		pendingLoopMove, // pressed inside the region; becomes movingLoop on drag, a seek on release
 		movingLoop,
 		resizingLoop,    // dragging a handle, or Cmd+dragging a new region

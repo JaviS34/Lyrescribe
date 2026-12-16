@@ -73,9 +73,11 @@ set(SourceFiles
   Lyrescribe/Source/App/MainComponent.cpp
   Lyrescribe/Source/State/AppState.cpp
   Lyrescribe/Source/Audio/AudioEngine.cpp
+  Lyrescribe/Source/Audio/WaveformPeaks.cpp
   Lyrescribe/Source/Playback/AppController.cpp
   Lyrescribe/Source/UI/PlaybackControls.cpp
   Lyrescribe/Source/UI/WaveformDisplay.cpp
+  Lyrescribe/Source/UI/WaveformOverview.cpp
   Lyrescribe/Source/UI/MenuComponent.cpp
   Lyrescribe/Source/Util/TimeFormat.cpp
 
@@ -89,6 +91,7 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/State/Project.h
 
   Lyrescribe/Include/Lyrescribe/Audio/AudioEngine.h
+  Lyrescribe/Include/Lyrescribe/Audio/WaveformPeaks.h
 
   Lyrescribe/Include/Lyrescribe/Playback/AppController.h
 
@@ -96,6 +99,8 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/UI/WaveformDisplay.h
   Lyrescribe/Include/Lyrescribe/UI/RulerComponent.h
   Lyrescribe/Include/Lyrescribe/UI/TimeAxis.h
+  Lyrescribe/Include/Lyrescribe/UI/WaveformOverview.h
+  Lyrescribe/Include/Lyrescribe/UI/WaveformRenderer.h
   Lyrescribe/Include/Lyrescribe/UI/MenuComponent.h
 
   Lyrescribe/Include/Lyrescribe/Util/TimeFormat.h

@@ -18,14 +18,24 @@ architecture notes and AI-assistant guidance on this codebase.
 ### Implemented
 - Audio file loading and playback (play / pause / stop)
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
+- **Zoom & scroll** — Cmd + scroll wheel or trackpad pinch zooms around the mouse; plain scroll / two-finger
+  swipe pans; **Cmd + =**, **Cmd + -**, **Cmd + 0** zoom in, out and to fit (also in the new **View** menu).
+  While playing zoomed in, the view pages forward when the playhead leaves it. The ruler, playhead, loop
+  handles and mouse mapping all follow the zoom.
+- **Overview / scrollbar strip** under the waveform (Transcribe!-style; trial feature): shows the whole file
+  with the loop region and playhead, and highlights the visible window. Drag the window to scroll, drag its
+  edges to zoom, click elsewhere to jump the view there, double-click to show the whole file.
+- **Accurate waveform drawing** — waveform peaks are computed in the background at several resolutions
+  (finest: one min/max per 16 samples, ~0.36 ms at 44.1 kHz), so detail holds up when zoomed in. Zoom stops
+  at 16 samples per pixel (roughly 0.3–0.6 s across the view, depending on window width). ~17 MB of peak
+  data for a 5-minute stereo file.
 - **Seconds ruler** above the waveform, aligned with it: labelled major ticks (`m:ss`, `h:mm:ss` past an
   hour, decimals when zoomed in) plus minor ticks, automatically spaced so labels never crowd. The ruler and
-  waveform form one panel (rounded outer corners, square shared edge). Clicking the ruler seeks, like
-  clicking the waveform.
+  waveform form one panel (rounded outer corners, square shared edge).
 - **Loop region on the ruler** — a loop region always exists once a file is loaded (defaults to the first
   10 s) and its handles are always visible: drawn in the accent colour while looping is on, greyed out while
   it's off. The Loop button is the only thing that turns looping on/off. Ruler mouse controls:
-  - click / drag outside the region: seek / scrub, same as the waveform (keeps playing if playing)
+  - click / drag outside the region: does nothing (seek on the waveform instead)
   - drag inside the region: move the whole region (a click without dragging seeks there)
   - drag a handle: resize that edge (dragging past the other edge swaps them)
   - **Cmd + drag**: draw a new loop region
@@ -53,9 +63,9 @@ architecture notes and AI-assistant guidance on this codebase.
   the right approach before implementation.
 
 ### Future
-- **Waveform zoom / scroll** — the waveform and ruler already draw from a shared visible time range
-  (`WaveformDisplay::setVisibleRange()`), so zoom only needs input handling (e.g. pinch / Cmd+scroll /
-  +/- keys) and a horizontal scroll to drive it; the ruler rescales its ticks automatically.
+- **Sample-level zoom** — zooming past 16 samples per pixel would need raw sample reads for the visible
+  window (a sample-accurate line instead of min/max columns). Not needed for transcription so far.
+- **Decide on the overview strip** — kept as a trial; may be removed or restyled.
 - Revisit/redesign theming (see above)
 - Mono channel splitting (mute left or right channel independently)
 - Panning control

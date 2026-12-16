@@ -46,8 +46,8 @@ basic `Component`/`Graphics` usage) — module headers live at
 
 `MainComponent` (`Lyrescribe/Include/Lyrescribe/App/MainComponent.h`) is the root object and wires everything
 together in its member-initializer list. Member declaration order is load-bearing and commented in the header:
-`AudioFormatManager`/`AudioThumbnailCache` → `AudioThumbnail` → `ApplicationCommandManager` → `AppState` →
-`AudioEngine` (takes thumbnail + format manager) → `AppController` (takes `AppState&`, `AudioEngine&`, command
+`AudioFormatManager` → `WaveformPeaks` → `ApplicationCommandManager` → `AppState` →
+`AudioEngine` (takes peaks + format manager; starts the peak build on load) → `AppController` (takes `AppState&`, `AudioEngine&`, command
 manager) → `PlaybackControls` / `WaveformDisplay` (take `AppState&` + `AppController&`) → `MenuComponent` →
 `TopBar`. Don't reorder these members without checking what each constructor reads from the previous ones.
 
@@ -80,8 +80,15 @@ Some paint code still hardcodes colors (e.g. the `juce::Colours::black` borders)
 
 ### Timeline (waveform + ruler) and zoom
 
-`WaveformDisplay` owns the visible time range (`setVisibleRange()`, reset to the whole file on load) and pushes
-it to `RulerComponent`, which is a passive view. All time<->x conversion goes through `UI/TimeAxis.h` so the
+`WaveformDisplay` owns the visible time range (`setVisibleRange()`, reset to the whole file on load; it enforces
+the file bounds and the zoom limit) and pushes it to `RulerComponent` and `WaveformOverview` (the bottom
+overview/scrollbar strip, which requests changes via `onVisibleRangeRequested`). Zoom/scroll entry points:
+`zoomBy()`, `zoomToFit()`, `scrollBy()`, wheel/pinch handlers, and the View-menu commands in `MainComponent`.
+
+Waveform data comes from `Audio/WaveformPeaks` (replaced `juce::AudioThumbnail`): a min/max pyramid
+(16 samples/bin, x4 per level) built on a background thread from its own reader and queried with
+`getMinMax()`. Only fully built bins are read (atomic `baseBinsReady`), so drawing works while it loads.
+`UI/WaveformRenderer.h` draws it, one column per physical pixel; both views use it. All time<->x conversion goes through `UI/TimeAxis.h` so the
 waveform, playhead/markers, mouse mapping and ruler stay aligned; both components inset their plot area by
 `LyreGlobals::WFM_PLOT_INSET_X`. Anything new drawn on the timeline (loop handles, zoom) should use the same
 range + `TimeAxis` rather than its own math. Layout lives in `WaveformDisplay::resized()`, not `paint()`.

@@ -27,6 +27,9 @@ enum CommandIDs
 	darkTheme,
 	lightTheme,
 	themePicker,
+	zoomIn,
+	zoomOut,
+	zoomToFit,
 };
 // We do not need to implement the `MenuBarComponent`,
 // it is added as a class member.

@@ -38,15 +38,12 @@ class MainComponent : public juce::Component,
 public:
     //==============================================================================
 
-    MainComponent() : thumbnailCache(5),
-
-            //this value governs the resolution of the low quality view
-                      thumbnail(1024, formatManager, thumbnailCache),
+    MainComponent() : waveformPeaks(formatManager),
                       appState(),
-                      audioEngine(thumbnail, formatManager),
+                      audioEngine(waveformPeaks, formatManager),
                       appController(appState, audioEngine, appCommandManager),
                       playbackControls(appState, appController),
-                      waveformDisplay(appState, appController, thumbnail),
+                      waveformDisplay(appState, appController, waveformPeaks),
                       mainMenuComponent(appController, appCommandManager) {
 
 
@@ -146,20 +143,10 @@ public:
 private:
 
     //Audio visuals
-    /**
-     If statically allocated objects like this are used, it is important that the AudioThumbnailCache object
-     is listed before the AudioThumbnail object since it is passed as an argument to the AudioThumbnail constructor.
-     It is also important that the AudioFormatManager object [3] is listed before the AudioThumbnail object for the same reason.
-     */
-    //initializing format manager. Allows reading different audio file types
+    //initializing format manager. Allows reading different audio file types. Must precede waveformPeaks.
     juce::AudioFormatManager formatManager;
-    juce::AudioThumbnailCache thumbnailCache;
-    /**
-         The AudioThumbnail class is also a type of ChangeBroadcaster class.
-         We can register as a listener for changes [6](in our MainContentComponent constructor).
-         These changes will be when the AudioThumbnail object has changed such that we need to update our drawing of the waveform.
-    */
-    juce::AudioThumbnail thumbnail;
+    // Multi-resolution peak data the waveform and overview draw from (replaces AudioThumbnail).
+    WaveformPeaks waveformPeaks;
     // WATCH THE ORDER - stuff relies on each other
     juce::ApplicationCommandManager appCommandManager; // must precede AppController, which holds a reference to it
     AppState appState;                  // 1. Initialized first - State and update container

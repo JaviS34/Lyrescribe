@@ -1,5 +1,6 @@
 #include "UI/WaveformDisplay.h"
 #include "GLOBAL_CONSTANTS.h"
+#include "UI/WaveformRenderer.h"
 
 //===================Layout / visible range================================
 void WaveformDisplay::resized()
@@ -8,6 +9,9 @@ void WaveformDisplay::resized()
 	// Ruler spans the full width so its border lines up with the waveform box below.
 	// There's no gap: the waveform's top border is the divider, making them one panel.
 	rulerComponent.setBounds(area.removeFromTop(LyreGlobals::RULER_HEIGHT));
+	// Overview/scrollbar strip is a separate box at the bottom.
+	overview.setBounds(area.removeFromBottom(LyreGlobals::OVERVIEW_HEIGHT));
+	area.removeFromBottom(LyreGlobals::OVERVIEW_GAP);
 
 	// Half-pixel inset so the 1px border lands on whole pixels (matches RulerComponent::getBox()).
 	waveformBox = area.toFloat().reduced(0.5f);
@@ -16,20 +20,105 @@ void WaveformDisplay::resized()
 	                                    LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
 	                                    false, false, true, true);
 	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
+
+	// A narrower plot raises the zoom limit; re-apply it.
+	if (!visibleRange.isEmpty())
+		setVisibleRange(visibleRange);
 }
 
 void WaveformDisplay::setVisibleRange(juce::Range<double> newRange)
 {
-	// Keep the view inside the file; an empty range means "nothing to show".
+	// Keep the view inside the file and no narrower than the peak data can resolve;
+	// an empty range means "nothing to show".
 	const double fileLength = appState.getLoadedFileLengthSeconds();
-	if (fileLength > 0.0)
+	if (fileLength > 0.0) {
+		const double minLength = juce::jmin(fileLength, getMinVisibleLength());
+		if (newRange.getLength() < minLength)
+			newRange = juce::Range<double>::withStartAndLength(newRange.getStart() + newRange.getLength() * 0.5 - minLength * 0.5, minLength);
 		newRange = juce::Range<double>(0.0, fileLength).constrainRange(newRange);
+	}
 	else
 		newRange = {};
 
+	if (newRange == visibleRange)
+		return;
 	visibleRange = newRange;
 	rulerComponent.setVisibleRange(visibleRange);
+	overview.setVisibleRange(visibleRange);
 	repaint();
+}
+
+double WaveformDisplay::getMinVisibleLength() const
+{
+	// One pixel per finest peak bin (16 samples); zooming further would only stretch blocks.
+	return juce::jmax(LyreGlobals::MIN_VISIBLE_SECONDS,
+	                  peaks.getFinestSecondsPerPixel() * static_cast<double>(juce::jmax(1.0f, plotArea.getWidth())));
+}
+
+//===================Zoom / scroll=========================================
+void WaveformDisplay::zoomBy(double factor, double anchorTime)
+{
+	if (visibleRange.isEmpty())
+		return;
+	// Keep anchorTime at the same relative screen position while the range scales around it.
+	const double proportion = (anchorTime - visibleRange.getStart()) / visibleRange.getLength();
+	const double newLength = visibleRange.getLength() * factor;
+	setVisibleRange(juce::Range<double>::withStartAndLength(anchorTime - proportion * newLength, newLength));
+}
+
+void WaveformDisplay::zoomToFit()
+{
+	setVisibleRange({ 0.0, appState.getLoadedFileLengthSeconds() });
+}
+
+void WaveformDisplay::scrollBy(double seconds)
+{
+	if (!visibleRange.isEmpty())
+		setVisibleRange(visibleRange + seconds);
+}
+
+double WaveformDisplay::getZoomAnchor() const
+{
+	return visibleRange.contains(displayedTime) ? displayedTime : visibleRange.getStart() + visibleRange.getLength() * 0.5;
+}
+
+void WaveformDisplay::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+	if (!appState.getFileLoadedFlag() || visibleRange.isEmpty())
+		return;
+
+	if (e.mods.isCommandDown()) {
+		// Cmd + wheel zooms around the mouse (around the view centre when over the overview strip).
+		const bool overOverview = e.eventComponent == &overview;
+		const double anchor = overOverview ? visibleRange.getStart() + visibleRange.getLength() * 0.5
+		                                   : xToTime(e.position.x);
+		zoomBy(std::pow(2.0, -static_cast<double>(wheel.deltaY) * LyreGlobals::WHEEL_ZOOM_SENSITIVITY), anchor);
+		return;
+	}
+
+	// Plain wheel / two-finger swipe pans; horizontal motion wins when present.
+	const float delta = std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY;
+	scrollBy(-static_cast<double>(delta) * visibleRange.getLength() * LyreGlobals::WHEEL_SCROLL_SENSITIVITY);
+}
+
+void WaveformDisplay::mouseMagnify(const juce::MouseEvent& e, float scaleFactor)
+{
+	if (appState.getFileLoadedFlag() && scaleFactor > 0.0f)
+		zoomBy(1.0 / scaleFactor, xToTime(e.position.x));
+}
+
+void WaveformDisplay::followPlayhead()
+{
+	// While playing zoomed in, flip to the next page once the playhead leaves the view
+	// (Transcribe!-style paging), unless the user is dragging the overview.
+	if (visibleRange.isEmpty() || overview.isDragging()
+	    || appController.getPlayheadMode() != PlayheadMode::FollowingTransport
+	    || appController.getPlaybackState() != PlaybackState::Playing)
+		return;
+	if (visibleRange.getLength() >= appState.getLoadedFileLengthSeconds())
+		return;
+	if (displayedTime < visibleRange.getStart() || displayedTime > visibleRange.getEnd())
+		setVisibleRange(visibleRange.movedToStartAt(displayedTime - visibleRange.getLength() * LyreGlobals::FOLLOW_PAGE_LEAD));
 }
 
 void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)
@@ -94,17 +183,14 @@ void WaveformDisplay::paintIfFileLoaded(juce::Graphics& g, const juce::Rectangle
 	}
 
 	//Drawing waveforms: one lane per channel, all over the visible time range
-	const int numChannels = thumbnail.getNumChannels();
+	const int numChannels = peaks.getNumChannels();
 	if (numChannels > 0 && !visibleRange.isEmpty()) {
 		const float laneHeight = plotArea.getHeight() / static_cast<float>(numChannels);
 		g.setColour(themeSettings.getWaveform());
 		for (int channel = 0; channel < numChannels; ++channel) {
 			const auto lane = plotArea.withY(plotArea.getY() + laneHeight * static_cast<float>(channel))
 			                          .withHeight(laneHeight);
-			thumbnail.drawChannel(g, lane.toNearestInt(),
-				visibleRange.getStart(), visibleRange.getEnd(),
-				channel,
-				0.95f); // vertical zoom, leaving some padding
+			WaveformRenderer::drawPeaks(g, peaks, lane, visibleRange, channel, 0.95f); // vertical zoom, leaving some padding
 		}
 	}
 
@@ -188,6 +274,7 @@ void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 }
 void WaveformDisplay::timerCallback() {
 	displayedTime = appController.getVisualPlaybackPosition();
+	followPlayhead();
 	repaint();
 }
 
@@ -201,13 +288,8 @@ void WaveformDisplay::checkForPeakCrossing(double lastTime, double currentTime) 
 
 	float minAmp = 0.0f, maxAmp = 0.0f;
 
-	thumbnail.getApproximateMinMax(
-		lastTime,
-		currentTime,
-		channel,
-		minAmp,
-		maxAmp
-	);
+	if (!peaks.getMinMax(channel, lastTime, currentTime, minAmp, maxAmp))
+		return;
 
 	if (maxAmp >= peakThreshold)
 		tryTriggerHaptic();

@@ -48,7 +48,7 @@ void MenuComponent::resized()
 
 juce::StringArray MenuComponent::getMenuBarNames()
 {
-	return { "File", "Edit", "Settings"};
+	return { "File", "Edit", "View", "Settings"};
 }
 
 juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName) {
@@ -62,6 +62,11 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 	}
 	else if (menuName == "Edit") {
 		menu.addCommandItem(&commandManager,CommandIDs::openFile );
+	}
+	else if (menuName == "View") {
+		menu.addCommandItem(&commandManager, CommandIDs::zoomIn);
+		menu.addCommandItem(&commandManager, CommandIDs::zoomOut);
+		menu.addCommandItem(&commandManager, CommandIDs::zoomToFit);
 	}
 	else if (menuName == "Settings") {
 		menu.addCommandItem(&commandManager, CommandIDs::settings);

@@ -6,6 +6,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "Audio/WaveformPeaks.h"
+
 /**
  * Enum for the state of the audio file playback.
  */
@@ -28,10 +30,10 @@ class AudioEngine : public juce::AudioAppComponent,
 	private juce::ChangeListener,
 	public juce::ChangeBroadcaster {
 public:
-	//this method gets called, takes a reference to the thumbnail and format manager
-	explicit AudioEngine(juce::AudioThumbnail& thumbnailIn,
+	//this method gets called, takes a reference to the waveform peaks and format manager
+	explicit AudioEngine(WaveformPeaks& peaksIn,
 		juce::AudioFormatManager& formatManagerIn) :
-		thumbnail(thumbnailIn),
+		waveformPeaks(peaksIn),
 		formatManager(formatManagerIn) {
 		//0 audio inputs, 2 audio outputs
 		setAudioChannels(0, 2);
@@ -100,7 +102,7 @@ private:
 	void stopPlayback();
 	void startPlayback();
 
-	juce::AudioThumbnail& thumbnail;
+	WaveformPeaks& waveformPeaks;
 	juce::AudioFormatManager& formatManager;
 
 	//Creating the reader that will read from format manager

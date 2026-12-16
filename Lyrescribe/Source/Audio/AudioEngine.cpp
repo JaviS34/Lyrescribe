@@ -141,9 +141,9 @@ bool AudioEngine::loadFile(const juce::File& file)
 		transportSource.setSource(newSource.get(), 0, nullptr, reader->sampleRate);       // [12]
 		//TODO investigate release vs reset                                                     // [13]
 		readerSource.reset(newSource.release());                                          // [14]
-		//also need to pass to the thumbnail, this should be the only thing we need it for
-		//TODO relocate this logic and get rid of having thumbnail here. This is really visuals, not audio itself
-		thumbnail.setSource(new juce::FileInputSource(file));
+		//Build the waveform peak data in the background (reads the file with its own reader).
+		//TODO relocate this logic out of the engine. This is really visuals, not audio itself
+		waveformPeaks.loadFile(file);
 		fileName = (file.getFileNameWithoutExtension());
 		//TODO may need to consolidate these two places
 		fileLengthInSeconds = transportSource.getLengthInSeconds();
