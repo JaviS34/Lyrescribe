@@ -18,7 +18,8 @@ architecture notes and AI-assistant guidance on this codebase.
 ### Implemented
 - Audio file loading and playback (play / pause / stop). **Open** from the centred "Open File..." button in
   the empty waveform or **Cmd + O**; **Close File** (**Cmd + W**, File menu) fully releases the file and
-  returns to the empty state, ready to open another.
+  returns to the empty state, ready to open another. The open dialog accepts every format the app can decode
+  (WAV, AIFF, FLAC, OGG, MP3, AAC/M4A, CAF, ... — on macOS via CoreAudio).
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
 - **Zoom & scroll** — Cmd + scroll wheel or trackpad pinch zooms around the mouse; plain scroll / two-finger
   swipe pans; **Cmd + =**, **Cmd + -**, **Cmd + 0** zoom in, out and to fit (also in the new **View** menu).

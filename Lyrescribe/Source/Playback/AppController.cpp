@@ -272,9 +272,9 @@ void AppController::closeFile() {
 }
 
 void AppController::loadFile() {
-    chooser = std::make_unique<juce::FileChooser>("Select a Wave file to play...",
+    chooser = std::make_unique<juce::FileChooser>("Select an audio file to play...",
                                                   juce::File{},
-                                                  "*.wav,*.mp3"); // [7]
+                                                  audioEngine.getSupportedFileWildcard()); // [7]
     auto chooserFlags = juce::FileBrowserComponent::openMode
                         | juce::FileBrowserComponent::canSelectFiles;
 

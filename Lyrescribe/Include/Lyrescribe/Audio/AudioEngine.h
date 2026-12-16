@@ -64,6 +64,8 @@ public:
 	//Getters===========================================================
 	double          getFileLengthInSeconds() const { return transportSource.getLengthInSeconds(); }
 	juce::String    getFileName() const { return fileName; }
+	/** e.g. "*.wav;*.aiff;*.flac;*.mp3..." - every format the format manager can decode. */
+	juce::String    getSupportedFileWildcard() const { return formatManager.getWildcardForAllFormats(); }
 	double          getPlaybackPositionSeconds() const;
 	bool            isPlaying() const { return transportSource.isPlaying(); }
 	//Setters===========================================================

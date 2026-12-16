@@ -167,6 +167,7 @@ void MainComponent::updateTopBar() {
 	// Empty state shows nothing here; the "Open File..." button sits in the waveform instead.
 	topBar.setFileInfoText(appController.getLoadedFileFlag() ? appState.getLoadedFileName() : juce::String());
 	topBar.setFollowActive(appController.getFollowMode() == FollowMode::continuous);
+	topBar.setFollowEnabled(appController.getLoadedFileFlag());
 }
 
 void MainComponent::openThemeEditor() {
@@ -245,7 +246,4 @@ bool MainComponent::keyStateChanged(bool) {
 	return false;
 }
 
-void MainComponent::timerCallback() {
-	//repaint();
-	//focusDebugger.repaint();
-}
+

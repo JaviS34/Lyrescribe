@@ -45,6 +45,11 @@ public:
         followButton.setToggleState(active, juce::dontSendNotification);
     }
 
+    /** Following only means something with a file loaded. */
+    void setFollowEnabled(bool enabled) {
+        followButton.setEnabled(enabled);
+    }
+
     std::function<void()> onFollowClicked;
 
 private:

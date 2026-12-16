@@ -29,7 +29,6 @@
 
 //must make our class definition inherit from the components we have
 class MainComponent : public juce::Component,
-                      public juce::Timer,
                       public juce::ApplicationCommandTarget,
                       juce::ValueTree::Listener,
                       public juce::ChangeListener //todo, there's a better way to do this.
@@ -71,7 +70,6 @@ public:
 
         setSize(800, 500);
 
-        startTimerHz(165);
 
         appCommandManager.registerAllCommandsForTarget(this);
         appCommandManager.setFirstCommandTarget(this);
@@ -100,7 +98,6 @@ public:
 
     void parentHierarchyChanged() override;
 
-    void timerCallback() override;
 
     bool keyPressed(const juce::KeyPress &k) override;
 
