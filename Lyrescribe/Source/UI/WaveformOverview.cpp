@@ -53,17 +53,24 @@ void WaveformOverview::request(juce::Range<double> range) {
 }
 
 //===================================Painting=====================================
+juce::Path WaveformOverview::getOutline() const {
+	const auto box = getBox();
+	juce::Path outline;
+	outline.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(),
+	                            LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
+	                            false, false, true, true);
+	return outline;
+}
+
 void WaveformOverview::paint(juce::Graphics& g) {
 	const auto box = getBox();
-	const float corner = LyreGlobals::WFM_CORNER_ROUNDNESS;
+	const auto outline = getOutline();
 	g.setColour(themeSettings.getWaveformBackground());
-	g.fillRoundedRectangle(box, corner);
+	g.fillPath(outline);
 
 	if (canInteract()) {
-		juce::Path clip;
-		clip.addRoundedRectangle(box, corner);
 		g.saveState();
-		g.reduceClipRegion(clip);
+		g.reduceClipRegion(outline);
 
 		const auto pixels = getPlotPixels();
 		const auto plot = box.withX(pixels.getStart()).withWidth(pixels.getLength()).reduced(0.0f, 3.0f);
@@ -86,7 +93,7 @@ void WaveformOverview::paint(juce::Graphics& g) {
 		g.fillRect(juce::Rectangle<float>::leftTopRightBottom(box.getX(), box.getY(), x1, box.getBottom()));
 		g.fillRect(juce::Rectangle<float>::leftTopRightBottom(x2, box.getY(), box.getRight(), box.getBottom()));
 
-		const auto window = juce::Rectangle<float>::leftTopRightBottom(x1, box.getY() + 1.0f, juce::jmax(x2, x1 + 2.0f), box.getBottom() - 1.0f);
+		const auto window = juce::Rectangle<float>::leftTopRightBottom(x1, box.getY() + 1.5f, juce::jmax(x2, x1 + 2.0f), box.getBottom() - 1.0f);
 		g.setColour(themeSettings.getText().withAlpha(0.08f));
 		g.fillRect(window);
 		g.setColour(themeSettings.getText().withAlpha(0.7f));
@@ -106,7 +113,7 @@ void WaveformOverview::paint(juce::Graphics& g) {
 	}
 
 	g.setColour(juce::Colours::black);
-	g.drawRoundedRectangle(box, corner, LyreGlobals::BORDER_THICKNESS);
+	g.strokePath(outline, juce::PathStrokeType(LyreGlobals::BORDER_THICKNESS));
 }
 
 //===================================Mouse========================================

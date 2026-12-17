@@ -43,7 +43,14 @@ public:
 private:
 	enum class DragMode { none, moving, resizingStart, resizingEnd };
 
-	juce::Rectangle<float> getBox() const { return getLocalBounds().toFloat().reduced(0.5f); }
+	// Half-pixel inset on the sides/bottom so 1px borders are crisp; the top starts half a pixel
+	// *above* the component so the top border falls outside it - the waveform's bottom border
+	// is the divider (mirror of RulerComponent::getBox()).
+	juce::Rectangle<float> getBox() const {
+		return { 0.5f, -0.5f, static_cast<float>(getWidth()) - 1.0f, static_cast<float>(getHeight()) };
+	}
+	/** The strip's outline: square top (joined to the waveform), rounded bottom corners. */
+	juce::Path getOutline() const;
 	juce::Range<float> getPlotPixels() const;
 	juce::Range<double> getFileRange() const { return { 0.0, appState.getLoadedFileLengthSeconds() }; }
 	bool canInteract() const;

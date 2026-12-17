@@ -9,16 +9,16 @@ void WaveformDisplay::resized()
 	// Ruler spans the full width so its border lines up with the waveform box below.
 	// There's no gap: the waveform's top border is the divider, making them one panel.
 	rulerComponent.setBounds(area.removeFromTop(LyreGlobals::RULER_HEIGHT));
-	// Overview/scrollbar strip is a separate box at the bottom.
+	// Overview/scrollbar strip sits flush under the waveform the same way: no gap, and the
+	// waveform's bottom border is the divider (the overview draws no top border).
 	overview.setBounds(area.removeFromBottom(LyreGlobals::OVERVIEW_HEIGHT));
-	area.removeFromBottom(LyreGlobals::OVERVIEW_GAP);
 
 	// Half-pixel inset so the 1px border lands on whole pixels (matches RulerComponent::getBox()).
 	waveformBox = area.toFloat().reduced(0.5f);
 	waveformOutline.clear();
 	waveformOutline.addRoundedRectangle(waveformBox.getX(), waveformBox.getY(), waveformBox.getWidth(), waveformBox.getHeight(),
 	                                    LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
-	                                    false, false, true, true);
+	                                    false, false, false, false); // square: joined to ruler and overview
 	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
 	openFileButton.setBounds(juce::Rectangle<int>(140, 32).withCentre(waveformBox.getCentre().toInt().translated(0, 28)));
 

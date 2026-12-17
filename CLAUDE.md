@@ -109,7 +109,9 @@ waveform, playhead/markers, mouse mapping and ruler stay aligned; both component
 `LyreGlobals::WFM_PLOT_INSET_X`. Anything new drawn on the timeline (loop handles, zoom) should use the same
 range + `TimeAxis` rather than its own math. Layout lives in `WaveformDisplay::resized()`, not `paint()`.
 The ruler sits flush on the waveform: the ruler has a square, borderless bottom and the waveform's top border
-is the divider; both use half-pixel-inset boxes so 1px borders are crisp.
+is the divider; both use half-pixel-inset boxes so 1px borders are crisp. The overview strip joins the bottom
+the same way (no gap, square waveform corners, overview box starts half a pixel above its top so it has no top
+border; the waveform's bottom border is the divider). The three read as one panel.
 
 Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The
 ruler handles loop interaction (see `RulerComponent`'s class comment for the gesture map: plain click seeks,

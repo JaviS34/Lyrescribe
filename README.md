@@ -32,7 +32,8 @@ architecture notes and AI-assistant guidance on this codebase.
   ProMotion / high-refresh screens, 60 Hz elsewhere) instead of on a fixed timer, and the playhead glides at
   an even speed between audio buffers. Nothing is redrawn while idle.
 - **Overview / scrollbar strip** under the waveform (Transcribe!-style; trial feature): shows the whole file
-  with the loop region, playhead and last-clicked marker, and highlights the visible window. Drag the window to scroll, drag its
+  with the loop region, playhead and last-clicked marker, and highlights the visible window. Ruler, waveform and
+  strip are joined into one panel. Drag the window to scroll, drag its
   edges to zoom, click elsewhere to jump the view there, double-click to show the whole file.
 - **Accurate waveform drawing** — waveform peaks are computed in the background at several resolutions
   (finest: one min/max per 16 samples, ~0.36 ms at 44.1 kHz), so detail holds up when zoomed in. Zoom stops
