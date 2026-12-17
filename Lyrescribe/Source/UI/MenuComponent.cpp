@@ -58,6 +58,7 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 
 	if (menuName == "File") {
 			menu.addCommandItem(&commandManager, CommandIDs::openFile);
+			menu.addCommandItem(&commandManager, CommandIDs::openFromYouTube);
 			menu.addCommandItem(&commandManager, CommandIDs::closeFile);
 			menu.addSeparator();
 			menu.addCommandItem(&commandManager, CommandIDs::closeApp);

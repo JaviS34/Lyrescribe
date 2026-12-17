@@ -114,6 +114,7 @@ set(SourceFiles
   Lyrescribe/Source/UI/StaffView.cpp
   Lyrescribe/Source/UI/MenuComponent.cpp
   Lyrescribe/Source/Util/TimeFormat.cpp
+  Lyrescribe/Source/Util/YouTubeImporter.cpp
 
   Lyrescribe/Include/Lyrescribe/App/MainComponent.h
   Lyrescribe/Include/Lyrescribe/App/TopBar.h
@@ -146,6 +147,8 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/App/NoteDetectionWindow.h
 
   Lyrescribe/Include/Lyrescribe/Util/TimeFormat.h
+  Lyrescribe/Include/Lyrescribe/Util/YouTubeImporter.h
+  Lyrescribe/Include/Lyrescribe/App/YouTubeImportWindow.h
 
   Lyrescribe/Include/Lyrescribe/Debug/FocusDebugger.h
 

@@ -39,6 +39,11 @@ namespace LyreGlobals {
 	constexpr int  TIME_LABEL_SIZE = 20;
 
 	//Controls' values
+	//YouTube import (yt-dlp)===========================================================
+	// Before a download, yt-dlp's self-update runs if the last check is at least this old (0 = before
+	// every download). A failed download also updates and retries once, whatever this says.
+	static constexpr int YTDLP_UPDATE_CHECK_HOURS = 1;
+
 	//Keyboard scrubbing (arrow keys)===================================================
 	// A tap moves one ruler tick; the playhead glides there, settling in about this long. Taps in quick
 	// succession stack onto the target, so each one responds immediately.

@@ -20,7 +20,8 @@ void WaveformDisplay::resized()
 	                                    LyreGlobals::WFM_CORNER_ROUNDNESS, LyreGlobals::WFM_CORNER_ROUNDNESS,
 	                                    false, false, false, false); // square: joined to ruler and overview
 	plotArea = waveformBox.reduced(LyreGlobals::WFM_PLOT_INSET_X, LyreGlobals::BORDER_THICKNESS);
-	openFileButton.setBounds(juce::Rectangle<int>(140, 32).withCentre(waveformBox.getCentre().toInt().translated(0, 28)));
+	openFileButton.setBounds(juce::Rectangle<int>(140, 32).withCentre(waveformBox.getCentre().toInt().translated(-76, 28)));
+	youTubeButton.setBounds(juce::Rectangle<int>(140, 32).withCentre(waveformBox.getCentre().toInt().translated(76, 28)));
 
 	// A narrower plot raises the zoom limit; re-apply it.
 	if (!visibleRange.isEmpty())
@@ -158,17 +159,20 @@ void WaveformDisplay::styleOpenFileButton()
 {
 	// Blend into the empty waveform: no fill, subtle outline, theme text colour.
 	const auto text = themeSettings.getText();
-	openFileButton.setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
-	openFileButton.setColour(juce::TextButton::buttonOnColourId, juce::Colours::transparentBlack);
-	openFileButton.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.8f));
-	openFileButton.setColour(juce::TextButton::textColourOnId, text);
-	openFileButton.setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.25f));
-	openFileButton.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+	for (auto* button : { &openFileButton, &youTubeButton }) {
+		button->setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+		button->setColour(juce::TextButton::buttonOnColourId, juce::Colours::transparentBlack);
+		button->setColour(juce::TextButton::textColourOffId, text.withAlpha(0.8f));
+		button->setColour(juce::TextButton::textColourOnId, text);
+		button->setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.25f));
+		button->setMouseCursor(juce::MouseCursor::PointingHandCursor);
+	}
 }
 
 void WaveformDisplay::updateEmptyState()
 {
 	openFileButton.setVisible(!appState.getFileLoadedFlag());
+	youTubeButton.setVisible(!appState.getFileLoadedFlag());
 }
 
 void WaveformDisplay::changeListenerCallback(juce::ChangeBroadcaster* source)

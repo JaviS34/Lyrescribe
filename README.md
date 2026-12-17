@@ -22,6 +22,25 @@ architecture notes and AI-assistant guidance on this codebase.
   the empty waveform or **Cmd + O**; **Close File** (**Cmd + W**, File menu) fully releases the file and
   returns to the empty state, ready to open another. The open dialog accepts every format the app can decode
   (WAV, AIFF, FLAC, OGG, MP3, AAC/M4A, CAF, ... — on macOS via CoreAudio).
+- **Open from YouTube** (File → Open from YouTube..., **Cmd + Shift + O**, or "From YouTube..." on the empty
+  screen): paste a link (it's pre-filled from the clipboard), and the audio is downloaded with
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp) into a cache and opened like any other file. AAC (.m4a) is
+  chosen, which macOS decodes directly, so ffmpeg isn't needed. Opening a link that's already cached is
+  instant and works offline. Cache: `~/Library/Caches/Lyrescribe/YouTube/<video id>/<title>.m4a`
+  ("Show cache" / "Clear cache" in the window).
+  - **yt-dlp is managed by the app**, because YouTube changes often and a stale yt-dlp is the usual reason
+    downloads stop working: on first use it downloads the official standalone release into
+    `~/Library/Application Support/Lyrescribe/yt-dlp/`, then keeps it current with yt-dlp's own updater
+    (`-U`). It checks before a download if the last check is over an hour old
+    (`YTDLP_UPDATE_CHECK_HOURS` in `GLOBAL_CONSTANTS.h`; 0 = every time), and **whenever a download fails
+    it updates and retries once automatically**. "Check for update" in the window does it by hand; the
+    footer shows the installed version. To use another yt-dlp instead (e.g. Homebrew's), set the
+    `LYRE_YTDLP` environment variable to its path; the app then leaves updating it to you.
+  - YouTube currently needs a JavaScript runtime for yt-dlp; **deno** (`brew install deno`) is found in
+    the usual install locations (Homebrew, `/usr/local/bin`, `~/.deno/bin`; node as a fallback) and passed
+    to yt-dlp explicitly, since apps opened from the Finder don't get the shell's PATH. If it's missing
+    and YouTube needs it, the error message says so.
+  - For personal practice use; downloading may be against YouTube's terms of service.
 - Waveform display with click/drag scrubbing; each channel of a stereo file is drawn in its own lane
 - **Zoom & scroll** — Cmd + scroll wheel or trackpad pinch zooms around the mouse; plain scroll / two-finger
   swipe pans; **Cmd + =**, **Cmd + -**, **Cmd + 0** zoom in, out and to fit (also in the new **View** menu).

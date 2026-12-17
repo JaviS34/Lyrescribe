@@ -26,6 +26,7 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
 	commands.add(CommandIDs::togglePlayback);
 	commands.add(CommandIDs::openFile);
 	commands.add(CommandIDs::closeFile);
+	commands.add(CommandIDs::openFromYouTube);
 	commands.add(CommandIDs::settings);
 	commands.add(CommandIDs::closeApp);
     commands.add(CommandIDs::darkTheme);
@@ -56,6 +57,10 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
 		case CommandIDs::openFile:
 			result.setInfo ("Open File", "Opens a file", "Transport", 0);
 			result.addDefaultKeypress ('o', juce::ModifierKeys::commandModifier);
+			break;
+		case CommandIDs::openFromYouTube:
+			result.setInfo ("Open from YouTube...", "Downloads a video's audio (cached) and opens it", "Transport", 0);
+			result.addDefaultKeypress ('o', juce::ModifierKeys::commandModifier | juce::ModifierKeys::shiftModifier);
 			break;
 		case CommandIDs::closeFile:
 			result.setInfo ("Close File", "Closes the current file", "Transport", 0);
@@ -145,6 +150,9 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 			break;
 		case CommandIDs::openFile:
 			appController.loadFile();
+			break;
+		case CommandIDs::openFromYouTube:
+			openYouTubeImport();
 			break;
 		case CommandIDs::closeFile:
 			closeFile();
@@ -310,6 +318,13 @@ void MainComponent::setUpResizeHandles()
 }
 
 
+
+void MainComponent::openYouTubeImport()
+{
+	if (youTubeWindow == nullptr)
+		youTubeWindow = std::make_unique<YouTubeImportWindow>(appController, youTubeImporter);
+	youTubeWindow->present();
+}
 
 void MainComponent::openNoteDetectionSettings()
 {

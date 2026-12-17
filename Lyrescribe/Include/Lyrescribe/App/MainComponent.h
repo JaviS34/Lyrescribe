@@ -25,6 +25,7 @@
 #include "TopBar.h"
 #include "ThemeEditorWindow.h"
 #include "NoteDetectionWindow.h"
+#include "YouTubeImportWindow.h"
 
 #include "Debug/FocusDebugger.h"
 
@@ -60,6 +61,7 @@ public:
         addAndMakeVisible(&waveformDisplay);
         addChildComponent(&pianoPanel);
         pianoPanel.onOpenDetectionSettings = [this] { openNoteDetectionSettings(); };
+        waveformDisplay.onOpenFromYouTube = [this] { openYouTubeImport(); };
         setUpResizeHandles();
         playbackControls.onPianoToggled = [this] { appController.setPianoVisible(!appController.getPianoVisible()); };
         addChildComponent(&mainMenuComponent);
@@ -134,6 +136,7 @@ public:
     void updateTopBar();
     void openThemeEditor();
     void openNoteDetectionSettings();
+    void openYouTubeImport();
 
 private:
     /** The piano panel's user-set height; it grows when the spectrum line is shown, so the keys keep their size. */
@@ -153,6 +156,8 @@ private:
     WaveformPeaks waveformPeaks;
     // Note detection for the piano keyboard; reads the file on its own thread. Must precede AppController.
     NoteAnalyzer noteAnalyzer;
+    // Downloads YouTube audio into the cache (own thread). Must outlive youTubeWindow.
+    YouTubeImporter youTubeImporter;
     // WATCH THE ORDER - stuff relies on each other
     juce::ApplicationCommandManager appCommandManager; // must precede AppController, which holds a reference to it
     AppState appState;                  // 1. Initialized first - State and update container
@@ -180,6 +185,7 @@ private:
 
     std::unique_ptr<ThemeEditorWindow> themeWindow;
     std::unique_ptr<NoteDetectionWindow> noteDetectionWindow;
+    std::unique_ptr<YouTubeImportWindow> youTubeWindow;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 
 };

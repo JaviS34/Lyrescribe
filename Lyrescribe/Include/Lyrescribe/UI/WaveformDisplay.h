@@ -50,6 +50,8 @@ public:
 		// Empty-state "Open File..." button, centred under the "No File Loaded" text.
 		addChildComponent(openFileButton);
 		openFileButton.onClick = [this] { appController.loadFile(); };
+		addChildComponent(youTubeButton);
+		youTubeButton.onClick = [this] { if (onOpenFromYouTube) onOpenFromYouTube(); };
 		styleOpenFileButton();
 		setWantsKeyboardFocus(false);
 		appState.addChangeListener(this);
@@ -167,6 +169,10 @@ private:
 
 	//================Empty state ========================
 	juce::TextButton openFileButton { "Open File..." };
+	juce::TextButton youTubeButton { "From YouTube..." };
+public:
+	std::function<void()> onOpenFromYouTube; // set by MainComponent (opens the import window)
+private:
 	void styleOpenFileButton();
 	void updateEmptyState();
 	float timeToX(double seconds) const;

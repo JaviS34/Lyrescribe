@@ -184,6 +184,15 @@ gestures never toggle looping. Colours come from `ThemeSettings::getLoopColour(i
 Loop state still lives as plain fields on `AppController` (see the known inconsistency above). The Loop
 button mirrors `getLoopingFlag()` via PlaybackControls' timer, so code may change the flag directly.
 
+YouTube import: `Util/YouTubeImporter` (owned by `MainComponent`, like `NoteAnalyzer`; must outlive
+`App/YouTubeImportWindow`) runs yt-dlp via `juce::ChildProcess` on its own thread and hands the cached
+file to `AppController::loadFile(const File&)`, so nothing downstream knows the source. yt-dlp is the
+app-managed official binary (downloaded on first use, self-updated with `-U`: when the last check is
+older than `YTDLP_UPDATE_CHECK_HOURS`, and update-and-retry-once after any failed download);
+`LYRE_YTDLP` overrides it (e.g. a test stub that prints yt-dlp's `[lyre]` progress and `[lyre-file]`
+lines). `ChildProcess::readProcessOutput` is a blocking `fread` of the full request, so output is read a
+byte at a time to get live progress; `cancel()` kills the child to unblock the read.
+
 ### File organization
 
 Headers live in `Lyrescribe/Include/Lyrescribe/<Layer>/` and implementations in `Lyrescribe/Source/<Layer>/`,
