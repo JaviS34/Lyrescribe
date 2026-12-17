@@ -14,6 +14,11 @@ namespace IDs {
 	const juce::Identifier fileLength("fileLength");
 	const juce::Identifier filePath("filePath");
 	const juce::Identifier followMode("followMode");
+	const juce::Identifier pianoVisible("pianoVisible");
+	const juce::Identifier previewVolume("previewVolume");
+	const juce::Identifier duckingEnabled("duckingEnabled");
+	const juce::Identifier limiterEnabled("limiterEnabled");
+	const juce::Identifier notePreset("notePreset");
 }
 
 /**
@@ -48,6 +53,12 @@ public:
 	double getLoadedFileLengthSeconds() const;
 	juce::String getFilePath() const;
 	FollowMode getFollowMode() const;
+	// Piano / note preview (user settings; candidates for the settings screen)
+	bool getPianoVisible() const;
+	float getPreviewVolume() const;   // 0..1
+	bool getDuckingEnabled() const;
+	bool getLimiterEnabled() const;
+	int getNotePreset() const;        // NotePreset value
 	ThemeSettings getThemeSettings(){return theme;}
 
 	// ===== Setters =====
@@ -56,6 +67,11 @@ public:
 	void setLoadedFileLength(double);
 	void setFilePath(const juce::String& path);
 	void setFollowMode(FollowMode mode);
+	void setPianoVisible(bool visible);
+	void setPreviewVolume(float volume01);
+	void setDuckingEnabled(bool enabled);
+	void setLimiterEnabled(bool enabled);
+	void setNotePreset(int preset);
 
 	juce::ValueTree getSettingsTree(){return appSettingsTree;}
 

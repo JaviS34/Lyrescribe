@@ -297,6 +297,7 @@ void AppController::closeFile() {
     previousMode = PlayheadMode::FollowingTransport;
 
     audioEngine.unloadFile();
+    noteAnalyzer.clear(); // stops its thread and closes its own reader of the file
 
     // Back to the same state as a fresh launch.
     appState.setFileLoadedFlag(false);
@@ -324,6 +325,7 @@ void AppController::loadFile() {
                 stopPlayback();
             }
             if (audioEngine.loadFile(file)) {
+                noteAnalyzer.loadFile(file);
                 appState.setFileLoadedFlag(true);
                 appState.setLoadedFileName(audioEngine.getFileName());
                 appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
@@ -471,4 +473,43 @@ void AppController::moveLoopRegion(double newStart) {
     const double fileLength = appState.getLoadedFileLengthSeconds();
     newStart = juce::jlimit(0.0, juce::jmax(0.0, fileLength - length), newStart);
     setLoopRegion(newStart, newStart + length);
+}
+
+//==============================Piano / preview==========================================
+void AppController::applyAudioSettings() {
+    audioEngine.setPreviewVolume(appState.getPreviewVolume());
+    audioEngine.setDuckingEnabled(appState.getDuckingEnabled());
+    audioEngine.setLimiterEnabled(appState.getLimiterEnabled());
+    noteAnalyzer.setPreset(static_cast<NotePreset>(juce::jlimit(0, static_cast<int>(NotePreset::custom), appState.getNotePreset())));
+}
+
+void AppController::setPianoVisible(bool visible) {
+    if (!visible)
+        audioEngine.previewAllNotesOff();
+    appState.setPianoVisible(visible);
+}
+
+void AppController::setNoteAnalysisSettings(const NoteAnalysisSettings& settings) {
+    noteAnalyzer.setCustomSettings(settings);
+    appState.setNotePreset(static_cast<int>(noteAnalyzer.getPreset()));
+}
+
+void AppController::setNotePreset(NotePreset preset) {
+    noteAnalyzer.setPreset(preset);
+    appState.setNotePreset(static_cast<int>(preset));
+}
+
+void AppController::setPreviewVolume(float volume01) {
+    appState.setPreviewVolume(volume01);
+    audioEngine.setPreviewVolume(appState.getPreviewVolume());
+}
+
+void AppController::setDuckingEnabled(bool enabled) {
+    appState.setDuckingEnabled(enabled);
+    audioEngine.setDuckingEnabled(enabled);
+}
+
+void AppController::setLimiterEnabled(bool enabled) {
+    appState.setLimiterEnabled(enabled);
+    audioEngine.setLimiterEnabled(enabled);
 }

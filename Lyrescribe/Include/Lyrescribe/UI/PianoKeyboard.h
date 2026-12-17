@@ -1,0 +1,83 @@
+#pragma once
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "Audio/NoteAnalyzer.h"
+#include "Playback/AppController.h"
+#include "State/AppState.h"
+
+#include <array>
+
+/**
+ * 88-key keyboard (A0..C8) that lights up the notes detected at the playhead, with a "light strip"
+ * above it: a continuous density bar that glows where the spectrum matches notes strongly and
+ * stays dark where nothing matches. Clicking (or dragging across) keys plays a sine preview.
+ *
+ * Animation runs on the display's vblank like WaveformDisplay: each frame it asks the analyzer for
+ * the playhead position, then eases every key toward its target (attack/release time constants
+ * from NoteAnalysisSettings), so notes fade in and out instead of flickering. Nothing repaints
+ * while the picture is static.
+ */
+class PianoKeyboard : public juce::Component {
+public:
+	PianoKeyboard(AppState& state, AppController& controller);
+	~PianoKeyboard() override;
+
+	static constexpr int lowestKey = 21;   // A0
+	static constexpr int highestKey = 108; // C8
+	static bool isBlackKey(int note) { const int pc = ((note % 12) + 12) % 12; return pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10; }
+	static juce::String getNoteName(int note) { return juce::MidiMessage::getMidiNoteName(note, true, true, 4); }
+
+	/** Key under `position`, or -1. Black keys win where they overlap white ones. */
+	int getNoteAt(juce::Point<float> position) const;
+	juce::Rectangle<float> getKeyBounds(int note) const { return keyBounds[(size_t) note]; }
+	/** Smoothly displayed level of a key (0..1), for tests. */
+	float getDisplayedLevel(int note) const { return displayedLevel[(size_t) note]; }
+
+	void paint(juce::Graphics& g) override;
+	void resized() override;
+	void mouseDown(const juce::MouseEvent& e) override;
+	void mouseDrag(const juce::MouseEvent& e) override;
+	void mouseUp(const juce::MouseEvent& e) override;
+	void mouseMove(const juce::MouseEvent& e) override;
+	void mouseExit(const juce::MouseEvent& e) override;
+	void visibilityChanged() override;
+
+	/** One animation step (normally from the vblank; public so tests can drive it). */
+	void onFrame(double timestampSeconds);
+
+private:
+	void layoutKeys();
+	float xForNote(double note) const; // fractional notes interpolate between key centres
+	void drawStrip(juce::Graphics& g) const;
+	void drawSpectrumLine(juce::Graphics& g) const;
+	void drawWhiteKey(juce::Graphics& g, int note) const;
+	void drawBlackKey(juce::Graphics& g, int note) const;
+	void drawTuningTick(juce::Graphics& g, int note) const;
+	juce::Colour stripColour(float strength) const;
+	void pressNote(int note);
+	void releaseNote();
+
+	AppState& appState;
+	AppController& appController;
+	ThemeSettings themeSettings;
+
+	juce::Rectangle<float> stripArea, keysArea;
+	std::array<juce::Rectangle<float>, 128> keyBounds {};
+	float whiteKeyWidth = 10.0f;
+
+	NoteAnalysisFrame frame;           // latest analysis
+	NoteAnalysisSettings settings;     // latest settings (display parameters)
+	std::array<float, 128> displayedLevel {};    // animated key fill
+	std::array<float, 128> displayedStrength {}; // animated strip
+	std::array<float, 128> displayedCents {};
+	std::array<bool, 128> drawnPressed {};
+	double lastFrameTimestamp = -1.0;
+
+	int mouseNote = -1;  // key held by the mouse (preview sounding)
+	int hoverNote = -1;
+
+	// Declared last: starts calling onFrame() as soon as it exists.
+	juce::VBlankAttachment vblank { this, [this](double ts) { onFrame(ts); } };
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PianoKeyboard)
+};

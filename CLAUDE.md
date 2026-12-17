@@ -113,6 +113,18 @@ is the divider; both use half-pixel-inset boxes so 1px borders are crisp. The ov
 the same way (no gap, square waveform corners, overview box starts half a pixel above its top so it has no top
 border; the waveform's bottom border is the divider). The three read as one panel.
 
+Piano keyboard / notes: `Audio/NoteAnalyzer` (owned by `MainComponent` like `WaveformPeaks`, loaded/cleared
+by `AppController::loadFile()/closeFile()`) analyses the window centred at a time on its own thread with its
+own reader; `NoteAnalyzer::analyse()` is a pure function (testable offline). `UI/PianoPanel` (toggleable row
+between waveform and controls; visibility is `AppState::pianoVisible`) holds `UI/PianoKeyboard`, which requests
+analysis at the visual playhead each vblank and eases keys toward the result. Click-to-hear goes
+`PianoKeyboard` → `AppController::previewNoteOn/Off` → `AudioEngine` → `Audio/PreviewSynth`
+(`MidiKeyboardState` → `juce::Synthesiser` sine voices). The engine's output stage after the transport is:
+ducking → + preview tone → `Audio/PeakLimiter` (always in the path; disabled = pure delay so toggling can't
+jump). Don't use `juce::dsp::Limiter` there - it adds fixed make-up gain. The piano/preview/ducking/limiter/
+preset settings live in the `AppState` ValueTree; the detection parameters themselves live in `NoteAnalyzer`
+(not persisted; edited via `App/NoteDetectionWindow`).
+
 Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The
 ruler handles loop interaction (see `RulerComponent`'s class comment for the gesture map: plain click seeks,
 drag inside moves, handles resize, Cmd-gestures redefine) via `setLoopRegion()` / `moveLoopRegion()`; ruler

@@ -40,4 +40,11 @@ namespace LyreGlobals {
 
 	//Controls' values
 	constexpr double SCRUB_DISCRETE_DURATION = 0.330;
+	//Piano keyboard panel==============================================================
+	static constexpr int PIANO_PANEL_HEIGHT = 118;
+	static constexpr int PIANO_PANEL_GAP = 8;          // space between the waveform and the piano panel
+	static constexpr int PIANO_GUTTER_WIDTH = 128;     // controls column at the panel's left
+	static constexpr int PIANO_STRIP_HEIGHT = 8;       // the light strip above the keys
+	static constexpr int PIANO_SPECTRUM_HEIGHT = 34;   // when the spectrum line replaces the strip
+	static constexpr int PIANO_STRIP_GAP = 5;          // between the strip and the keys
 }

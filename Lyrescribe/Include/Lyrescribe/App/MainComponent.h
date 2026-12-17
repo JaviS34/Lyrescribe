@@ -17,11 +17,13 @@
 #include "State/AppState.h"
 #include "UI/PlaybackControls.h"
 #include "UI/WaveformDisplay.h"
+#include "UI/PianoPanel.h"
 #include "Playback/AppController.h"
 #include "UI/MenuComponent.h"
 
 #include "TopBar.h"
 #include "ThemeEditorWindow.h"
+#include "NoteDetectionWindow.h"
 
 #include "Debug/FocusDebugger.h"
 
@@ -38,11 +40,13 @@ public:
     //==============================================================================
 
     MainComponent() : waveformPeaks(formatManager),
+                      noteAnalyzer(formatManager),
                       appState(),
                       audioEngine(waveformPeaks, formatManager),
-                      appController(appState, audioEngine, appCommandManager),
+                      appController(appState, audioEngine, noteAnalyzer, appCommandManager),
                       playbackControls(appState, appController),
                       waveformDisplay(appState, appController, waveformPeaks),
+                      pianoPanel(appState, appController),
                       mainMenuComponent(appController, appCommandManager) {
 
 
@@ -53,6 +57,9 @@ public:
         addAndMakeVisible(&topBar);
         addAndMakeVisible(&playbackControls);
         addAndMakeVisible(&waveformDisplay);
+        addChildComponent(&pianoPanel);
+        pianoPanel.onOpenDetectionSettings = [this] { openNoteDetectionSettings(); };
+        playbackControls.onPianoToggled = [this] { appController.setPianoVisible(!appController.getPianoVisible()); };
         addChildComponent(&mainMenuComponent);
 
 
@@ -111,6 +118,10 @@ public:
     void changeListenerCallback(juce::ChangeBroadcaster *source) override {
         if (source == &appController || source == &appState) {
             updateTopBar();
+            if (pianoPanel.isVisible() != appController.getPianoVisible()) {
+                pianoPanel.setVisible(appController.getPianoVisible());
+                resized();
+            }
             // Menu ticks (follow mode) and enabled states (close file) may have changed.
             appCommandManager.commandStatusChanged();
             repaint();
@@ -119,6 +130,7 @@ public:
 
     void updateTopBar();
     void openThemeEditor();
+    void openNoteDetectionSettings();
 
 private:
 
@@ -127,6 +139,8 @@ private:
     juce::AudioFormatManager formatManager;
     // Multi-resolution peak data the waveform and overview draw from (replaces AudioThumbnail).
     WaveformPeaks waveformPeaks;
+    // Note detection for the piano keyboard; reads the file on its own thread. Must precede AppController.
+    NoteAnalyzer noteAnalyzer;
     // WATCH THE ORDER - stuff relies on each other
     juce::ApplicationCommandManager appCommandManager; // must precede AppController, which holds a reference to it
     AppState appState;                  // 1. Initialized first - State and update container
@@ -134,6 +148,7 @@ private:
     AppController appController;        // 3. Uses appState & audioEngine
     PlaybackControls playbackControls;  // 4. Uses appState & appController
     WaveformDisplay waveformDisplay;    // 5. Uses appState & appController
+    PianoPanel pianoPanel;              // 6. Uses appState & appController (toggleable)
     //TODO command manager is only for discrete things! not continuous presses or anything like that.
 
     //Commands are now obtained/stored in the menu component (for now)
@@ -150,6 +165,7 @@ private:
 
 
     std::unique_ptr<ThemeEditorWindow> themeWindow;
+    std::unique_ptr<NoteDetectionWindow> noteDetectionWindow;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 
 };

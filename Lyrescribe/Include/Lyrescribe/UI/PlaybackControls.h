@@ -11,6 +11,41 @@
 #include "Platform/Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
 
+/** Small toggle with a drawn keyboard icon (theme-coloured, so no SVG asset). Lit when the piano shows. */
+class PianoToggleButton : public juce::Button {
+public:
+	explicit PianoToggleButton(ThemeSettings& themeIn) : juce::Button("Piano"), theme(themeIn) {
+		setClickingTogglesState(false); // mirrors the app setting instead
+		setTooltip("Show / hide the piano keyboard (Cmd+K)");
+		setMouseCursor(juce::MouseCursor::PointingHandCursor);
+	}
+
+	void paintButton(juce::Graphics& g, bool highlighted, bool down) override {
+		const bool on = getToggleState();
+		auto box = getLocalBounds().toFloat().reduced(1.0f);
+		const auto accent = theme.getAccent();
+		g.setColour(on ? accent.withAlpha(down ? 0.55f : 0.35f)
+		               : theme.getText().withAlpha(down ? 0.18f : (highlighted ? 0.12f : 0.06f)));
+		g.fillRoundedRectangle(box, 6.0f);
+		g.setColour(on ? accent : theme.getText().withAlpha(0.2f));
+		g.drawRoundedRectangle(box, 6.0f, 1.0f);
+
+		// Icon: four white keys with three black keys.
+		auto icon = box.withSizeKeepingCentre(juce::jmin(26.0f, box.getWidth() - 10.0f), juce::jmin(16.0f, box.getHeight() - 10.0f));
+		const auto ink = on ? juce::Colours::white : theme.getText().withAlpha(isEnabled() ? 0.8f : 0.35f);
+		const float w = icon.getWidth() / 4.0f;
+		g.setColour(ink);
+		g.drawRoundedRectangle(icon, 2.0f, 1.2f);
+		for (int i = 1; i < 4; ++i)
+			g.fillRect(icon.getX() + i * w - 0.5f, icon.getY() + icon.getHeight() * 0.55f, 1.0f, icon.getHeight() * 0.45f);
+		for (int i : { 1, 2, 3 })
+			g.fillRoundedRectangle(icon.getX() + i * w - w * 0.3f, icon.getY(), w * 0.6f, icon.getHeight() * 0.6f, 1.0f);
+	}
+
+private:
+	ThemeSettings& theme;
+};
+
 enum radioButtonIDs {
 	startPlaybackModeRadioButtons = 1001,
 };
@@ -88,6 +123,8 @@ public:
 		addAndMakeVisible(&stopButton);
 		addAndMakeVisible(&pauseButton);
 		addAndMakeVisible(&loopButton);
+		addAndMakeVisible(&pianoButton);
+		pianoButton.onClick = [this] { if (onPianoToggled) onPianoToggled(); };
 		addAndMakeVisible(&volumeSlider);
 		addAndMakeVisible(&volumeLabel);
 		addAndMakeVisible(&playbackLocationIndicator);
@@ -154,12 +191,19 @@ public:
 	//Timer callback=========================================================
 	void timerCallback() override;
 
+	/** Called when the piano toggle is clicked (MainComponent flips the setting via AppController). */
+	std::function<void()> onPianoToggled;
+
 	//Member variables getters ==============================================
 	//TODO use this somewhere else and move them outside of here
 	int getFastForwardKey() const { return customFastForwardKey; }
 	int getRewindKey() const { return customRewindKey; }
 
 private:
+
+	AppState& appState;
+	AppController& appController;
+	ThemeSettings themeSettings; // declared before the buttons that draw with it
 
 	//initializing our Buttons
 	juce::DrawableButton stopButton{ "Stop Button",  juce::DrawableButton::ImageFitted };
@@ -178,6 +222,7 @@ private:
 	std::unique_ptr<juce::Drawable> pauseBtnIconDown;
 
 	juce::TextButton loopButton {"Loop" };
+	PianoToggleButton pianoButton { themeSettings };
 
 	juce::Label startPlaybackModeLabel {{}, "Position to start playback from: "};
 	juce::ToggleButton	playMode_fromCurrentPos	{"Current"},
@@ -208,10 +253,6 @@ private:
 	void paint(juce::Graphics&) override;
 	void resized() override;
 
-	//our appState
-	AppState& appState;
-	AppController& appController;
-	ThemeSettings themeSettings;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlaybackControls)
 };

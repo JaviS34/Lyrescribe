@@ -6,6 +6,13 @@
 void AudioEngine::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
 	transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
+	previewSynth.prepare(sampleRate, samplesPerBlockExpected);
+	limiter.prepare(sampleRate, 2);
+	limiter.setCeiling(juce::Decibels::decibelsToGain(limiterCeilingDb));
+	duckGain = 1.0f;
+	duckAttackCoeff = static_cast<float>(1.0 - std::exp(-1.0 / (duckAttackSeconds * sampleRate)));
+	duckReleaseCoeff = static_cast<float>(1.0 - std::exp(-1.0 / (duckReleaseSeconds * sampleRate)));
+	previewSounding = false;
 }
 //! [prepareToPlay]
 
@@ -15,6 +22,7 @@ void AudioEngine::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
 	if (readerSource.get() == nullptr)
 	{
 		bufferToFill.clearActiveBufferRegion();
+		renderOutputStage(bufferToFill); // the piano preview works without a file too
 		return;
 	}
 
@@ -28,6 +36,34 @@ void AudioEngine::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
 	clockStale.store(false, std::memory_order_release);
 
 	AudioEngine::transportSource.getNextAudioBlock(bufferToFill);
+	renderOutputStage(bufferToFill);
+}
+
+void AudioEngine::renderOutputStage(const juce::AudioSourceChannelInfo& info)
+{
+	auto& buffer = *info.buffer;
+	const int start = info.startSample, count = info.numSamples;
+
+	// 1. Duck the music while a preview note sounds (one-pole: fast down, slow back up).
+	const float duckTarget = (duckingEnabled.load(std::memory_order_relaxed) && previewSounding)
+	                       ? juce::Decibels::decibelsToGain(duckDepthDb) : 1.0f;
+	if (duckGain != duckTarget || duckTarget != 1.0f) {
+		const float coeff = duckTarget < duckGain ? duckAttackCoeff : duckReleaseCoeff;
+		for (int i = start; i < start + count; ++i) {
+			duckGain += (duckTarget - duckGain) * coeff;
+			for (int c = 0; c < buffer.getNumChannels(); ++c)
+				buffer.setSample(c, i, buffer.getSample(c, i) * duckGain);
+		}
+		if (std::abs(duckGain - duckTarget) < 1.0e-4f) duckGain = duckTarget;
+	}
+
+	// 2. Preview tone on top.
+	previewSounding = previewSynth.renderAdding(buffer, start, count);
+
+	// 3. Peak limiter (always in the path so toggling it can't jump; disabled = pure delay).
+	limiter.setEnabled(limiterEnabled.load(std::memory_order_relaxed));
+	limiter.process(buffer, start, count);
+	limiterReductionDb.store(-juce::Decibels::gainToDecibels(limiter.getCurrentGain(), -60.0f), std::memory_order_relaxed);
 }
 
 double AudioEngine::getEstimatedPlaybackPositionSeconds() const

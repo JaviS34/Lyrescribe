@@ -74,10 +74,14 @@ set(SourceFiles
   Lyrescribe/Source/State/AppState.cpp
   Lyrescribe/Source/Audio/AudioEngine.cpp
   Lyrescribe/Source/Audio/WaveformPeaks.cpp
+  Lyrescribe/Source/Audio/NoteAnalyzer.cpp
+  Lyrescribe/Source/Audio/PreviewSynth.cpp
   Lyrescribe/Source/Playback/AppController.cpp
   Lyrescribe/Source/UI/PlaybackControls.cpp
   Lyrescribe/Source/UI/WaveformDisplay.cpp
   Lyrescribe/Source/UI/WaveformOverview.cpp
+  Lyrescribe/Source/UI/PianoKeyboard.cpp
+  Lyrescribe/Source/UI/PianoPanel.cpp
   Lyrescribe/Source/UI/MenuComponent.cpp
   Lyrescribe/Source/Util/TimeFormat.cpp
 
@@ -92,6 +96,9 @@ set(SourceFiles
 
   Lyrescribe/Include/Lyrescribe/Audio/AudioEngine.h
   Lyrescribe/Include/Lyrescribe/Audio/WaveformPeaks.h
+  Lyrescribe/Include/Lyrescribe/Audio/NoteAnalyzer.h
+  Lyrescribe/Include/Lyrescribe/Audio/PreviewSynth.h
+  Lyrescribe/Include/Lyrescribe/Audio/PeakLimiter.h
 
   Lyrescribe/Include/Lyrescribe/Playback/AppController.h
 
@@ -102,6 +109,9 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/UI/WaveformOverview.h
   Lyrescribe/Include/Lyrescribe/UI/WaveformRenderer.h
   Lyrescribe/Include/Lyrescribe/UI/MenuComponent.h
+  Lyrescribe/Include/Lyrescribe/UI/PianoKeyboard.h
+  Lyrescribe/Include/Lyrescribe/UI/PianoPanel.h
+  Lyrescribe/Include/Lyrescribe/App/NoteDetectionWindow.h
 
   Lyrescribe/Include/Lyrescribe/Util/TimeFormat.h
 
@@ -260,6 +270,7 @@ target_link_libraries(${PROJECT_NAME}
     juce::juce_audio_utils
     juce::juce_core
     juce::juce_data_structures
+    juce::juce_dsp
     juce::juce_events
     juce::juce_graphics
     juce::juce_gui_basics

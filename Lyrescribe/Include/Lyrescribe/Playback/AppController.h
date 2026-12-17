@@ -4,6 +4,7 @@
 #pragma once
 #include "State/AppState.h"
 #include "Audio/AudioEngine.h"
+#include "Audio/NoteAnalyzer.h"
 
 //defining our start playback mode
 enum class StartPlaybackMode {
@@ -29,9 +30,10 @@ public juce::Timer,
 public juce::ChangeBroadcaster
 {
 public:
-	AppController(AppState& state, AudioEngine& engine, juce::ApplicationCommandManager& commandManager) :
-		appState(state), audioEngine(engine), themeSettings(appState.getThemeSettings()), appCommandManager(commandManager)  {
+	AppController(AppState& state, AudioEngine& engine, NoteAnalyzer& analyzer, juce::ApplicationCommandManager& commandManager) :
+		appState(state), audioEngine(engine), noteAnalyzer(analyzer), themeSettings(appState.getThemeSettings()), appCommandManager(commandManager)  {
 		audioEngine.addChangeListener(this);
+		applyAudioSettings();
 		startTimerHz(30);
 	}
 	//Handling-type functions
@@ -48,6 +50,30 @@ public:
 	void loadFile();
 	/** Closes the loaded file and returns the app to its empty state. */
 	void closeFile();
+
+	//==== Piano keyboard / note analysis / preview tone ====
+	bool getPianoVisible() const { return appState.getPianoVisible(); }
+	void setPianoVisible(bool visible);
+	/** Analyse the window centred at `timeSeconds` (latest request wins; runs in the background). */
+	void requestNoteAnalysis(double timeSeconds) { noteAnalyzer.requestAnalysis(timeSeconds); }
+	bool getNoteAnalysisFrame(NoteAnalysisFrame& out) const { return noteAnalyzer.getLatestFrame(out); }
+	NoteAnalysisSettings getNoteAnalysisSettings() const { return noteAnalyzer.getSettings(); }
+	/** Hand-tuned settings (marks the preset as custom if detection parameters changed). */
+	void setNoteAnalysisSettings(const NoteAnalysisSettings& settings);
+	NotePreset getNotePreset() const { return noteAnalyzer.getPreset(); }
+	void setNotePreset(NotePreset preset);
+
+	void previewNoteOn(int midiNote) { audioEngine.previewNoteOn(midiNote); }
+	void previewNoteOff(int midiNote) { audioEngine.previewNoteOff(midiNote); }
+	void previewAllNotesOff() { audioEngine.previewAllNotesOff(); }
+	bool isPreviewNoteDown(int midiNote) const { return audioEngine.isPreviewNoteDown(midiNote); }
+	float getPreviewVolume() const { return appState.getPreviewVolume(); }
+	void setPreviewVolume(float volume01);
+	bool getDuckingEnabled() const { return appState.getDuckingEnabled(); }
+	void setDuckingEnabled(bool enabled);
+	bool getLimiterEnabled() const { return appState.getLimiterEnabled(); }
+	void setLimiterEnabled(bool enabled);
+	float getLimiterReductionDb() const { return audioEngine.getLimiterReductionDb(); }
 
 	FollowMode getFollowMode() const { return appState.getFollowMode(); }
 	void setFollowMode(FollowMode mode) { appState.setFollowMode(mode); }
@@ -167,6 +193,8 @@ public:
 	}
 
 private:
+	/** Pushes the AppState audio settings (preview volume, ducking, limiter, preset) to the engine/analyzer. */
+	void applyAudioSettings();
 	//Keeping track of the internal restart request. May not need the AppState one.
 	void updateScrubState();
 	bool restartRequested				= false;
@@ -196,6 +224,7 @@ private:
 
 	AppState& appState;
 	AudioEngine& audioEngine;
+	NoteAnalyzer& noteAnalyzer;
 	ThemeSettings themeSettings;
 	juce::ApplicationCommandManager& appCommandManager;
 

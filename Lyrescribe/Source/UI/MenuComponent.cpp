@@ -73,12 +73,18 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 		menu.addCommandItem(&commandManager, CommandIDs::followPage);
 		menu.addCommandItem(&commandManager, CommandIDs::followContinuous);
 		menu.addCommandItem(&commandManager, CommandIDs::followOff);
+		menu.addSeparator();
+		menu.addCommandItem(&commandManager, CommandIDs::togglePiano);
 	}
 	else if (menuName == "Settings") {
 		menu.addCommandItem(&commandManager, CommandIDs::settings);
 		menu.addCommandItem(&commandManager, CommandIDs::darkTheme);
 		menu.addCommandItem(&commandManager, CommandIDs::lightTheme);
 		menu.addCommandItem(&commandManager,CommandIDs::themePicker);
+		menu.addSeparator();
+		menu.addCommandItem(&commandManager, CommandIDs::noteDetectionSettings);
+		menu.addCommandItem(&commandManager, CommandIDs::toggleDucking);
+		menu.addCommandItem(&commandManager, CommandIDs::toggleLimiter);
 	}
 
 	return menu;

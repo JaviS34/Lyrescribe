@@ -67,6 +67,18 @@ void PlaybackControls::paint(juce::Graphics& g) {
 	g.fillAll();
 	g.restoreState();
 
+	// Limiter activity: a small dot by the volume slider that glows while the output is being held
+	// below 0 dBFS (more reduction = brighter). Hover the slider for the exact amount.
+	const float reduction = appController.getLimiterReductionDb();
+	if (appController.getLimiterEnabled() && reduction > 0.3f) {
+		const auto dot = juce::Rectangle<float>(7.0f, 7.0f).withCentre({ volumeSlider.getRight() - 4.0f, volumeSlider.getY() - 2.0f });
+		const float intensity = juce::jlimit(0.3f, 1.0f, reduction / 6.0f);
+		g.setColour(juce::Colour(0xffffb020).withAlpha(intensity * 0.35f));
+		g.fillEllipse(dot.expanded(3.0f));
+		g.setColour(juce::Colour(0xffffb020).withAlpha(intensity));
+		g.fillEllipse(dot);
+	}
+
 	if (speakerLoud!= nullptr) {
 		speakerLoud->drawWithin(g,
 				volumeIcon.toFloat().reduced(5),
@@ -115,6 +127,10 @@ void PlaybackControls::resized()
     auto loopArea = bounds.removeFromRight(loopWidth + 20); // +20 for padding
     loopButton.setBounds(loopArea.withSizeKeepingCentre(loopWidth, loopHeight));
 
+    // --- Piano toggle, just left of the loop button ---
+    auto pianoArea = bounds.removeFromRight(44 + 6);
+    pianoButton.setBounds(pianoArea.withSizeKeepingCentre(44, 28).translated(3, 0));
+
     // --- CENTER: Transport (centered in remaining space) ---
     const int spacing = 10;
     const int height  = bounds.getHeight();
@@ -161,6 +177,11 @@ void PlaybackControls::timerCallback() {
 		loopButton.setToggleState(appController.getLoopingFlag(), juce::dontSendNotification);
 	}
 	updateFromState(appController.getPlaybackState());
+	volumeSlider.setTooltip(appController.getLimiterEnabled()
+	                            ? "Volume. The output limiter keeps it from clipping (amber dot = limiting)"
+	                            : "Volume (limiter off - loud settings can clip)");
+	if (pianoButton.getToggleState() != appController.getPianoVisible())
+		pianoButton.setToggleState(appController.getPianoVisible(), juce::dontSendNotification);
 	if (!playbackLocationIndicator.isBeingEdited()) {
 		if (appState.getFileLoadedFlag()) {
 			//only edit or update if not currently being edited

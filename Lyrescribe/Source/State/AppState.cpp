@@ -16,6 +16,11 @@ void AppState::initializeDefaults() {
 	appSettingsTree.setProperty(IDs::fileLength, 0.0,   nullptr);
 	appSettingsTree.setProperty(IDs::filePath,   "",    nullptr);
 	appSettingsTree.setProperty(IDs::followMode, static_cast<int>(FollowMode::page), nullptr);
+	appSettingsTree.setProperty(IDs::pianoVisible, false, nullptr);
+	appSettingsTree.setProperty(IDs::previewVolume, 0.5f, nullptr);
+	appSettingsTree.setProperty(IDs::duckingEnabled, true, nullptr);
+	appSettingsTree.setProperty(IDs::limiterEnabled, true, nullptr);
+	appSettingsTree.setProperty(IDs::notePreset, 0, nullptr);
 }
 
 
@@ -63,6 +68,18 @@ FollowMode AppState::getFollowMode() const {
 void AppState::setFollowMode(FollowMode mode) {
 	appSettingsTree.setProperty(IDs::followMode, static_cast<int>(mode), nullptr);
 }
+
+bool AppState::getPianoVisible() const { return appSettingsTree[IDs::pianoVisible]; }
+float AppState::getPreviewVolume() const { return static_cast<float>(appSettingsTree[IDs::previewVolume]); }
+bool AppState::getDuckingEnabled() const { return appSettingsTree[IDs::duckingEnabled]; }
+bool AppState::getLimiterEnabled() const { return appSettingsTree[IDs::limiterEnabled]; }
+int AppState::getNotePreset() const { return appSettingsTree[IDs::notePreset]; }
+
+void AppState::setPianoVisible(bool visible) { appSettingsTree.setProperty(IDs::pianoVisible, visible, nullptr); }
+void AppState::setPreviewVolume(float volume01) { appSettingsTree.setProperty(IDs::previewVolume, juce::jlimit(0.0f, 1.0f, volume01), nullptr); }
+void AppState::setDuckingEnabled(bool enabled) { appSettingsTree.setProperty(IDs::duckingEnabled, enabled, nullptr); }
+void AppState::setLimiterEnabled(bool enabled) { appSettingsTree.setProperty(IDs::limiterEnabled, enabled, nullptr); }
+void AppState::setNotePreset(int preset) { appSettingsTree.setProperty(IDs::notePreset, preset, nullptr); }
 
 void AppState::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& id)
 {

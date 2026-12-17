@@ -7,6 +7,8 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include "Audio/WaveformPeaks.h"
+#include "Audio/PeakLimiter.h"
+#include "Audio/PreviewSynth.h"
 
 #include <atomic>
 
@@ -102,6 +104,23 @@ public:
 	/** Releases the current file completely (see the comment in AudioEngine.cpp). */
 	void unloadFile();
 
+	//==== Output stage: music -> ducking -> + preview tone -> peak limiter ====
+	void  previewNoteOn(int midiNote)            { previewSynth.noteOn(midiNote); }
+	void  previewNoteOff(int midiNote)           { previewSynth.noteOff(midiNote); }
+	void  previewAllNotesOff()                   { previewSynth.allNotesOff(); }
+	bool  isPreviewNoteDown(int midiNote) const  { return previewSynth.isNoteDown(midiNote); }
+	void  setPreviewVolume(float volume01)       { previewSynth.setVolume(volume01); }
+	/** Lower the music while a preview note sounds. */
+	void  setDuckingEnabled(bool enabled)        { duckingEnabled.store(enabled, std::memory_order_relaxed); }
+	/** Peak limiter on the final output: nothing can clip, whatever the volumes. */
+	void  setLimiterEnabled(bool enabled)        { limiterEnabled.store(enabled, std::memory_order_relaxed); }
+	/** How much the limiter is turning the output down right now (dB, >= 0), for a meter. */
+	float getLimiterReductionDb() const          { return limiterReductionDb.load(std::memory_order_relaxed); }
+
+	static constexpr float duckDepthDb = -10.0f;
+	static constexpr double duckAttackSeconds = 0.03, duckReleaseSeconds = 0.3;
+	static constexpr float limiterCeilingDb = -0.5f;
+
 
 
 
@@ -119,7 +138,17 @@ private:
 	void changeListenerCallback(juce::ChangeBroadcaster*) override;
 	PlaybackState playbackState{ PlaybackState::Stopped };
 
+	//==== Output stage (audio thread state) ====
+	PreviewSynth previewSynth;
+	PeakLimiter limiter;
+	std::atomic<bool> duckingEnabled { true }, limiterEnabled { true };
+	std::atomic<float> limiterReductionDb { 0.0f };
+	float duckGain = 1.0f, duckAttackCoeff = 0.0f, duckReleaseCoeff = 0.0f;
+	bool previewSounding = false; // previous block: a preview voice was active
 
+
+
+	void renderOutputStage(const juce::AudioSourceChannelInfo& info);
 
 	//Playback operations
 	void stopPlayback();

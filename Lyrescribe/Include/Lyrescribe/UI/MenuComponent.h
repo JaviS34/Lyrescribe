@@ -33,6 +33,10 @@ enum CommandIDs
 	followPage,
 	followContinuous,
 	followOff,
+	togglePiano,
+	noteDetectionSettings,
+	toggleDucking,
+	toggleLimiter,
 };
 // We do not need to implement the `MenuBarComponent`,
 // it is added as a class member.

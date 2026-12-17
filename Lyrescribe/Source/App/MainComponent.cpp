@@ -37,6 +37,10 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
     commands.add(CommandIDs::followPage);
     commands.add(CommandIDs::followContinuous);
     commands.add(CommandIDs::followOff);
+    commands.add(CommandIDs::togglePiano);
+    commands.add(CommandIDs::noteDetectionSettings);
+    commands.add(CommandIDs::toggleDucking);
+    commands.add(CommandIDs::toggleLimiter);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -97,6 +101,22 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
             result.setInfo("Follow: Off", "Never move the view during playback", "View", 0);
             result.setTicked(appController.getFollowMode() == FollowMode::off);
             break;
+        case CommandIDs::togglePiano:
+            result.setInfo("Show Piano Keyboard", "Shows the keyboard with the detected notes", "View", 0);
+            result.addDefaultKeypress('k', juce::ModifierKeys::commandModifier);
+            result.setTicked(appController.getPianoVisible());
+            break;
+        case CommandIDs::noteDetectionSettings:
+            result.setInfo("Note Detection Settings...", "Tune how notes are detected", "Settings", 0);
+            break;
+        case CommandIDs::toggleDucking:
+            result.setInfo("Duck Music While Previewing Notes", "Lowers the music while a piano key sounds", "Settings", 0);
+            result.setTicked(appController.getDuckingEnabled());
+            break;
+        case CommandIDs::toggleLimiter:
+            result.setInfo("Output Limiter (Prevents Clipping)", "Keeps the output below 0 dBFS", "Settings", 0);
+            result.setTicked(appController.getLimiterEnabled());
+            break;
         default:
 			break;
 	}
@@ -128,6 +148,18 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 			break;
 		case CommandIDs::followOff:
 			appController.setFollowMode(FollowMode::off);
+			break;
+		case CommandIDs::togglePiano:
+			appController.setPianoVisible(!appController.getPianoVisible());
+			break;
+		case CommandIDs::noteDetectionSettings:
+			openNoteDetectionSettings();
+			break;
+		case CommandIDs::toggleDucking:
+			appController.setDuckingEnabled(!appController.getDuckingEnabled());
+			break;
+		case CommandIDs::toggleLimiter:
+			appController.setLimiterEnabled(!appController.getLimiterEnabled());
 			break;
         case CommandIDs::darkTheme:
             appController.setDarkTheme();
@@ -188,24 +220,32 @@ void MainComponent::resized()
     using Track = juce::Grid::TrackInfo;
     using Fr = juce::Grid::Fr;
 	using Px = juce::Grid::Px;
+    grid.templateColumns = { Track(Fr(1)) };
     grid.templateRows = {
             Track(Px(40)),  // file info
-            Track(Fr(12)),// waveform (flexible)
-            Track(Px(80)),   // playback controls
+            Track(Fr(12)),  // waveform (flexible)
     };
-    grid.templateColumns = {
-            Track(Fr(1))
-    };
-
-    grid.items = {
-            juce::GridItem(topBar),
-            juce::GridItem(waveformDisplay),
-            juce::GridItem(playbackControls)
-    };
+    grid.items = { juce::GridItem(topBar), juce::GridItem(waveformDisplay) };
+    if (pianoPanel.isVisible()) {
+        grid.templateRows.add(Track(Px(LyreGlobals::PIANO_PANEL_GAP)));
+        grid.items.add(juce::GridItem());
+        grid.templateRows.add(Track(Px(LyreGlobals::PIANO_PANEL_HEIGHT))); // piano keyboard (toggleable)
+        grid.items.add(juce::GridItem(pianoPanel));
+    }
+    grid.templateRows.add(Track(Px(80))); // playback controls
+    grid.items.add(juce::GridItem(playbackControls));
     grid.performLayout(getLocalBounds().reduced(10));
 }
 
 
+
+void MainComponent::openNoteDetectionSettings()
+{
+	if (noteDetectionWindow == nullptr)
+		noteDetectionWindow = std::make_unique<NoteDetectionWindow>(appState, appController);
+	noteDetectionWindow->setVisible(true);
+	noteDetectionWindow->toFront(true);
+}
 
 void MainComponent::parentHierarchyChanged()
 {

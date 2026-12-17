@@ -53,6 +53,22 @@ architecture notes and AI-assistant guidance on this codebase.
 - Keyboard playback control (space to toggle playback, arrow keys to scrub/seek)
 - Playback controls: volume, and a choice of where playback starts from (beginning / current position / marker)
 
+- **Piano keyboard with note detection** (toggle with the keyboard button in the bottom panel, **Cmd + K**,
+  or View → Show Piano Keyboard). An 88-key keyboard under the waveform lights up the notes sounding at
+  the playhead (playing or paused), fading in and out; a thin **light strip** above the keys glows where
+  the audio matches notes strongly and stays dark where nothing matches. A small tick on lit keys shows
+  whether the note is sharp or flat (±50 cents). Detection is DSP, not machine learning: FFT → spectral
+  whitening → harmonic-sum salience with iterative cancellation (Klapuri 2006) → octave and ghost checks.
+  - **"Listen for" presets** (Full Mix, Piano, Guitar, Bass, Voice / Choir) tune the range, harmonics,
+    polyphony and window for the material. **Tune...** / Settings → Note Detection Settings... exposes every
+    parameter live for experimenting (any change switches the preset to Custom); it can also swap the strip
+    for a spectrum line.
+  - **Click or drag across keys** to hear a pure sine (clickless attack/release) at the **Tone volume** set
+    in the panel.
+  - **No clipping:** a transparent lookahead peak limiter on the final output guarantees the sum of music
+    and tone stays under −0.5 dBFS (an amber dot by the volume slider shows when it's working), and the
+    music is **ducked** by 10 dB while a tone sounds. Both are toggles in the Settings menu. The volume
+    slider keeps its 0–200 % range and −6 dB headroom; above 100 % the limiter catches peaks.
 ### In progress
 - **Theming** — light/dark themes and a runtime theme editor exist but don't behave the way intended yet;
   open to redesigning this from scratch. (Fixed: components never received theme-change notifications
@@ -74,6 +90,10 @@ architecture notes and AI-assistant guidance on this codebase.
   the right approach before implementation.
 
 ### Future
+- **Neural note detection** — an offline, whole-file pass with Spotify's Basic Pitch (Apache-2.0; already
+  ported to C++ in the NeuralNote JUCE plugin via RTNeural + ONNX Runtime) for much better accuracy on
+  dense mixes, feeding the same keyboard. The current DSP detector stays as the instant, real-time view.
+- **Piano roll** — whole-song note view (Transcribe! opens one in a separate window); a possibility.
 - **Settings screen** — home for preferences such as the follow mode (currently in the View menu).
 - **Sample-level zoom** — zooming past 16 samples per pixel would need raw sample reads for the visible
   window (a sample-accurate line instead of min/max columns). Not needed for transcription so far.
