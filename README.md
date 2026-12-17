@@ -52,7 +52,10 @@ architecture notes and AI-assistant guidance on this codebase.
   - drag a handle: resize that edge (dragging past the other edge swaps them)
   - **Cmd + drag**: draw a new loop region
   - **Cmd + click** / **Cmd + Shift + click**: set the loop start / loop end at that point
-- Keyboard playback control (space to toggle playback, arrow keys to scrub/seek)
+- Keyboard playback control: space toggles playback; **arrow keys scrub**. A tap moves exactly one ruler
+  tick at the current zoom (tap repeatedly for fine positioning); holding the key glides smoothly after a
+  short pause, at half a screen per second, scrolling the view to keep the playhead visible. Steps start
+  from the position actually playing, and the transport jumps there when you let go.
 - Playback controls: volume, and a choice of where playback starts from (beginning / current position / marker)
 
 - **Piano keyboard with note detection** (toggle with the keyboard button in the bottom panel, **Cmd + K**,
@@ -79,8 +82,10 @@ architecture notes and AI-assistant guidance on this codebase.
     harmonics, polyphony and window for the material. **Tune...** / Settings → Note Detection Settings...
     exposes every parameter live for experimenting (any change switches the preset to Custom), plus the
     neural note threshold.
-  - **Click or drag across keys** to hear a pure sine (clickless attack/release) at the **Tone volume** set
-    in the panel.
+  - **Click a key** to hear a pure sine (clickless attack/release) at the **Tone volume** set in the panel.
+    Tones **latch**: they keep sounding after you let go, so you can build a chord and compare it with the
+    music. Click a key again to stop it; right-click the keyboard (or hide it / close the file) to stop all.
+    While any tone sounds the music stays ducked (if ducking is on).
   - **No clipping:** a transparent lookahead peak limiter on the final output guarantees the sum of music
     and tone stays under −0.5 dBFS (an amber dot by the volume slider shows when it's working), and the
     music is **ducked** by 10 dB while a tone sounds. Both are toggles in the Settings menu. The volume
@@ -91,7 +96,9 @@ architecture notes and AI-assistant guidance on this codebase.
   (MIT), a spectral time-stretcher that holds up well from about 50 % to 150 %; below ~50 % any stretcher
   smears transients. At exactly 100 % it is bypassed (bit-identical audio, no latency). The playhead,
   looping, seeking and note detection all follow the *audible* position, compensating for the stretcher's
-  ~0.1–0.25 s internal latency, so loops end where you hear them end at any speed.
+  ~0.1–0.25 s internal latency, so loops end where you hear them end at any speed. Moving the slider off
+  or back to 100 %, seeking and loop wraps while slowed down all crossfade over one audio block, so they
+  don't click.
 ### In progress
 - **Theming** — light/dark themes and a runtime theme editor exist but don't behave the way intended yet;
   open to redesigning this from scratch. (Fixed: components never received theme-change notifications

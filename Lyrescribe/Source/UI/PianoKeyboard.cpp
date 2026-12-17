@@ -26,12 +26,11 @@ PianoKeyboard::PianoKeyboard(AppState& state, AppController& controller)
 	themeSettings.onChange = [this] { repaint(); };
 	setWantsKeyboardFocus(false); // space bar etc. stay with the main window
 	setMouseCursor(juce::MouseCursor::PointingHandCursor);
+	setTooltip("Click a key to hold its tone, click it again to stop. Right-click stops all tones.");
 	settings = appController.getNoteAnalysisSettings();
 }
 
-PianoKeyboard::~PianoKeyboard() {
-	releaseNote();
-}
+PianoKeyboard::~PianoKeyboard() = default;
 
 //==============================Layout===========================================
 void PianoKeyboard::resized() {
@@ -97,8 +96,6 @@ int PianoKeyboard::getNoteAt(juce::Point<float> position) const {
 
 //==============================Animation========================================
 void PianoKeyboard::visibilityChanged() {
-	if (!isVisible())
-		releaseNote();
 	lastFrameTimestamp = -1.0;
 }
 
@@ -379,7 +376,7 @@ void PianoKeyboard::paint(juce::Graphics& g) {
 		if (visible(n)) drawTuningTick(g, n);
 
 	// Hover hint: the note name above the key under the mouse.
-	if (hoverNote >= 0 && mouseNote < 0) {
+	if (hoverNote >= 0 && !drawnPressed[(size_t) hoverNote]) {
 		const auto key = keyBounds[(size_t) hoverNote];
 		g.setColour((isBlackKey(hoverNote) ? juce::Colours::white : juce::Colours::black).withAlpha(0.6f));
 		g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
@@ -389,25 +386,21 @@ void PianoKeyboard::paint(juce::Graphics& g) {
 }
 
 //==============================Mouse============================================
-void PianoKeyboard::pressNote(int note) {
-	if (note == mouseNote)
+void PianoKeyboard::mouseDown(const juce::MouseEvent& e) {
+	// Latching: a click toggles the key's tone; it keeps sounding after the mouse is released.
+	if (e.mods.isPopupMenu()) {
+		appController.previewAllNotesOff();
 		return;
-	releaseNote();
+	}
+	const int note = getNoteAt(e.position);
 	if (note < 0)
 		return;
-	mouseNote = note;
-	appController.previewNoteOn(note);
+	if (appController.isPreviewNoteDown(note))
+		appController.previewNoteOff(note);
+	else
+		appController.previewNoteOn(note);
+	// onFrame() repaints the key as the pressed state changes.
 }
-
-void PianoKeyboard::releaseNote() {
-	if (mouseNote >= 0)
-		appController.previewNoteOff(mouseNote);
-	mouseNote = -1;
-}
-
-void PianoKeyboard::mouseDown(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); }
-void PianoKeyboard::mouseDrag(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); } // glissando
-void PianoKeyboard::mouseUp(const juce::MouseEvent&) { releaseNote(); } // onFrame repaints the released key
 
 void PianoKeyboard::mouseMove(const juce::MouseEvent& e) {
 	const int note = getNoteAt(e.position);

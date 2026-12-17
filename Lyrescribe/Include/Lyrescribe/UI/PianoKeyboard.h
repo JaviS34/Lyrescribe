@@ -10,7 +10,8 @@
 /**
  * 88-key keyboard (A0..C8) that lights up the notes detected at the playhead, with a "light strip"
  * above it: a continuous density bar that glows where the spectrum matches notes strongly and
- * stays dark where nothing matches. Clicking (or dragging across) keys plays a sine preview.
+ * stays dark where nothing matches. Clicking a key latches its sine preview on (click again to stop it,
+ * right-click to stop all), so you can build and hold a chord to compare against the music.
  *
  * Animation runs on the display's vblank like WaveformDisplay: each frame it asks the analyzer for
  * the playhead position, then eases every key toward its target (attack/release time constants
@@ -18,7 +19,7 @@
  * repainted (the keys whose fill moved, the strip, the spectrum when a new analysis arrives), and paint
  * skips anything outside the clip, so a mostly static keyboard costs almost nothing per frame.
  */
-class PianoKeyboard : public juce::Component {
+class PianoKeyboard : public juce::Component, public juce::SettableTooltipClient {
 public:
 	PianoKeyboard(AppState& state, AppController& controller);
 	~PianoKeyboard() override;
@@ -37,8 +38,6 @@ public:
 	void paint(juce::Graphics& g) override;
 	void resized() override;
 	void mouseDown(const juce::MouseEvent& e) override;
-	void mouseDrag(const juce::MouseEvent& e) override;
-	void mouseUp(const juce::MouseEvent& e) override;
 	void mouseMove(const juce::MouseEvent& e) override;
 	void mouseExit(const juce::MouseEvent& e) override;
 	void visibilityChanged() override;
@@ -57,8 +56,6 @@ private:
 	juce::Colour stripColour(float strength) const;
 	juce::Colour litColour() const; // saturated version of the waveform colour for detected keys
 	juce::Rectangle<int> dirtyBoundsForKey(int note) const;
-	void pressNote(int note);
-	void releaseNote();
 
 	AppState& appState;
 	AppController& appController;
@@ -80,7 +77,6 @@ private:
 	double lastFrameTimestamp = -1.0;
 	double drawnSpectrumTime = -1.0; // analysis time of the spectrum currently on screen
 
-	int mouseNote = -1;  // key held by the mouse (preview sounding)
 	int hoverNote = -1;
 
 	// Declared last: starts calling onFrame() as soon as it exists.

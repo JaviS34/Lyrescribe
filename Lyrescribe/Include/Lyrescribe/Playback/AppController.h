@@ -94,6 +94,10 @@ public:
 	void setFollowMode(FollowMode mode) { appState.setFollowMode(mode); }
 	bool keyPressHandler(const juce::KeyPress& k);
 	bool keyStateChanged(bool isKeyDown);
+	/** Keyboard scrubbing scale, from the view: a tap moves one `stepSeconds` (a ruler tick), holding
+	    glides at a speed proportional to the visible span. WaveformDisplay keeps it current. */
+	void setScrubScale(double stepSeconds, double visibleSeconds);
+	bool isKeyboardScrubbing() const { return keyboardScrubbing; }
 	void pausePlayback() const;
 	void stopPlayback() const;
 	void startPlayback() const;
@@ -211,7 +215,8 @@ private:
 	/** Pushes the AppState audio settings (preview volume, ducking, limiter, preset) to the engine/analyzer. */
 	void applyAudioSettings();
 	//Keeping track of the internal restart request. May not need the AppState one.
-	void updateScrubState();
+	void updateScrubKeys(bool rewindDown, bool forwardDown);
+	void stepKeyboardScrub(int direction);
 	bool restartRequested				= false;
 	bool keyboardScrubbing				= false;
 	bool fastForwardKeyDown				= false;
@@ -222,6 +227,9 @@ private:
 	bool scrubWasPlaying				= false; // was audio playing when a mouse scrub began
 	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
 	int  scrubDirection					= 0;
+	double scrubStepSeconds				= 0.1;  // one ruler tick at the current zoom
+	double scrubHoldSpeed				= 2.0;  // seconds of audio per second while a key is held
+	double scrubKeyDownSeconds			= 0.0;  // when the current direction's key went down (hi-res clock)
 
 	double visualPlaybackPosition		=  0.0;
 	double lastVisualUpdateSeconds		=  0.0; // hi-res clock time of the last update

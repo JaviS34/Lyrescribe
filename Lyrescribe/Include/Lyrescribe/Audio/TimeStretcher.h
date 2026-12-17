@@ -17,6 +17,9 @@
  * entering stretch mode) the stretcher is re-aligned with outputSeek(), so the first sample heard is
  * exactly the requested position (no pre-roll gap).
  *
+ * Every switch (100% <-> stretched, and jumps while stretched) renders the outgoing path for one more
+ * block and crossfades it into the incoming one, so changing speed or seeking never clicks.
+ *
  * Threads: setSpeed()/requestRealign() from any thread; process() on the audio thread only;
  * prepare() from prepareToPlay.
  */
@@ -43,7 +46,14 @@ public:
 	void process(juce::PositionableAudioSource& source, const juce::AudioSourceChannelInfo& info);
 
 private:
+	static constexpr int maxOutputChannels = 8;
+
+	void processChunk(juce::PositionableAudioSource& source, juce::AudioBuffer<float>& dest, int start, int n);
 	void readSource(juce::PositionableAudioSource& source, int numSamples);
+	void realign(juce::PositionableAudioSource& source, double speed);
+	void renderStretched(juce::PositionableAudioSource& source, juce::AudioBuffer<float>& dest, int start, int n, double speed);
+	void renderBypass(juce::PositionableAudioSource& source, juce::AudioBuffer<float>& dest, int start, int n);
+	void crossfadeFromPrevious(juce::AudioBuffer<float>& dest, int start, int n);
 	void updateLatency(double speed);
 
 	struct Impl; // hides the Signalsmith template from every includer
@@ -54,6 +64,9 @@ private:
 	std::atomic<double> latencySeconds { 0.0 };
 
 	juce::AudioBuffer<float> input, output;
+	juce::AudioBuffer<float> fadeBuffer; // outgoing path's audio during a switch
+	juce::int64 lastReadEnd = 0;         // where the current stream reads next (to finish it during a fade)
+	bool hasStretchedOutput = false;     // the stretcher has a running stream that can be faded out
 	int maxBlock = 512;
 	double sampleRate = 44100.0;
 	int channels = 2;

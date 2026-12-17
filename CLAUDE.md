@@ -147,7 +147,15 @@ stretcher *reads*; what is heard lags by `TimeStretcher::getLatencySeconds()` of
 `AudioEngine::getPlaybackPositionSeconds()` therefore returns the *audible* position (read position minus
 latency, or the pending target right after a seek), and every seek/start goes through
 `setPlaybackPositionSeconds()`/`startPlayback()`, which call `requestRealign()` so the next output starts
-exactly at that position. Anything that moves the transport must do the same. `updateVisualPlayhead()` scales
+exactly at that position. Anything that moves the transport must do the same. Every path switch (bypass <->
+stretch, and re-aligns while stretching) renders the outgoing path for one more block into `fadeBuffer` and
+crossfades into the new one; a hard switch clicks.
+
+Keyboard scrub: `AppController::updateScrubKeys()` acts on key *transitions* (auto-repeat keyPressed calls
+are ignored): a new press steps `scrubStepSeconds` (one visible ruler tick, pushed each frame by
+`WaveformDisplay::onFrame()` via `setScrubScale()`); a held key glides in `updateVisualPlayhead()` after a
+0.35 s delay; release commits the position through `setPlayheadMode(FollowingTransport)`. Scrubbing starts
+from the engine's position, not the smoothed visual one. `updateVisualPlayhead()` scales
 its wall-clock step by the speed. Speed lives in `AppState` (`playbackSpeed`).
 
 Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The

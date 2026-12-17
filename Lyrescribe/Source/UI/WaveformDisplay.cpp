@@ -113,6 +113,17 @@ void WaveformDisplay::mouseMagnify(const juce::MouseEvent& e, float scaleFactor)
 
 void WaveformDisplay::followPlayhead()
 {
+	// Keyboard scrubbing: keep the playhead in view by scrolling just enough (smooth while gliding).
+	if (appController.isKeyboardScrubbing() && !visibleRange.isEmpty()
+	    && visibleRange.getLength() < appState.getLoadedFileLengthSeconds()) {
+		const double margin = visibleRange.getLength() * 0.1;
+		if (displayedTime < visibleRange.getStart() + margin)
+			setVisibleRange(visibleRange.movedToStartAt(displayedTime - margin));
+		else if (displayedTime > visibleRange.getEnd() - margin)
+			setVisibleRange(visibleRange.movedToEndAt(displayedTime + margin));
+		return;
+	}
+
 	if (visibleRange.isEmpty() || overview.isDragging()
 	    || appController.getPlaybackState() != PlaybackState::Playing
 	    || appController.getPlayheadMode() != PlayheadMode::FollowingTransport
@@ -313,6 +324,7 @@ void WaveformDisplay::requestPlayheadPosition(double timeInSeconds) {
 	displayedTime = timeInSeconds;
 }
 void WaveformDisplay::onFrame(double frameTimestampSeconds) {
+	appController.setScrubScale(rulerComponent.getVisibleTickStepSeconds(), visibleRange.getLength());
 	appController.updateVisualPlayhead(frameTimestampSeconds);
 	displayedTime = appController.getVisualPlaybackPosition();
 	followPlayhead();

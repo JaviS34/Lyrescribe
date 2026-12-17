@@ -178,6 +178,18 @@ public:
 		updateCursor(e.position.x, e.mods);
 	}
 
+	/** The smallest tick spacing currently drawn (minor ticks if visible, else major), in seconds:
+	    "one unit" at this zoom, used as the keyboard scrub step. */
+	double getVisibleTickStepSeconds() const {
+		const auto pixels = getPlotPixels();
+		if (visibleRange.isEmpty() || pixels.getLength() <= 0.0f)
+			return 0.0;
+		const double pixelsPerSecond = pixels.getLength() / visibleRange.getLength();
+		const auto step = chooseStep(pixelsPerSecond);
+		const double minor = step.major / step.minorDivisions;
+		return minor * pixelsPerSecond >= LyreGlobals::RULER_MIN_TICK_SPACING ? minor : step.major;
+	}
+
 private:
 	struct TickStep {
 		double major;       // seconds between labelled ticks

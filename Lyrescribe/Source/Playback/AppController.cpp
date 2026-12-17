@@ -62,14 +62,7 @@ void AppController::timerCallback() {
 
         case PlayheadMode::Scrubbing:
             insideLoopRegion = false;
-            if (keyboardScrubbing) {
-                //IDEA should try not changing the position if we detect a toggle in direction, that small little bit
-                double newPos = visualPlaybackPosition + (LyreGlobals::SCRUB_DISCRETE_DURATION * scrubDirection);
-                //Constraining to a region
-                newPos = juce::jlimit<double>(0.0f, appState.getLoadedFileLengthSeconds(), newPos);
-                visualPlaybackPosition = (newPos);
-                return;
-            }
+            updateVisualPlayhead(); // fallback for keyboard-scrub gliding when frames aren't arriving
             break;
         case PlayheadMode::AnimatingSeek:
             break;
@@ -96,6 +89,19 @@ void AppController::updateVisualPlayhead(double frameTimestampSeconds) {
     }
     dt = juce::jlimit(0.0, 0.1, dt);
     lastVisualUpdateSeconds = now;
+
+    // Keyboard scrub held past the tap delay: glide smoothly (per display frame), easing in so the
+    // switch from "single step" to "fast-forward" isn't a jolt.
+    if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing && scrubDirection != 0) {
+        constexpr double holdDelaySeconds = 0.35, easeInSeconds = 0.4;
+        const double held = now - scrubKeyDownSeconds - holdDelaySeconds;
+        if (held > 0.0) {
+            const double ramp = juce::jmin(1.0, held / easeInSeconds);
+            const double newPos = visualPlaybackPosition + scrubDirection * scrubHoldSpeed * ramp * ramp * dt;
+            visualPlaybackPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(), newPos);
+        }
+        return;
+    }
 
     if (playheadMode != PlayheadMode::FollowingTransport)
         return;
@@ -286,6 +292,7 @@ void AppController::timeLabelEdited(const juce::String &newTime) const {
 }
 
 void AppController::closeFile() {
+    audioEngine.previewAllNotesOff(); // latched preview tones end with the file
     if (!appState.getFileLoadedFlag())
         return;
 
@@ -353,54 +360,72 @@ bool AppController::keyPressHandler(const juce::KeyPress &k) {
         return true;
     }
 
-    if (k.getKeyCode() == customRewindKey) {
-        rewindKeyDown = true;
-        lastPressedDirection = -1;
-    } else if (k.getKeyCode() == customFastForwardKey) {
-        fastForwardKeyDown = true;
-        lastPressedDirection = +1;
-    } else
+    if (k.getKeyCode() != customRewindKey && k.getKeyCode() != customFastForwardKey)
         return false;
 
-    updateScrubState();
+    // Key auto-repeat also arrives here: only a key that wasn't already down counts as a press, so a
+    // tap is exactly one step and holding is handled by the frame-driven glide.
+    updateScrubKeys(juce::KeyPress::isKeyCurrentlyDown(customRewindKey) || k.getKeyCode() == customRewindKey,
+                    juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey) || k.getKeyCode() == customFastForwardKey);
     return true;
 }
 
-bool AppController::keyStateChanged(bool isKeyDown) {
-    rewindKeyDown = juce::KeyPress::isKeyCurrentlyDown(customRewindKey);
-    fastForwardKeyDown = juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey);
-
-    updateScrubState();
+bool AppController::keyStateChanged(bool) {
+    if (appState.getFileLoadedFlag() == 0)
+        return false;
+    updateScrubKeys(juce::KeyPress::isKeyCurrentlyDown(customRewindKey), juce::KeyPress::isKeyCurrentlyDown(customFastForwardKey));
     return true;
 }
 
+void AppController::setScrubScale(double stepSeconds, double visibleSeconds) {
+    if (stepSeconds > 0.0)
+        scrubStepSeconds = stepSeconds;
+    if (visibleSeconds > 0.0)
+        scrubHoldSpeed = visibleSeconds * 0.5; // half a screen per second, at any zoom
+}
 
-void AppController::updateScrubState() {
-    int newDirection = 0;
+void AppController::updateScrubKeys(bool rewindDown, bool forwardDown) {
+    const bool rewindPressed = rewindDown && !rewindKeyDown;
+    const bool forwardPressed = forwardDown && !fastForwardKeyDown;
+    rewindKeyDown = rewindDown;
+    fastForwardKeyDown = forwardDown;
+    if (rewindPressed) lastPressedDirection = -1;
+    if (forwardPressed) lastPressedDirection = +1;
 
-    if (rewindKeyDown && fastForwardKeyDown) {
-        // Both down → last pressed wins
-        newDirection = lastPressedDirection;
-    } else if (rewindKeyDown) {
-        newDirection = -1;
-    } else if (fastForwardKeyDown) {
-        newDirection = +1;
-    }
+    int direction = 0;
+    if (rewindDown && forwardDown) direction = lastPressedDirection; // both down: last pressed wins
+    else if (rewindDown) direction = -1;
+    else if (forwardDown) direction = +1;
 
-    if (newDirection != 0) {
-        scrubDirection = newDirection;
-
-        if (playheadMode != PlayheadMode::Scrubbing) {
-            keyboardScrubbing = true;
-            setPlayheadMode(PlayheadMode::Scrubbing);
-        }
-    } else {
-        // No keys held → exit scrubbing, plus ensure we were keyboard scrubbing, saw a bug loading a file otherwise
+    if (rewindPressed || forwardPressed) {
+        stepKeyboardScrub(lastPressedDirection);
+    } else if (direction == 0) {
+        // All keys up: commit the scrubbed position to the transport once.
         if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing) {
             keyboardScrubbing = false;
+            scrubDirection = 0;
             setPlayheadMode(PlayheadMode::FollowingTransport);
         }
+    } else if (direction != scrubDirection) {
+        // One of two held keys released: keep going the other way, from a fresh hold.
+        scrubDirection = direction;
+        scrubKeyDownSeconds = juce::Time::getMillisecondCounterHiRes() * 0.001;
     }
+}
+
+void AppController::stepKeyboardScrub(int direction) {
+    if (!keyboardScrubbing) {
+        // Start from what is actually playing/heard, not the smoothed on-screen playhead (which can
+        // trail the real position by a few frames, so the first step looked like it went backwards).
+        visualPlaybackPosition = audioEngine.isPlaying() ? audioEngine.getEstimatedPlaybackPositionSeconds()
+                                                         : audioEngine.getPlaybackPositionSeconds();
+        keyboardScrubbing = true;
+        setPlayheadMode(PlayheadMode::Scrubbing);
+    }
+    scrubDirection = direction;
+    scrubKeyDownSeconds = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    visualPlaybackPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(),
+                                          visualPlaybackPosition + direction * scrubStepSeconds);
 }
 
 //=================Mouse-driven scrubbing=====================================

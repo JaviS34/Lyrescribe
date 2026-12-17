@@ -39,7 +39,6 @@ namespace LyreGlobals {
 	constexpr int  TIME_LABEL_SIZE = 20;
 
 	//Controls' values
-	constexpr double SCRUB_DISCRETE_DURATION = 0.330;
 	//Piano keyboard panel==============================================================
 	static constexpr int PIANO_PANEL_HEIGHT = 118;
 	static constexpr int PIANO_PANEL_GAP = 8;          // space between the waveform and the piano panel
