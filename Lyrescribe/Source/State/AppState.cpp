@@ -1,4 +1,5 @@
 #include "State/AppState.h"
+#include "GLOBAL_CONSTANTS.h"
 
 
 
@@ -20,6 +21,9 @@ void AppState::initializeDefaults() {
 	appSettingsTree.setProperty(IDs::previewVolume, 0.5f, nullptr);
 	appSettingsTree.setProperty(IDs::playbackSpeed, 1.0, nullptr);
 	appSettingsTree.setProperty(IDs::neuralDetection, true, nullptr);
+	appSettingsTree.setProperty(IDs::staffVisible, false, nullptr);
+	appSettingsTree.setProperty(IDs::pianoPanelHeight, LyreGlobals::PIANO_PANEL_HEIGHT, nullptr);
+	appSettingsTree.setProperty(IDs::controlsHeight, LyreGlobals::CONTROLS_HEIGHT, nullptr);
 	appSettingsTree.setProperty(IDs::duckingEnabled, true, nullptr);
 	appSettingsTree.setProperty(IDs::limiterEnabled, true, nullptr);
 	appSettingsTree.setProperty(IDs::notePreset, 0, nullptr);
@@ -72,6 +76,16 @@ void AppState::setFollowMode(FollowMode mode) {
 }
 
 bool AppState::getPianoVisible() const { return appSettingsTree[IDs::pianoVisible]; }
+bool AppState::getStaffVisible() const { return static_cast<bool>(appSettingsTree[IDs::staffVisible]); }
+void AppState::setStaffVisible(bool visible) { appSettingsTree.setProperty(IDs::staffVisible, visible, nullptr); }
+int AppState::getPianoPanelHeight() const { return static_cast<int>(appSettingsTree[IDs::pianoPanelHeight]); }
+void AppState::setPianoPanelHeight(int height) {
+	appSettingsTree.setProperty(IDs::pianoPanelHeight, juce::jlimit(LyreGlobals::PIANO_PANEL_MIN_HEIGHT, LyreGlobals::PIANO_PANEL_MAX_HEIGHT, height), nullptr);
+}
+int AppState::getControlsHeight() const { return static_cast<int>(appSettingsTree[IDs::controlsHeight]); }
+void AppState::setControlsHeight(int height) {
+	appSettingsTree.setProperty(IDs::controlsHeight, juce::jlimit(LyreGlobals::CONTROLS_MIN_HEIGHT, LyreGlobals::CONTROLS_MAX_HEIGHT, height), nullptr);
+}
 bool AppState::getNeuralDetection() const { return static_cast<bool>(appSettingsTree[IDs::neuralDetection]); }
 void AppState::setNeuralDetection(bool enabled) { appSettingsTree.setProperty(IDs::neuralDetection, enabled, nullptr); }
 double AppState::getPlaybackSpeed() const { return static_cast<double>(appSettingsTree[IDs::playbackSpeed]); }

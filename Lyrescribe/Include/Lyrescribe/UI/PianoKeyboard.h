@@ -10,8 +10,8 @@
 /**
  * 88-key keyboard (A0..C8) that lights up the notes detected at the playhead, with a "light strip"
  * above it: a continuous density bar that glows where the spectrum matches notes strongly and
- * stays dark where nothing matches. Clicking a key latches its sine preview on (click again to stop it,
- * right-click to stop all), so you can build and hold a chord to compare against the music.
+ * stays dark where nothing matches. Pressing a key plays a sine preview for as long as the mouse is
+ * held (dragging glides across keys).
  *
  * Animation runs on the display's vblank like WaveformDisplay: each frame it asks the analyzer for
  * the playhead position, then eases every key toward its target (attack/release time constants
@@ -19,7 +19,7 @@
  * repainted (the keys whose fill moved, the strip, the spectrum when a new analysis arrives), and paint
  * skips anything outside the clip, so a mostly static keyboard costs almost nothing per frame.
  */
-class PianoKeyboard : public juce::Component, public juce::SettableTooltipClient {
+class PianoKeyboard : public juce::Component {
 public:
 	PianoKeyboard(AppState& state, AppController& controller);
 	~PianoKeyboard() override;
@@ -38,12 +38,19 @@ public:
 	void paint(juce::Graphics& g) override;
 	void resized() override;
 	void mouseDown(const juce::MouseEvent& e) override;
+	void mouseDrag(const juce::MouseEvent& e) override;
+	void mouseUp(const juce::MouseEvent& e) override;
 	void mouseMove(const juce::MouseEvent& e) override;
 	void mouseExit(const juce::MouseEvent& e) override;
 	void visibilityChanged() override;
 
 	/** One animation step (normally from the vblank; public so tests can drive it). */
 	void onFrame(double timestampSeconds);
+
+	/** How sure the detector is about `note` right now (0..1, eased like the key fills; 0 = not lit). */
+	float getNoteConfidence(int note) const { return note >= 0 && note < 128 ? displayedConfidence[(size_t) note] : 0.0f; }
+	/** Called after each animation frame (the staff view follows the keys with this). */
+	std::function<void()> onFrameUpdated;
 
 private:
 	void layoutKeys();
@@ -54,7 +61,9 @@ private:
 	void drawBlackKey(juce::Graphics& g, int note) const;
 	void drawTuningTick(juce::Graphics& g, int note) const;
 	juce::Colour stripColour(float strength) const;
-	juce::Colour litColour() const; // saturated version of the waveform colour for detected keys
+	juce::Colour litColour() const;
+	void pressNote(int note);   // momentary preview: starts `note`, stops the previous one
+	void releaseNote(); // saturated version of the waveform colour for detected keys
 	juce::Rectangle<int> dirtyBoundsForKey(int note) const;
 
 	AppState& appState;
@@ -70,6 +79,7 @@ private:
 	std::array<float, 128> displayedLevel {};    // animated key fill
 	std::array<float, 128> displayedStrength {}; // animated strip
 	std::array<float, 128> displayedCents {};
+	std::array<float, 128> displayedConfidence {}; // raw detector level, eased (no 65% floor)
 	std::array<bool, 128> drawnPressed {};
 	// What is on screen, to decide what needs repainting (the animation state always advances).
 	std::array<float, 128> drawnLevel {}, drawnCents {};
@@ -77,6 +87,7 @@ private:
 	double lastFrameTimestamp = -1.0;
 	double drawnSpectrumTime = -1.0; // analysis time of the spectrum currently on screen
 
+	int mouseNote = -1; // key held by the mouse (its tone is sounding)
 	int hoverNote = -1;
 
 	// Declared last: starts calling onFrame() as soon as it exists.

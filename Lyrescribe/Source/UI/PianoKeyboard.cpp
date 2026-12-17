@@ -26,11 +26,12 @@ PianoKeyboard::PianoKeyboard(AppState& state, AppController& controller)
 	themeSettings.onChange = [this] { repaint(); };
 	setWantsKeyboardFocus(false); // space bar etc. stay with the main window
 	setMouseCursor(juce::MouseCursor::PointingHandCursor);
-	setTooltip("Click a key to hold its tone, click it again to stop. Right-click stops all tones.");
 	settings = appController.getNoteAnalysisSettings();
 }
 
-PianoKeyboard::~PianoKeyboard() = default;
+PianoKeyboard::~PianoKeyboard() {
+	releaseNote();
+}
 
 //==============================Layout===========================================
 void PianoKeyboard::resized() {
@@ -96,6 +97,8 @@ int PianoKeyboard::getNoteAt(juce::Point<float> position) const {
 
 //==============================Animation========================================
 void PianoKeyboard::visibilityChanged() {
+	if (!isVisible())
+		releaseNote();
 	lastFrameTimestamp = -1.0;
 }
 
@@ -147,6 +150,8 @@ void PianoKeyboard::onFrame(double timestampSeconds) {
 		displayedLevel[i] = level < 0.003f && target == 0.0f ? 0.0f : level;
 		displayedStrength[i] = strength < 0.003f && frame.strength[i] == 0.0f ? 0.0f : strength;
 		displayedCents[i] = cents;
+		const float confidence = ease(displayedConfidence[i], juce::jmin(1.0f, frame.level[i]), settings.attackMs, settings.releaseMs);
+		displayedConfidence[i] = confidence < 0.003f && frame.level[i] == 0.0f ? 0.0f : confidence;
 
 		// Repaint a key only when it visibly moved since it was last drawn (or just reached zero).
 		const auto moved = [](float shown, float now) { return std::abs(now - shown) > 0.004f || (now == 0.0f && shown != 0.0f); };
@@ -173,6 +178,8 @@ void PianoKeyboard::onFrame(double timestampSeconds) {
 		drawnSpectrumTime = frame.timeSeconds;
 		repaint(spectrumArea.getSmallestIntegerContainer());
 	}
+	if (onFrameUpdated)
+		onFrameUpdated();
 }
 
 juce::Rectangle<int> PianoKeyboard::dirtyBoundsForKey(int note) const {
@@ -386,21 +393,26 @@ void PianoKeyboard::paint(juce::Graphics& g) {
 }
 
 //==============================Mouse============================================
-void PianoKeyboard::mouseDown(const juce::MouseEvent& e) {
-	// Latching: a click toggles the key's tone; it keeps sounding after the mouse is released.
-	if (e.mods.isPopupMenu()) {
-		appController.previewAllNotesOff();
+void PianoKeyboard::pressNote(int note) {
+	if (note == mouseNote)
 		return;
-	}
-	const int note = getNoteAt(e.position);
+	releaseNote();
 	if (note < 0)
 		return;
-	if (appController.isPreviewNoteDown(note))
-		appController.previewNoteOff(note);
-	else
-		appController.previewNoteOn(note);
-	// onFrame() repaints the key as the pressed state changes.
+	mouseNote = note;
+	appController.previewNoteOn(note);
 }
+
+void PianoKeyboard::releaseNote() {
+	if (mouseNote >= 0)
+		appController.previewNoteOff(mouseNote);
+	mouseNote = -1;
+}
+
+// Momentary: the tone sounds only while the mouse is down; dragging glides from key to key.
+void PianoKeyboard::mouseDown(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); }
+void PianoKeyboard::mouseDrag(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); }
+void PianoKeyboard::mouseUp(const juce::MouseEvent&) { releaseNote(); } // onFrame repaints the key
 
 void PianoKeyboard::mouseMove(const juce::MouseEvent& e) {
 	const int note = getNoteAt(e.position);

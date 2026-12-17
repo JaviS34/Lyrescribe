@@ -21,12 +21,16 @@ PianoPanel::PianoPanel(AppState& state, AppController& controller)
 	toneSlider.onValueChange = [this] { appController.setPreviewVolume(static_cast<float>(toneSlider.getValue())); };
 	toneSlider.setDoubleClickReturnValue(true, 0.5);
 
-	tuneButton.setTooltip("Note detection settings (for experimenting)");
+	tuneButton.setTooltip("Note detection settings (tuning, for experimenting)");
 	tuneButton.onClick = [this] { if (onOpenDetectionSettings) onOpenDetectionSettings(); };
 
 	spectrumButton.setClickingTogglesState(false);
 	spectrumButton.setTooltip("Show the spectrum above the strip (sharp spikes = notes being played)");
 	spectrumButton.onClick = [this] { appController.setSpectrumLineVisible(!appController.getSpectrumLineVisible()); };
+
+	staffButton.setTooltip("Show the notes on a grand staff beside the keyboard (fainter = less certain)");
+	staffButton.onClick = [this] { appController.setStaffVisible(!appController.getStaffVisible()); };
+	keyboard.onFrameUpdated = [this] { staff.keyboardFrameUpdated(); };
 
 	neuralButton.onClick = [this] { appController.setNeuralDetection(!appController.getNeuralDetection()); updateNeuralPill(); };
 
@@ -37,7 +41,7 @@ PianoPanel::PianoPanel(AppState& state, AppController& controller)
 		label->setInterceptsMouseClicks(false, false);
 	}
 	for (auto* c : std::initializer_list<juce::Component*> { &presetLabel, &presetBox, &toneLabel, &toneSlider, &tuneButton,
-	                                                         &spectrumButton, &neuralButton, &keyboard }) {
+	                                                         &spectrumButton, &staffButton, &neuralButton, &keyboard }) {
 		c->setWantsKeyboardFocus(false);
 		addAndMakeVisible(c);
 	}
@@ -46,6 +50,8 @@ PianoPanel::PianoPanel(AppState& state, AppController& controller)
 	tuneButton.setMouseClickGrabsKeyboardFocus(false);
 	spectrumButton.setMouseClickGrabsKeyboardFocus(false);
 	neuralButton.setMouseClickGrabsKeyboardFocus(false);
+	staffButton.setMouseClickGrabsKeyboardFocus(false);
+	addChildComponent(staff);
 
 	styleControls();
 	syncFromState();
@@ -69,7 +75,7 @@ void PianoPanel::styleControls() {
 	presetBox.setColour(juce::ComboBox::backgroundColourId, themeSettings.getWaveformBackground().darker(0.3f));
 	presetBox.setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.15f));
 	presetBox.setColour(juce::ComboBox::textColourId, text);
-	for (auto* button : { &tuneButton, &spectrumButton, &neuralButton }) {
+	for (auto* button : { &tuneButton, &spectrumButton, &staffButton, &neuralButton }) {
 		button->setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
 		button->setColour(juce::TextButton::buttonOnColourId, themeSettings.getAccent().withAlpha(0.85f));
 		button->setColour(juce::TextButton::textColourOffId, text.withAlpha(0.7f));
@@ -120,6 +126,8 @@ void PianoPanel::updateNeuralPill() {
 
 	const bool spectrum = appController.getSpectrumLineVisible();
 	if (spectrumButton.getToggleState() != spectrum) spectrumButton.setToggleState(spectrum, juce::dontSendNotification);
+	const bool staffOn = appController.getStaffVisible();
+	if (staffButton.getToggleState() != staffOn) staffButton.setToggleState(staffOn, juce::dontSendNotification);
 }
 
 void PianoPanel::syncFromState() {
@@ -131,6 +139,12 @@ void PianoPanel::syncFromState() {
 
 void PianoPanel::changeListenerCallback(juce::ChangeBroadcaster*) {
 	syncFromState();
+	if (appController.getStaffVisible() != laidOutStaff)
+		resized();
+}
+
+int PianoPanel::staffWidthFor(int height) {
+	return juce::jlimit(LyreGlobals::STAFF_MIN_WIDTH, LyreGlobals::STAFF_MAX_WIDTH, juce::roundToInt(height * 1.35));
 }
 
 void PianoPanel::paint(juce::Graphics& g) {
@@ -140,6 +154,8 @@ void PianoPanel::paint(juce::Graphics& g) {
 	// Divider between the controls column and the keyboard.
 	g.setColour(themeSettings.getText().withAlpha(0.08f));
 	g.fillRect(box.getX() + LyreGlobals::PIANO_GUTTER_WIDTH - 1.0f, box.getY() + 10.0f, 1.0f, box.getHeight() - 20.0f);
+	if (staff.isVisible()) // ...and between the keyboard and the staff
+		g.fillRect(static_cast<float>(staff.getX()) - 5.0f, box.getY() + 10.0f, 1.0f, box.getHeight() - 20.0f);
 	g.setColour(juce::Colours::black);
 	g.drawRoundedRectangle(box, corner, LyreGlobals::BORDER_THICKNESS);
 }
@@ -153,14 +169,21 @@ void PianoPanel::resized() {
 	neuralButton.setBounds(presetRow.removeFromRight(44).withTrimmedBottom(1));
 	presetLabel.setBounds(presetRow);
 	gutter.removeFromTop(1);
-	presetBox.setBounds(gutter.removeFromTop(22));
+	auto presetBoxRow = gutter.removeFromTop(22);
+	tuneButton.setBounds(presetBoxRow.removeFromRight(22));
+	presetBox.setBounds(presetBoxRow.withTrimmedRight(3));
 	gutter.removeFromTop(4);
 	toneLabel.setBounds(gutter.removeFromTop(14));
 	toneSlider.setBounds(gutter.removeFromTop(12).reduced(0, 2));
 	gutter.removeFromTop(6);
 	auto buttonRow = gutter.removeFromTop(20);
-	spectrumButton.setBounds(buttonRow.removeFromLeft(buttonRow.getWidth() / 2 + 6).withTrimmedRight(2));
-	tuneButton.setBounds(buttonRow.withTrimmedLeft(2));
+	spectrumButton.setBounds(buttonRow.removeFromLeft(buttonRow.getWidth() / 2 + 8).withTrimmedRight(2));
+	staffButton.setBounds(buttonRow.withTrimmedLeft(2));
+
+	laidOutStaff = appController.getStaffVisible();
+	staff.setVisible(laidOutStaff);
+	if (laidOutStaff)
+		staff.setBounds(area.removeFromRight(staffWidthFor(area.getHeight())).reduced(6, 2));
 
 	// Keyboard: inset so the keys' rounded ends sit inside the box's corners.
 	keyboard.setBounds(area.reduced(8, 6).withTrimmedLeft(2));

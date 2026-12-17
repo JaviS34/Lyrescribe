@@ -111,6 +111,7 @@ set(SourceFiles
   Lyrescribe/Source/UI/WaveformOverview.cpp
   Lyrescribe/Source/UI/PianoKeyboard.cpp
   Lyrescribe/Source/UI/PianoPanel.cpp
+  Lyrescribe/Source/UI/StaffView.cpp
   Lyrescribe/Source/UI/MenuComponent.cpp
   Lyrescribe/Source/Util/TimeFormat.cpp
 

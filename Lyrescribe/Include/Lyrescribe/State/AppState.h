@@ -21,6 +21,9 @@ namespace IDs {
 	const juce::Identifier notePreset("notePreset");
 	const juce::Identifier playbackSpeed("playbackSpeed");
 	const juce::Identifier neuralDetection("neuralDetection");
+	const juce::Identifier staffVisible("staffVisible");
+	const juce::Identifier pianoPanelHeight("pianoPanelHeight");
+	const juce::Identifier controlsHeight("controlsHeight");
 }
 
 /**
@@ -63,6 +66,9 @@ public:
 	int getNotePreset() const;        // NotePreset value
 	double getPlaybackSpeed() const;  // 0.25..2, 1 = original
 	bool getNeuralDetection() const;  // use Basic Pitch for the keys when available
+	bool getStaffVisible() const;     // staff notation beside the keyboard
+	int getPianoPanelHeight() const;  // user-resized heights (px)
+	int getControlsHeight() const;
 	ThemeSettings getThemeSettings(){return theme;}
 
 	// ===== Setters =====
@@ -78,6 +84,9 @@ public:
 	void setNotePreset(int preset);
 	void setPlaybackSpeed(double speed);
 	void setNeuralDetection(bool enabled);
+	void setStaffVisible(bool visible);
+	void setPianoPanelHeight(int height);
+	void setControlsHeight(int height);
 
 	juce::ValueTree getSettingsTree(){return appSettingsTree;}
 

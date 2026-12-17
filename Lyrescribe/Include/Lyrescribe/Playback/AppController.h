@@ -69,6 +69,12 @@ public:
 	NoteAnalysisSettings getNoteAnalysisSettings() const { return noteAnalyzer.getSettings(); }
 	/** Hand-tuned settings (marks the preset as custom if detection parameters changed). */
 	void setNoteAnalysisSettings(const NoteAnalysisSettings& settings);
+	bool getStaffVisible() const { return appState.getStaffVisible(); }
+	void setStaffVisible(bool visible) { appState.setStaffVisible(visible); sendChangeMessage(); }
+	int getPianoPanelHeight() const { return appState.getPianoPanelHeight(); }
+	void setPianoPanelHeight(int height) { appState.setPianoPanelHeight(height); }
+	int getControlsHeight() const { return appState.getControlsHeight(); }
+	void setControlsHeight(int height) { appState.setControlsHeight(height); }
 	bool getSpectrumLineVisible() const { return noteAnalyzer.getSettings().showSpectrumLine; }
 	void setSpectrumLineVisible(bool visible);
 	NotePreset getNotePreset() const { return noteAnalyzer.getPreset(); }
@@ -228,7 +234,9 @@ private:
 	int lastPressedDirection			= 0; // -1 = rewind, +1 = forward
 	int  scrubDirection					= 0;
 	double scrubStepSeconds				= 0.1;  // one ruler tick at the current zoom
-	double scrubHoldSpeed				= 2.0;  // seconds of audio per second while a key is held
+	double scrubHoldSpeed				= 2.0;  // seconds of audio per second while a key is held (full speed)
+	double scrubTargetPosition			= 0.0;  // where the scrub is heading; the playhead eases toward it
+	double scrubSettleUntilSeconds		= -1.0; // after release: keep easing into the committed spot until then
 	double scrubKeyDownSeconds			= 0.0;  // when the current direction's key went down (hi-res clock)
 
 	double visualPlaybackPosition		=  0.0;

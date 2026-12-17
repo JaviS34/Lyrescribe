@@ -90,16 +90,21 @@ void AppController::updateVisualPlayhead(double frameTimestampSeconds) {
     dt = juce::jlimit(0.0, 0.1, dt);
     lastVisualUpdateSeconds = now;
 
-    // Keyboard scrub held past the tap delay: glide smoothly (per display frame), easing in so the
-    // switch from "single step" to "fast-forward" isn't a jolt.
-    if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing && scrubDirection != 0) {
-        constexpr double holdDelaySeconds = 0.35, easeInSeconds = 0.4;
-        const double held = now - scrubKeyDownSeconds - holdDelaySeconds;
-        if (held > 0.0) {
-            const double ramp = juce::jmin(1.0, held / easeInSeconds);
-            const double newPos = visualPlaybackPosition + scrubDirection * scrubHoldSpeed * ramp * ramp * dt;
-            visualPlaybackPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(), newPos);
+    // Keyboard scrub: the target moves (one tick per tap, continuously while held) and the playhead
+    // eases toward it, so a tap is a quick visible glide and taps/holds blend into each other.
+    const double easeTau = LyreGlobals::SCRUB_STEP_ANIMATION_SECONDS / 3.0; // ~95% settled after the duration
+    const double easeAmount = 1.0 - std::exp(-dt / easeTau);
+    if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing) {
+        const double held = now - scrubKeyDownSeconds - LyreGlobals::SCRUB_HOLD_DELAY_SECONDS;
+        if (scrubDirection != 0 && held > 0.0) {
+            // Start at about the speed of tapping (one tick per hold delay), ramp to full speed.
+            const double tapRate = scrubStepSeconds / LyreGlobals::SCRUB_HOLD_DELAY_SECONDS;
+            const double ramp = juce::jmin(1.0, held / LyreGlobals::SCRUB_HOLD_RAMP_SECONDS);
+            const double speed = tapRate + (juce::jmax(tapRate, scrubHoldSpeed) - tapRate) * ramp;
+            scrubTargetPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(),
+                                               scrubTargetPosition + scrubDirection * speed * dt);
         }
+        visualPlaybackPosition += (scrubTargetPosition - visualPlaybackPosition) * easeAmount;
         return;
     }
 
@@ -107,6 +112,13 @@ void AppController::updateVisualPlayhead(double frameTimestampSeconds) {
         return;
 
     const double target = audioEngine.getEstimatedPlaybackPositionSeconds();
+    if (now < scrubSettleUntilSeconds) {
+        // Just released a scrub: finish the glide into the committed position instead of snapping.
+        visualPlaybackPosition += (target - visualPlaybackPosition) * easeAmount;
+        if (std::abs(target - visualPlaybackPosition) < 1.0e-4)
+            scrubSettleUntilSeconds = -1.0;
+        return;
+    }
     if (!audioEngine.isPlaying()) {
         visualPlaybackPosition = target; // paused/stopped: show the exact position
         return;
@@ -400,11 +412,16 @@ void AppController::updateScrubKeys(bool rewindDown, bool forwardDown) {
     if (rewindPressed || forwardPressed) {
         stepKeyboardScrub(lastPressedDirection);
     } else if (direction == 0) {
-        // All keys up: commit the scrubbed position to the transport once.
+        // All keys up: commit the scrub *target* to the transport once, and let the playhead finish
+        // gliding there (setPlayheadMode() commits the visual position, so hand it the target).
         if (playheadMode == PlayheadMode::Scrubbing && keyboardScrubbing) {
             keyboardScrubbing = false;
             scrubDirection = 0;
+            const double shown = visualPlaybackPosition;
+            visualPlaybackPosition = scrubTargetPosition;
             setPlayheadMode(PlayheadMode::FollowingTransport);
+            visualPlaybackPosition = shown;
+            scrubSettleUntilSeconds = juce::Time::getMillisecondCounterHiRes() * 0.001 + LyreGlobals::SCRUB_STEP_ANIMATION_SECONDS * 2.0;
         }
     } else if (direction != scrubDirection) {
         // One of two held keys released: keep going the other way, from a fresh hold.
@@ -417,15 +434,23 @@ void AppController::stepKeyboardScrub(int direction) {
     if (!keyboardScrubbing) {
         // Start from what is actually playing/heard, not the smoothed on-screen playhead (which can
         // trail the real position by a few frames, so the first step looked like it went backwards).
-        visualPlaybackPosition = audioEngine.isPlaying() ? audioEngine.getEstimatedPlaybackPositionSeconds()
-                                                         : audioEngine.getPlaybackPositionSeconds();
+        const double now = audioEngine.isPlaying() ? audioEngine.getEstimatedPlaybackPositionSeconds()
+                                                   : audioEngine.getPlaybackPositionSeconds();
+        // The transport already holds the previous scrub's target, so taps accumulate from it; if the
+        // playhead is still gliding there, let it carry on from where it is instead of jumping.
+        const bool settling = juce::Time::getMillisecondCounterHiRes() * 0.001 < scrubSettleUntilSeconds;
+        scrubTargetPosition = now;
+        if (!settling)
+            visualPlaybackPosition = now;
+        scrubSettleUntilSeconds = -1.0;
         keyboardScrubbing = true;
         setPlayheadMode(PlayheadMode::Scrubbing);
     }
     scrubDirection = direction;
     scrubKeyDownSeconds = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    visualPlaybackPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(),
-                                          visualPlaybackPosition + direction * scrubStepSeconds);
+    // Step from the target, not the animated playhead: the next tap responds immediately.
+    scrubTargetPosition = juce::jlimit(0.0, appState.getLoadedFileLengthSeconds(),
+                                       scrubTargetPosition + direction * scrubStepSeconds);
 }
 
 //=================Mouse-driven scrubbing=====================================

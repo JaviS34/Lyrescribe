@@ -2,14 +2,16 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "UI/PianoKeyboard.h"
+#include "UI/StaffView.h"
 
 #include <functional>
 
 /**
  * The toggleable bottom panel: a rounded box styled like the waveform, with a compact column of
  * controls on the left (what kind of material to listen for, the neural-detection pill, the preview
- * tone's volume, the spectrum-line toggle, a shortcut to the detection settings) and the keyboard
- * filling the rest.
+ * tone's volume, the spectrum and staff toggles, a shortcut to the detection settings) and the keyboard
+ * filling the rest. With the staff shown, a grand staff of the current notes sits at the right and the
+ * keyboard narrows to make room.
  */
 class PianoPanel : public juce::Component, private juce::ChangeListener, private juce::Timer {
 public:
@@ -29,6 +31,7 @@ private:
 	void updateNeuralPill();
 	void syncFromState();
 	void styleControls();
+	static int staffWidthFor(int panelHeight);
 
 	AppState& appState;
 	AppController& appController;
@@ -38,10 +41,13 @@ private:
 	juce::ComboBox presetBox;
 	juce::Label toneLabel { {}, "Tone volume" };
 	juce::Slider toneSlider { juce::Slider::LinearBar, juce::Slider::NoTextBox };
-	juce::TextButton tuneButton { "Tune..." };
+	juce::TextButton tuneButton { juce::String::charToString(0x2026) }; // "…": detection settings
+	juce::TextButton staffButton { "Staff" };
 	juce::TextButton spectrumButton { "Spectrum" };
 	juce::TextButton neuralButton { "AI" };
 	PianoKeyboard keyboard;
+	StaffView staff { appState, keyboard };
+	bool laidOutStaff = false;
 
 	juce::Rectangle<float> box;
 

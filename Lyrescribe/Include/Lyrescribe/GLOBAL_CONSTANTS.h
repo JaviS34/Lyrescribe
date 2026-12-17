@@ -39,8 +39,28 @@ namespace LyreGlobals {
 	constexpr int  TIME_LABEL_SIZE = 20;
 
 	//Controls' values
+	//Keyboard scrubbing (arrow keys)===================================================
+	// A tap moves one ruler tick; the playhead glides there, settling in about this long. Taps in quick
+	// succession stack onto the target, so each one responds immediately.
+	static constexpr double SCRUB_STEP_ANIMATION_SECONDS = 0.12;
+	// Holding a key: after this delay the playhead travels continuously...
+	static constexpr double SCRUB_HOLD_DELAY_SECONDS = 0.22;
+	// ...reaching this speed (in screen widths per second, so it suits any zoom)...
+	static constexpr double SCRUB_HOLD_SCREENS_PER_SECOND = 1.25;
+	// ...over this ramp, starting from roughly the tapping rate so there is no lurch.
+	static constexpr double SCRUB_HOLD_RAMP_SECONDS = 0.25;
+
 	//Piano keyboard panel==============================================================
-	static constexpr int PIANO_PANEL_HEIGHT = 118;
+	static constexpr int PIANO_PANEL_HEIGHT = 118;     // default; the panel is resizable (drag its top edge)
+	static constexpr int PIANO_PANEL_MIN_HEIGHT = 104;
+	static constexpr int PIANO_PANEL_MAX_HEIGHT = 420;
+	static constexpr int CONTROLS_HEIGHT = 80;         // bottom panel default; resizable (drag its top edge)
+	static constexpr int CONTROLS_MIN_HEIGHT = 64;
+	static constexpr int CONTROLS_MAX_HEIGHT = 170;
+	static constexpr int WAVEFORM_MIN_HEIGHT = 120;    // resizing panels never squeezes the waveform below this
+	static constexpr int RESIZE_HANDLE_HEIGHT = 8;     // grab zone over the edge between panels
+	static constexpr int STAFF_MIN_WIDTH = 150;        // staff notation beside the keyboard
+	static constexpr int STAFF_MAX_WIDTH = 300;
 	static constexpr int PIANO_PANEL_GAP = 8;          // space between the waveform and the piano panel
 	static constexpr int PIANO_GUTTER_WIDTH = 128;     // controls column at the panel's left
 	static constexpr int PIANO_STRIP_HEIGHT = 8;       // the light strip above the keys

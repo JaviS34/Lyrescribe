@@ -53,9 +53,16 @@ architecture notes and AI-assistant guidance on this codebase.
   - **Cmd + drag**: draw a new loop region
   - **Cmd + click** / **Cmd + Shift + click**: set the loop start / loop end at that point
 - Keyboard playback control: space toggles playback; **arrow keys scrub**. A tap moves exactly one ruler
-  tick at the current zoom (tap repeatedly for fine positioning); holding the key glides smoothly after a
-  short pause, at half a screen per second, scrolling the view to keep the playhead visible. Steps start
-  from the position actually playing, and the transport jumps there when you let go.
+  tick at the current zoom, with a quick glide (~0.12 s) to it; tapping again responds immediately and
+  stacks onto where the last tap was heading, so several fast taps move several ticks. Holding the key
+  switches to continuous movement after a short pause, ramping up to 1.25 screens per second, scrolling
+  the view to keep the playhead visible. Steps start from the position actually playing, and the
+  transport jumps there when you let go. The timings live in `GLOBAL_CONSTANTS.h`
+  (`SCRUB_STEP_ANIMATION_SECONDS`, `SCRUB_HOLD_DELAY_SECONDS`, `SCRUB_HOLD_SCREENS_PER_SECOND`,
+  `SCRUB_HOLD_RAMP_SECONDS`).
+- **Resizable panels:** drag the gap above the piano panel or above the bottom controls to make it
+  taller or shorter (double-click the gap for the default size). The waveform gives up the space but
+  never gets shorter than 120 px; sizes are clamped in `GLOBAL_CONSTANTS.h`.
 - Playback controls: volume, and a choice of where playback starts from (beginning / current position / marker)
 
 - **Piano keyboard with note detection** (toggle with the keyboard button in the bottom panel, **Cmd + K**,
@@ -79,13 +86,17 @@ architecture notes and AI-assistant guidance on this codebase.
     paused it uses a 4× longer window (~0.75 s) for extra-sharp peaks. (Detection keeps its own window:
     longer windows tested worse for detection.)
   - **"Listen for" presets** (Full Mix, Piano, Guitar, Bass, Voice / Choir) tune the DSP detector's range,
-    harmonics, polyphony and window for the material. **Tune...** / Settings → Note Detection Settings...
+    harmonics, polyphony and window for the material. The **…** button next to the preset / Settings → Note Detection Settings...
     exposes every parameter live for experimenting (any change switches the preset to Custom), plus the
     neural note threshold.
-  - **Click a key** to hear a pure sine (clickless attack/release) at the **Tone volume** set in the panel.
-    Tones **latch**: they keep sounding after you let go, so you can build a chord and compare it with the
-    music. Click a key again to stop it; right-click the keyboard (or hide it / close the file) to stop all.
-    While any tone sounds the music stays ducked (if ducking is on).
+  - **Press a key** to hear a pure sine (clickless attack/release) at the **Tone volume** set in the panel,
+    for as long as the mouse button is held; drag across the keys to glide from note to note.
+  - **Staff** button (or View → Show Staff Notation): a grand staff (treble + bass clef) at the right of
+    the panel shows the notes currently lit on the keys as a chord of whole notes; the keyboard narrows to
+    make room. Like the keys it follows the playhead (it shows what sounds *now*, not rhythm). Each note's
+    **opacity is the detector's confidence**: solid when certain, faint when unsure, fading in and out with
+    the keys. Black keys are spelled as sharps; C4 and up go on the treble staff; notes far above or below
+    are written an octave closer with an 8va / 8vb mark.
   - **No clipping:** a transparent lookahead peak limiter on the final output guarantees the sum of music
     and tone stays under −0.5 dBFS (an amber dot by the volume slider shows when it's working), and the
     music is **ducked** by 10 dB while a tone sounds. Both are toggles in the Settings menu. The volume

@@ -75,6 +75,7 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 		menu.addCommandItem(&commandManager, CommandIDs::followOff);
 		menu.addSeparator();
 		menu.addCommandItem(&commandManager, CommandIDs::togglePiano);
+		menu.addCommandItem(&commandManager, CommandIDs::toggleStaff);
 	}
 	else if (menuName == "Settings") {
 		menu.addCommandItem(&commandManager, CommandIDs::settings);

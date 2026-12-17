@@ -18,6 +18,7 @@
 #include "UI/PlaybackControls.h"
 #include "UI/WaveformDisplay.h"
 #include "UI/PianoPanel.h"
+#include "UI/PanelResizeHandle.h"
 #include "Playback/AppController.h"
 #include "UI/MenuComponent.h"
 
@@ -59,6 +60,7 @@ public:
         addAndMakeVisible(&waveformDisplay);
         addChildComponent(&pianoPanel);
         pianoPanel.onOpenDetectionSettings = [this] { openNoteDetectionSettings(); };
+        setUpResizeHandles();
         playbackControls.onPianoToggled = [this] { appController.setPianoVisible(!appController.getPianoVisible()); };
         addChildComponent(&mainMenuComponent);
 
@@ -118,7 +120,8 @@ public:
     void changeListenerCallback(juce::ChangeBroadcaster *source) override {
         if (source == &appController || source == &appState) {
             updateTopBar();
-            if (pianoPanel.isVisible() != appController.getPianoVisible() || pianoPanelHeight() != laidOutPianoHeight) {
+            if (pianoPanel.isVisible() != appController.getPianoVisible() || pianoPanelHeight() != laidOutPianoHeight
+                || appController.getControlsHeight() != laidOutControlsHeight) {
                 pianoPanel.setVisible(appController.getPianoVisible());
                 resized();
             }
@@ -133,12 +136,15 @@ public:
     void openNoteDetectionSettings();
 
 private:
-    /** The piano panel grows when the spectrum line is shown, so the keys keep their size. */
-    int pianoPanelHeight() const {
-        return LyreGlobals::PIANO_PANEL_HEIGHT
-             + (appController.getNoteAnalysisSettings().showSpectrumLine ? LyreGlobals::PIANO_SPECTRUM_HEIGHT + 3 : 0);
+    /** The piano panel's user-set height; it grows when the spectrum line is shown, so the keys keep their size. */
+    int spectrumExtraHeight() const {
+        return appController.getNoteAnalysisSettings().showSpectrumLine ? LyreGlobals::PIANO_SPECTRUM_HEIGHT + 3 : 0;
     }
+    int pianoPanelHeight() const { return appController.getPianoPanelHeight() + spectrumExtraHeight(); }
+    void setUpResizeHandles();
     int laidOutPianoHeight = 0;
+    int laidOutControlsHeight = 0;
+    int resizeDragStartHeight = 0;
 
     //Audio visuals
     //initializing format manager. Allows reading different audio file types. Must precede waveformPeaks.
@@ -155,6 +161,8 @@ private:
     PlaybackControls playbackControls;  // 4. Uses appState & appController
     WaveformDisplay waveformDisplay;    // 5. Uses appState & appController
     PianoPanel pianoPanel;              // 6. Uses appState & appController (toggleable)
+    PanelResizeHandle pianoResizeHandle;    // drag the gap above the piano / controls to resize them
+    PanelResizeHandle controlsResizeHandle;
     //TODO command manager is only for discrete things! not continuous presses or anything like that.
 
     //Commands are now obtained/stored in the menu component (for now)

@@ -152,10 +152,19 @@ stretch, and re-aligns while stretching) renders the outgoing path for one more 
 crossfades into the new one; a hard switch clicks.
 
 Keyboard scrub: `AppController::updateScrubKeys()` acts on key *transitions* (auto-repeat keyPressed calls
-are ignored): a new press steps `scrubStepSeconds` (one visible ruler tick, pushed each frame by
-`WaveformDisplay::onFrame()` via `setScrubScale()`); a held key glides in `updateVisualPlayhead()` after a
-0.35 s delay; release commits the position through `setPlayheadMode(FollowingTransport)`. Scrubbing starts
-from the engine's position, not the smoothed visual one. `updateVisualPlayhead()` scales
+are ignored). A new press moves `scrubTargetPosition` by `scrubStepSeconds` (one visible ruler tick, pushed
+each frame by `WaveformDisplay::onFrame()` via `setScrubScale()`); a held key moves the target continuously
+after `SCRUB_HOLD_DELAY_SECONDS`. `updateVisualPlayhead()` eases the visual playhead toward the target
+(`SCRUB_STEP_ANIMATION_SECONDS`). Release commits the *target* through `setPlayheadMode(FollowingTransport)`
+and the playhead finishes its glide (`scrubSettleUntilSeconds`). Scrubbing starts from the engine's
+position, not the smoothed visual one.
+
+Panel sizes: the piano panel and bottom controls heights are user-resizable (`UI/PanelResizeHandle` in the
+gaps above them, handled in `MainComponent::setUpResizeHandles()`), stored in `AppState`
+(`pianoPanelHeight`, `controlsHeight`) and shrunk in `MainComponent::resized()` when the window can't also
+fit `WAVEFORM_MIN_HEIGHT`. Staff notation: `UI/StaffView` (inside `PianoPanel`, right side, visibility
+`AppState::staffVisible`) draws the keys' current notes; it reads `PianoKeyboard::getNoteConfidence()` and
+repaints from the keyboard's `onFrameUpdated` callback, so it has no clock of its own. `updateVisualPlayhead()` scales
 its wall-clock step by the speed. Speed lives in `AppState` (`playbackSpeed`).
 
 Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The

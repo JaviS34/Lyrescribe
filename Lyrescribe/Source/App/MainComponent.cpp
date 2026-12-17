@@ -42,6 +42,7 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
     commands.add(CommandIDs::toggleDucking);
     commands.add(CommandIDs::toggleLimiter);
     commands.add(CommandIDs::toggleNeuralDetection);
+    commands.add(CommandIDs::toggleStaff);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -118,6 +119,11 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
             result.setInfo("Output Limiter (Prevents Clipping)", "Keeps the output below 0 dBFS", "Settings", 0);
             result.setTicked(appController.getLimiterEnabled());
             break;
+        case CommandIDs::toggleStaff:
+            result.setInfo("Show Staff Notation", "Shows the detected notes on a grand staff beside the keyboard", "View", 0);
+            result.setTicked(appController.getStaffVisible());
+            result.setActive(appController.getPianoVisible());
+            break;
         case CommandIDs::toggleNeuralDetection:
             result.setInfo("Neural Note Detection (Basic Pitch)", "Transcribes the whole file with a neural network for the keyboard", "Settings", 0);
             result.setTicked(appController.getNeuralDetection());
@@ -166,6 +172,9 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 			break;
 		case CommandIDs::toggleLimiter:
 			appController.setLimiterEnabled(!appController.getLimiterEnabled());
+			break;
+		case CommandIDs::toggleStaff:
+			appController.setStaffVisible(!appController.getStaffVisible());
 			break;
 		case CommandIDs::toggleNeuralDetection:
 			appController.setNeuralDetection(!appController.getNeuralDetection());
@@ -223,28 +232,81 @@ void MainComponent::openThemeEditor() {
 
 void MainComponent::resized()
 {
-
-
-    juce::Grid grid;
     using Track = juce::Grid::TrackInfo;
     using Fr = juce::Grid::Fr;
-	using Px = juce::Grid::Px;
+    using Px = juce::Grid::Px;
+    constexpr int topBarHeight = 40, gap = LyreGlobals::PIANO_PANEL_GAP;
+    const auto content = getLocalBounds().reduced(10);
+    const bool piano = pianoPanel.isVisible();
+
+    // User-set panel heights, shrunk (down to their minimums) when the window can't also fit the
+    // waveform at its minimum height.
+    int controlsHeight = appController.getControlsHeight();
+    int pianoHeight = piano ? pianoPanelHeight() : 0;
+    const int fixed = topBarHeight + gap + (piano ? gap : 0) + LyreGlobals::WAVEFORM_MIN_HEIGHT;
+    int excess = fixed + controlsHeight + pianoHeight - content.getHeight();
+    if (excess > 0 && piano) {
+        const int give = juce::jmin(excess, pianoHeight - (LyreGlobals::PIANO_PANEL_MIN_HEIGHT + spectrumExtraHeight()));
+        pianoHeight -= juce::jmax(0, give);
+        excess -= juce::jmax(0, give);
+    }
+    if (excess > 0)
+        controlsHeight -= juce::jmin(excess, controlsHeight - LyreGlobals::CONTROLS_MIN_HEIGHT);
+    laidOutControlsHeight = appController.getControlsHeight();
+    laidOutPianoHeight = pianoPanelHeight();
+
+    juce::Grid grid;
     grid.templateColumns = { Track(Fr(1)) };
-    grid.templateRows = {
-            Track(Px(40)),  // file info
-            Track(Fr(12)),  // waveform (flexible)
-    };
+    grid.templateRows = { Track(Px(topBarHeight)), Track(Fr(1)) }; // file info, waveform (flexible)
     grid.items = { juce::GridItem(topBar), juce::GridItem(waveformDisplay) };
-    if (pianoPanel.isVisible()) {
-        grid.templateRows.add(Track(Px(LyreGlobals::PIANO_PANEL_GAP)));
+    if (piano) {
+        grid.templateRows.add(Track(Px(gap)));
         grid.items.add(juce::GridItem());
-        laidOutPianoHeight = pianoPanelHeight();
-        grid.templateRows.add(Track(Px(laidOutPianoHeight))); // piano keyboard (toggleable)
+        grid.templateRows.add(Track(Px(pianoHeight))); // piano keyboard (toggleable)
         grid.items.add(juce::GridItem(pianoPanel));
     }
-    grid.templateRows.add(Track(Px(80))); // playback controls
+    grid.templateRows.add(Track(Px(gap)));
+    grid.items.add(juce::GridItem());
+    grid.templateRows.add(Track(Px(controlsHeight))); // playback controls
     grid.items.add(juce::GridItem(playbackControls));
-    grid.performLayout(getLocalBounds().reduced(10));
+    grid.performLayout(content);
+
+    // Resize grips fill the gaps above each panel.
+    pianoResizeHandle.setVisible(piano);
+    if (piano)
+        pianoResizeHandle.setBounds(content.getX(), pianoPanel.getY() - gap, content.getWidth(), gap);
+    controlsResizeHandle.setBounds(content.getX(), playbackControls.getY() - gap, content.getWidth(), gap);
+}
+
+void MainComponent::setUpResizeHandles()
+{
+    for (auto* handle : { &pianoResizeHandle, &controlsResizeHandle }) {
+        handle->gripColour = appState.getThemeSettings().getText();
+        addChildComponent(handle);
+    }
+    controlsResizeHandle.setVisible(true);
+    pianoResizeHandle.setTooltip("Drag to resize the piano panel (double-click: default size)");
+    controlsResizeHandle.setTooltip("Drag to resize the controls (double-click: default size)");
+
+    // Dragging up grows the panel below the grip; the waveform gives up the space, never going
+    // below its minimum height.
+    const auto roomAbove = [this] { return juce::jmax(0, waveformDisplay.getHeight() - LyreGlobals::WAVEFORM_MIN_HEIGHT); };
+    pianoResizeHandle.onDragStart = [this] { resizeDragStartHeight = pianoPanel.getHeight() - spectrumExtraHeight(); };
+    pianoResizeHandle.onDrag = [this, roomAbove](int deltaY) {
+        const int maxHeight = pianoPanel.getHeight() - spectrumExtraHeight() + roomAbove();
+        appController.setPianoPanelHeight(juce::jmin(maxHeight, resizeDragStartHeight - deltaY));
+        resized();
+    };
+    pianoResizeHandle.onReset = [this] { appController.setPianoPanelHeight(LyreGlobals::PIANO_PANEL_HEIGHT); resized(); };
+
+    controlsResizeHandle.onDragStart = [this] { resizeDragStartHeight = playbackControls.getHeight(); };
+    controlsResizeHandle.onDrag = [this, roomAbove](int deltaY) {
+        // With the piano shown, the space comes from the waveform; the piano keeps its height.
+        const int maxHeight = playbackControls.getHeight() + roomAbove();
+        appController.setControlsHeight(juce::jmin(maxHeight, resizeDragStartHeight - deltaY));
+        resized();
+    };
+    controlsResizeHandle.onReset = [this] { appController.setControlsHeight(LyreGlobals::CONTROLS_HEIGHT); resized(); };
 }
 
 
