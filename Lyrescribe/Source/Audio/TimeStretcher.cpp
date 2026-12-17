@@ -38,8 +38,14 @@ void TimeStretcher::updateLatency(double speed) {
 
 void TimeStretcher::readSource(juce::PositionableAudioSource& source, int numSamples) {
 	jassert(numSamples <= input.getNumSamples());
-	juce::AudioSourceChannelInfo read(&input, 0, numSamples);
-	source.getNextAudioBlock(read);
+	// In pieces no larger than the prepared block: a bigger request makes the transport's resampler
+	// (used when the file's rate differs from the device's) reallocate on the audio thread.
+	for (int done = 0; done < numSamples;) {
+		const int count = juce::jmin(maxBlock, numSamples - done);
+		juce::AudioSourceChannelInfo read(&input, done, count);
+		source.getNextAudioBlock(read);
+		done += count;
+	}
 	lastReadEnd = source.getNextReadPosition();
 }
 

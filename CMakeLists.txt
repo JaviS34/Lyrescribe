@@ -327,6 +327,12 @@ target_include_directories(${PROJECT_NAME}
 target_link_libraries(${PROJECT_NAME} PRIVATE signalsmith-stretch)
 # Third-party headers: don't hold them to JUCE's strict warning flags.
 set_target_properties(signalsmith-stretch signalsmith-linear PROPERTIES SYSTEM TRUE)
+# Signalsmith is header-only and instantiated in TimeStretcher.cpp. Unoptimised (Debug) it is ~20x
+# slower: re-aligning when playback leaves 100% speed took ~8 ms of a ~10 ms audio block, which
+# under UI load misses the deadline and crackles. Optimise that one file in every configuration.
+if(NOT MSVC)
+  set_source_files_properties(Lyrescribe/Source/Audio/TimeStretcher.cpp PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # Basic Pitch model is embedded via LyrescribeBinaryData; ONNX Runtime goes into the bundle.
 if (DEFINED ORT_DYLIB AND EXISTS ${ORT_DYLIB})

@@ -150,6 +150,11 @@ latency, or the pending target right after a seek), and every seek/start goes th
 exactly at that position. Anything that moves the transport must do the same. Every path switch (bypass <->
 stretch, and re-aligns while stretching) renders the outgoing path for one more block into `fadeBuffer` and
 crossfades into the new one; a hard switch clicks.
+Real-time cost: leaving 100 % runs `outputSeek` (a burst of spectral frames) inside one callback.
+`TimeStretcher.cpp` is therefore built with `-O2` even in Debug (`CMakeLists.txt`): at `-O0` that
+burst took ~8 ms of a ~10 ms block and crackled under UI load. Keep heavy Signalsmith calls in that
+file. `readSource()` reads in `maxBlock` pieces so the transport's resampler never reallocates on
+the audio thread.
 
 Keyboard scrub: `AppController::updateScrubKeys()` acts on key *transitions* (auto-repeat keyPressed calls
 are ignored). A new press moves `scrubTargetPosition` by `scrubStepSeconds` (one visible ruler tick, pushed
