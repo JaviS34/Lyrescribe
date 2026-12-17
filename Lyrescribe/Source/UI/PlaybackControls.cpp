@@ -53,6 +53,13 @@ void PlaybackControls::sliderValueChanged(juce::Slider* slider) {
 		appController.volumeSliderChanged(volumeSlider.getValue());
 		volumeLastValue = volumeSlider.getValue();
 	}
+	if (slider == &speedSlider) {
+		const double value = speedSlider.getValue();
+		if (static_cast<int>(value) % 25 == 0 && static_cast<int>(speedLastValue) != static_cast<int>(value))
+			Haptics::tick();
+		appController.setPlaybackSpeed(value / 100.0);
+		speedLastValue = value;
+	}
 
 }
 
@@ -71,7 +78,7 @@ void PlaybackControls::paint(juce::Graphics& g) {
 	// below 0 dBFS (more reduction = brighter). Hover the slider for the exact amount.
 	const float reduction = appController.getLimiterReductionDb();
 	if (appController.getLimiterEnabled() && reduction > 0.3f) {
-		const auto dot = juce::Rectangle<float>(7.0f, 7.0f).withCentre({ volumeSlider.getRight() - 4.0f, volumeSlider.getY() - 2.0f });
+		const auto dot = juce::Rectangle<float>(7.0f, 7.0f).withCentre({ volumeCaption.getX() + 6.0f, volumeCaption.getBounds().toFloat().getCentreY() });
 		const float intensity = juce::jlimit(0.3f, 1.0f, reduction / 6.0f);
 		g.setColour(juce::Colour(0xffffb020).withAlpha(intensity * 0.35f));
 		g.fillEllipse(dot.expanded(3.0f));
@@ -91,14 +98,20 @@ void PlaybackControls::resized()
 {
     auto bounds = getLocalBounds();
 
-    // --- LEFT: Volume ---
+    // --- LEFT: Volume and Speed, one row each ---
     auto leftArea = bounds.removeFromLeft(bounds.getWidth() / 3);
 
     auto volumeIconArea = leftArea.removeFromRight(30);
-    volumeIcon = volumeIconArea;
+    volumeIcon = volumeIconArea.withSizeKeepingCentre(30, 30).withY(leftArea.getY() + 4);
 
-    volumeSlider.setBounds(leftArea.reduced(10, 20));
-    volumeLabel.attachToComponent(&volumeSlider, false);
+    leftArea = leftArea.reduced(4, 8);
+    auto volumeRow = leftArea.removeFromTop(leftArea.getHeight() / 2);
+    auto speedRow = leftArea;
+    constexpr int captionWidth = 56;
+    volumeCaption.setBounds(volumeRow.removeFromLeft(captionWidth));
+    speedCaption.setBounds(speedRow.removeFromLeft(captionWidth));
+    volumeSlider.setBounds(volumeRow);
+    speedSlider.setBounds(speedRow);
 
     // --- LEFT-MID: Play modes ---
     bounds.removeFromLeft(10);
@@ -135,7 +148,9 @@ void PlaybackControls::resized()
     const int spacing = 10;
     const int height  = bounds.getHeight();
 
-    int playSize = juce::jmin(height, 55);
+    // Shrink the transport when the window is too narrow, so it never runs under the piano toggle.
+    const int widthLimitedPlaySize = static_cast<int>((bounds.getWidth() - spacing * 4) / 2.7f);
+    int playSize = juce::jmax(24, juce::jmin(height, 55, widthLimitedPlaySize));
     int sideSize = static_cast<int>(playSize * 0.85f);
 
     int transportWidth = playSize + (sideSize * 2) + (spacing * 2);
@@ -180,6 +195,9 @@ void PlaybackControls::timerCallback() {
 	volumeSlider.setTooltip(appController.getLimiterEnabled()
 	                            ? "Volume. The output limiter keeps it from clipping (amber dot = limiting)"
 	                            : "Volume (limiter off - loud settings can clip)");
+	// Speed can be changed from elsewhere (menu, settings restore): mirror it unless being dragged.
+	if (!speedSlider.isMouseButtonDown() && std::abs(speedSlider.getValue() / 100.0 - appController.getPlaybackSpeed()) > 1.0e-6)
+		speedSlider.setValue(appController.getPlaybackSpeed() * 100.0, juce::dontSendNotification);
 	if (pianoButton.getToggleState() != appController.getPianoVisible())
 		pianoButton.setToggleState(appController.getPianoVisible(), juce::dontSendNotification);
 	if (!playbackLocationIndicator.isBeingEdited()) {

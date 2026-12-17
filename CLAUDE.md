@@ -125,6 +125,31 @@ jump). Don't use `juce::dsp::Limiter` there - it adds fixed make-up gain. The pi
 preset settings live in the `AppState` ValueTree; the detection parameters themselves live in `NoteAnalyzer`
 (not persisted; edited via `App/NoteDetectionWindow`).
 
+Neural note detection: `Audio/BasicPitch` runs Spotify's Basic Pitch ONNX model (embedded via BinaryData
+from `models/basic-pitch/nmp.onnx`) through ONNX Runtime's C API. ORT is **not linked**: it's downloaded by
+CPM (macOS arm64 only), copied into `Contents/Frameworks` post-build, and `dlopen`ed at runtime
+(`LYRESCRIBE_ORT_LIBRARY_NAME`); without it `BasicPitch.cpp` compiles to a stub that reports
+`unavailable`. `NoteAnalyzer` owns the `BasicPitch` and merges its activations into `getLatestFrame()` at the
+last requested time (keys + strip neural, spectrum and cents stay DSP). The pass streams the file (constant
+memory) and follows `basic_pitch/inference.py`'s windowing exactly; frame times use the per-window formula in
+`frameToSeconds()` (Basic Pitch's own frames->time mapping drifts). Telemetry is disabled after `CreateEnv`.
+
+Repaint cost on macOS: without `JUCE_COREGRAPHICS_RENDER_WITH_MULTIPLE_PAINT_CALLS`, AppKit hands JUCE one
+bounding box of all dirty areas, so while the waveform repaints each frame, the piano's partial repaints
+merge into a near-full-window repaint. Enabling that flag (JUCE's Metal-layer path) was measured *worse*
+(~87 % vs ~42 % CPU) because it uploads the whole window texture each frame; don't enable it. The piano
+still repaints only changed keys/strip/spectrum and skips painting outside the clip, which pays off when
+the waveform is idle (paused).
+
+Playback speed: `Audio/TimeStretcher` (wraps Signalsmith Stretch, fetched by CPM into `libs/`) sits between
+the transport and the output stage; at 1.0 it is a pure bypass. The transport position is where the
+stretcher *reads*; what is heard lags by `TimeStretcher::getLatencySeconds()` of file time.
+`AudioEngine::getPlaybackPositionSeconds()` therefore returns the *audible* position (read position minus
+latency, or the pending target right after a seek), and every seek/start goes through
+`setPlaybackPositionSeconds()`/`startPlayback()`, which call `requestRealign()` so the next output starts
+exactly at that position. Anything that moves the transport must do the same. `updateVisualPlayhead()` scales
+its wall-clock step by the speed. Speed lives in `AppState` (`playbackSpeed`).
+
 Loop region: a region always exists while a file is loaded (`AppController::resetLoopRegion()` on load). The
 ruler handles loop interaction (see `RulerComponent`'s class comment for the gesture map: plain click seeks,
 drag inside moves, handles resize, Cmd-gestures redefine) via `setLoopRegion()` / `moveLoopRegion()`; ruler

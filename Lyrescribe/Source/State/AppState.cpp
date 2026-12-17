@@ -18,6 +18,8 @@ void AppState::initializeDefaults() {
 	appSettingsTree.setProperty(IDs::followMode, static_cast<int>(FollowMode::page), nullptr);
 	appSettingsTree.setProperty(IDs::pianoVisible, false, nullptr);
 	appSettingsTree.setProperty(IDs::previewVolume, 0.5f, nullptr);
+	appSettingsTree.setProperty(IDs::playbackSpeed, 1.0, nullptr);
+	appSettingsTree.setProperty(IDs::neuralDetection, true, nullptr);
 	appSettingsTree.setProperty(IDs::duckingEnabled, true, nullptr);
 	appSettingsTree.setProperty(IDs::limiterEnabled, true, nullptr);
 	appSettingsTree.setProperty(IDs::notePreset, 0, nullptr);
@@ -70,6 +72,10 @@ void AppState::setFollowMode(FollowMode mode) {
 }
 
 bool AppState::getPianoVisible() const { return appSettingsTree[IDs::pianoVisible]; }
+bool AppState::getNeuralDetection() const { return static_cast<bool>(appSettingsTree[IDs::neuralDetection]); }
+void AppState::setNeuralDetection(bool enabled) { appSettingsTree.setProperty(IDs::neuralDetection, enabled, nullptr); }
+double AppState::getPlaybackSpeed() const { return static_cast<double>(appSettingsTree[IDs::playbackSpeed]); }
+void AppState::setPlaybackSpeed(double speed) { appSettingsTree.setProperty(IDs::playbackSpeed, juce::jlimit(0.25, 2.0, speed), nullptr); }
 float AppState::getPreviewVolume() const { return static_cast<float>(appSettingsTree[IDs::previewVolume]); }
 bool AppState::getDuckingEnabled() const { return appSettingsTree[IDs::duckingEnabled]; }
 bool AppState::getLimiterEnabled() const { return appSettingsTree[IDs::limiterEnabled]; }

@@ -7,10 +7,11 @@
 
 /**
  * The toggleable bottom panel: a rounded box styled like the waveform, with a compact column of
- * controls on the left (what kind of material to listen for, the preview tone's volume, a shortcut
- * to the detection settings) and the keyboard filling the rest.
+ * controls on the left (what kind of material to listen for, the neural-detection pill, the preview
+ * tone's volume, the spectrum-line toggle, a shortcut to the detection settings) and the keyboard
+ * filling the rest.
  */
-class PianoPanel : public juce::Component, private juce::ChangeListener {
+class PianoPanel : public juce::Component, private juce::ChangeListener, private juce::Timer {
 public:
 	PianoPanel(AppState& state, AppController& controller);
 	~PianoPanel() override;
@@ -24,6 +25,8 @@ public:
 
 private:
 	void changeListenerCallback(juce::ChangeBroadcaster*) override;
+	void timerCallback() override; // neural progress / status (4 Hz, cheap)
+	void updateNeuralPill();
 	void syncFromState();
 	void styleControls();
 
@@ -36,6 +39,8 @@ private:
 	juce::Label toneLabel { {}, "Tone volume" };
 	juce::Slider toneSlider { juce::Slider::LinearBar, juce::Slider::NoTextBox };
 	juce::TextButton tuneButton { "Tune..." };
+	juce::TextButton spectrumButton { "Spectrum" };
+	juce::TextButton neuralButton { "AI" };
 	PianoKeyboard keyboard;
 
 	juce::Rectangle<float> box;

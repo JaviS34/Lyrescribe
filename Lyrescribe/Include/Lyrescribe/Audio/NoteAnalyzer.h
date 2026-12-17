@@ -1,4 +1,5 @@
 #pragma once
+#include "Audio/BasicPitch.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_core/juce_core.h>
 #include <juce_dsp/juce_dsp.h>
@@ -43,7 +44,8 @@ struct NoteAnalysisSettings {
 	float stripContrast = 1.6f;     // gamma applied to the strip (higher = only strong matches glow)
 	float attackMs = 60.0f;         // fade-in time constant for lit keys
 	float releaseMs = 380.0f;       // fade-out time constant
-	bool showSpectrumLine = false;  // fallback: draw the spectrum curve above the keys
+	bool showSpectrumLine = false;  // also draw the spectrum curve above the strip
+	float neuralThreshold = 0.5f;   // Basic Pitch activation at which a key counts as played
 
 	static NoteAnalysisSettings forPreset(NotePreset preset);
 	static juce::StringArray getPresetNames(); // index = NotePreset value
@@ -88,10 +90,24 @@ public:
 	bool loadFile(const juce::File& file);
 	void clear();
 
-	/** Asks for the window centred at `timeSeconds` to be analysed (latest request wins). */
-	void requestAnalysis(double timeSeconds);
-	/** Copies the most recent result into `out`. Returns false if there is none yet. */
+	/** Asks for the window centred at `timeSeconds` to be analysed (latest request wins).
+	    `precise` (use while paused) analyses a 4x longer window: sharper peaks, as Transcribe! does. */
+	void requestAnalysis(double timeSeconds, bool precise = false);
+	/** Copies the most recent result into `out`. Returns false if there is none yet. When the neural
+	    pass is enabled and finished, its activations at the requested time replace the DSP notes
+	    (the spectrum line and tuning stay DSP). */
 	bool getLatestFrame(NoteAnalysisFrame& out) const;
+
+	// Neural (Basic Pitch) whole-file pass, started by loadFile().
+	/** Turning it on starts the pass for the loaded file if it hasn't run; off cancels a running pass
+	    (a finished result is kept, so toggling back is instant). Message thread. */
+	void setNeuralEnabled(bool enabled);
+	bool isNeuralEnabled() const { return neuralEnabled.load(std::memory_order_relaxed); }
+	BasicPitch::Status getNeuralStatus() const { return neural.getStatus(); }
+	float getNeuralProgress() const { return neural.getProgress(); }
+	juce::String getNeuralError() const { return neural.getErrorMessage(); }
+	/** True when the keys currently come from the neural pass. */
+	bool isUsingNeural() const { return isNeuralEnabled() && neural.getStatus() == BasicPitch::Status::ready; }
 
 	NoteAnalysisSettings getSettings() const;
 	void setSettings(const NoteAnalysisSettings& newSettings);
@@ -112,6 +128,10 @@ private:
 	void publish(const NoteAnalysisFrame& frame);
 	juce::AudioFormatManager& formatManager;
 	std::unique_ptr<Worker> worker;
+	BasicPitch neural;
+	std::atomic<bool> neuralEnabled { true };
+	std::atomic<double> lastRequestedTime { -1.0 };
+	juce::File loadedFile;
 
 	mutable juce::SpinLock settingsLock;
 	NoteAnalysisSettings settings;

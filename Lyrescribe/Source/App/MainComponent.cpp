@@ -41,6 +41,7 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID>& commands) {
     commands.add(CommandIDs::noteDetectionSettings);
     commands.add(CommandIDs::toggleDucking);
     commands.add(CommandIDs::toggleLimiter);
+    commands.add(CommandIDs::toggleNeuralDetection);
 }
 
 void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationCommandInfo& result) {
@@ -117,6 +118,11 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
             result.setInfo("Output Limiter (Prevents Clipping)", "Keeps the output below 0 dBFS", "Settings", 0);
             result.setTicked(appController.getLimiterEnabled());
             break;
+        case CommandIDs::toggleNeuralDetection:
+            result.setInfo("Neural Note Detection (Basic Pitch)", "Transcribes the whole file with a neural network for the keyboard", "Settings", 0);
+            result.setTicked(appController.getNeuralDetection());
+            result.setActive(appController.getNeuralStatus() != BasicPitch::Status::unavailable);
+            break;
         default:
 			break;
 	}
@@ -160,6 +166,9 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
 			break;
 		case CommandIDs::toggleLimiter:
 			appController.setLimiterEnabled(!appController.getLimiterEnabled());
+			break;
+		case CommandIDs::toggleNeuralDetection:
+			appController.setNeuralDetection(!appController.getNeuralDetection());
 			break;
         case CommandIDs::darkTheme:
             appController.setDarkTheme();
@@ -229,7 +238,8 @@ void MainComponent::resized()
     if (pianoPanel.isVisible()) {
         grid.templateRows.add(Track(Px(LyreGlobals::PIANO_PANEL_GAP)));
         grid.items.add(juce::GridItem());
-        grid.templateRows.add(Track(Px(LyreGlobals::PIANO_PANEL_HEIGHT))); // piano keyboard (toggleable)
+        laidOutPianoHeight = pianoPanelHeight();
+        grid.templateRows.add(Track(Px(laidOutPianoHeight))); // piano keyboard (toggleable)
         grid.items.add(juce::GridItem(pianoPanel));
     }
     grid.templateRows.add(Track(Px(80))); // playback controls

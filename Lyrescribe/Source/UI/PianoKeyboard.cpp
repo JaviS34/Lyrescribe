@@ -41,9 +41,13 @@ void PianoKeyboard::resized() {
 
 void PianoKeyboard::layoutKeys() {
 	auto area = getLocalBounds().toFloat();
-	const float stripHeight = settings.showSpectrumLine ? static_cast<float>(LyreGlobals::PIANO_SPECTRUM_HEIGHT)
-	                                                    : static_cast<float>(LyreGlobals::PIANO_STRIP_HEIGHT);
-	stripArea = area.removeFromTop(stripHeight);
+	spectrumArea = {};
+	if (settings.showSpectrumLine) { // optional add-on above the strip (the strip always shows)
+		spectrumArea = area.removeFromTop(static_cast<float>(LyreGlobals::PIANO_SPECTRUM_HEIGHT));
+		area.removeFromTop(3.0f);
+	}
+	// A little vertical room around the strip for its bloom.
+	stripArea = area.removeFromTop(static_cast<float>(LyreGlobals::PIANO_STRIP_HEIGHT));
 	area.removeFromTop(static_cast<float>(LyreGlobals::PIANO_STRIP_GAP));
 	keysArea = area;
 
@@ -108,7 +112,7 @@ void PianoKeyboard::onFrame(double timestampSeconds) {
 	if (newSettings.showSpectrumLine != settings.showSpectrumLine) {
 		settings = newSettings;
 		layoutKeys();
-		repaint();
+		repaint(); // layout changed: everything moves
 	}
 	settings = newSettings;
 
@@ -126,30 +130,71 @@ void PianoKeyboard::onFrame(double timestampSeconds) {
 		const float tau = 0.001f * juce::jmax(1.0f, target > current ? attackMs : releaseMs);
 		return current + (target - current) * static_cast<float>(1.0 - std::exp(-dt / tau));
 	};
-	bool changed = false;
+	// Detected keys light to at least 65%, so a clearly played note always reads strongly; how sure
+	// the detector is only adds the last 35%. Fades still run from/to zero.
+	const auto keyTarget = [](float level) { return level > 0.0f ? 0.65f + 0.35f * juce::jmin(1.0f, level) : 0.0f; };
+
+	bool stripChanged = false;
+	juce::Rectangle<int> dirtyKeys;
+	int dirtyCount = 0;
 	for (int n = lowestKey; n <= highestKey; ++n) {
 		const auto i = static_cast<size_t>(n);
-		const float level = ease(displayedLevel[i], frame.level[i], settings.attackMs, settings.releaseMs);
+		const float target = keyTarget(frame.level[i]);
+		const float level = ease(displayedLevel[i], target, settings.attackMs, settings.releaseMs);
 		const float strength = ease(displayedStrength[i], frame.strength[i], settings.attackMs * 0.6f, settings.releaseMs * 0.6f);
+		float cents = displayedCents[i];
 		if (frame.level[i] > 0.0f)
-			displayedCents[i] = displayedCents[i] + (frame.centsOffset[i] - displayedCents[i]) * 0.3f;
+			cents += (frame.centsOffset[i] - cents) * 0.3f;
 		const bool pressed = appController.isPreviewNoteDown(n);
-		if (std::abs(level - displayedLevel[i]) > 0.001f || std::abs(strength - displayedStrength[i]) > 0.001f
-		    || pressed != drawnPressed[i])
-			changed = true;
-		displayedLevel[i] = level < 0.002f && frame.level[i] == 0.0f ? 0.0f : level;
-		displayedStrength[i] = strength < 0.002f && frame.strength[i] == 0.0f ? 0.0f : strength;
-		drawnPressed[i] = pressed;
+
+		displayedLevel[i] = level < 0.003f && target == 0.0f ? 0.0f : level;
+		displayedStrength[i] = strength < 0.003f && frame.strength[i] == 0.0f ? 0.0f : strength;
+		displayedCents[i] = cents;
+
+		// Repaint a key only when it visibly moved since it was last drawn (or just reached zero).
+		const auto moved = [](float shown, float now) { return std::abs(now - shown) > 0.004f || (now == 0.0f && shown != 0.0f); };
+		const bool keyChanged = moved(drawnLevel[i], displayedLevel[i]) || pressed != drawnPressed[i]
+		                     || (displayedLevel[i] >= 0.25f && std::abs(cents - drawnCents[i]) > 0.5f);
+		if (moved(drawnStrength[i], displayedStrength[i])) {
+			stripChanged = true;
+			drawnStrength[i] = displayedStrength[i];
+		}
+		if (keyChanged) {
+			dirtyKeys = dirtyCount++ == 0 ? dirtyBoundsForKey(n) : dirtyKeys.getUnion(dirtyBoundsForKey(n));
+			if (dirtyCount <= 12)
+				repaint(dirtyBoundsForKey(n)); // a few keys: exact rectangles
+			drawnLevel[i] = displayedLevel[i];
+			drawnPressed[i] = pressed;
+			drawnCents[i] = cents;
+		}
 	}
-	if (changed || settings.showSpectrumLine)
-		repaint();
+	if (dirtyCount > 12)
+		repaint(dirtyKeys); // many keys: one bounding box is cheaper than lots of rectangles
+	if (stripChanged)
+		repaint(stripArea.expanded(0.0f, 6.0f).getSmallestIntegerContainer()); // + bloom
+	if (!spectrumArea.isEmpty() && std::abs(frame.timeSeconds - drawnSpectrumTime) > 1.0e-9) {
+		drawnSpectrumTime = frame.timeSeconds;
+		repaint(spectrumArea.getSmallestIntegerContainer());
+	}
+}
+
+juce::Rectangle<int> PianoKeyboard::dirtyBoundsForKey(int note) const {
+	// The key, its drop shadow, and (for white keys) the black keys overlapping it are all inside this.
+	return keyBounds[(size_t) note].expanded(2.0f, 0.0f).withBottom(keysArea.getBottom() + 2.0f).getSmallestIntegerContainer();
 }
 
 //==============================Painting=========================================
+juce::Colour PianoKeyboard::litColour() const {
+	// The waveform colour pushed toward full saturation: reads as "this note" even on white keys.
+	const auto base = themeSettings.getWaveform();
+	return juce::Colour::fromHSV(base.getHue(), juce::jmin(1.0f, base.getSaturation() * 1.35f + 0.1f),
+	                             juce::jmin(1.0f, base.getBrightness() * 1.05f), 1.0f);
+}
+
 juce::Colour PianoKeyboard::stripColour(float strength) const {
-	// Dim groove when nothing matches -> waveform colour -> near-white hot core for the strongest matches.
+	// Dim groove when nothing matches -> lit colour -> near-white hot core for the strongest matches.
 	const auto unlit = themeSettings.getWaveformBackground().interpolatedWith(themeSettings.getText(), 0.07f);
-	const auto lit = themeSettings.getWaveform();
+	const auto lit = litColour();
 	const float s = juce::jlimit(0.0f, 1.0f, strength);
 	// Rise quickly out of the groove (sqrt) so weaker matches still read as light, not as grey.
 	if (s < 0.7f)
@@ -181,9 +226,10 @@ void PianoKeyboard::drawStrip(juce::Graphics& g) const {
 	if (peak > 0.05f) {
 		for (const auto [grow, alpha] : { std::pair { 5.0f, 0.16f }, std::pair { 2.5f, 0.3f } }) {
 			juce::ColourGradient bloom = gradient;
+			const auto glow = litColour();
 			for (int i = 0; i < bloom.getNumColours(); ++i) {
 				const int note = lowestKey + i;
-				bloom.setColour(i, themeSettings.getWaveform().withAlpha(alpha * displayedStrength[(size_t) note]));
+				bloom.setColour(i, glow.withAlpha(alpha * displayedStrength[(size_t) note]));
 			}
 			g.setGradientFill(bloom);
 			g.fillRoundedRectangle(bar.expanded(0.0f, grow), radius + grow);
@@ -194,19 +240,40 @@ void PianoKeyboard::drawStrip(juce::Graphics& g) const {
 }
 
 void PianoKeyboard::drawSpectrumLine(juce::Graphics& g) const {
+	const auto area = spectrumArea;
 	g.setColour(themeSettings.getWaveformBackground().darker(0.5f));
-	g.fillRoundedRectangle(stripArea, 3.0f);
-	juce::Path line;
-	bool started = false;
+	g.fillRoundedRectangle(area, 3.0f);
+
+	// Linear amplitude, normalised to the loudest peak (as Transcribe! draws it): played notes stand
+	// out as spikes instead of the flat hills a dB scale gives. A mild power keeps quieter notes visible.
 	const int first = lowestKey * NoteAnalysisFrame::spectrumBinsPerNote;
 	const int last = highestKey * NoteAnalysisFrame::spectrumBinsPerNote;
+	const auto amplitude = [this](int i) { // stored as dB in -80..0 mapped to 0..1
+		const float v = frame.spectrum[(size_t) i];
+		return v <= 0.0f ? 0.0f : std::pow(10.0f, (v * 80.0f - 80.0f) / 20.0f);
+	};
+	float peak = 1.0e-6f;
+	for (int i = first; i <= last; ++i)
+		peak = juce::jmax(peak, amplitude(i));
+
+	juce::Path line, fill;
+	const float base = area.getBottom() - 1.0f;
+	const float height = area.getHeight() - 3.0f;
+	fill.startNewSubPath(xForNote(lowestKey), base);
 	for (int i = first; i <= last; ++i) {
 		const float x = xForNote(static_cast<double>(i) / NoteAnalysisFrame::spectrumBinsPerNote);
-		const float y = stripArea.getBottom() - 1.0f - frame.spectrum[(size_t) i] * (stripArea.getHeight() - 3.0f);
-		if (!started) { line.startNewSubPath(x, y); started = true; }
+		const float y = base - std::pow(amplitude(i) / peak, 0.6f) * height;
+		if (i == first) line.startNewSubPath(x, y);
 		else line.lineTo(x, y);
+		fill.lineTo(x, y);
 	}
-	g.setColour(themeSettings.getWaveform().withAlpha(0.9f));
+	fill.lineTo(xForNote(highestKey), base);
+	fill.closeSubPath();
+
+	const auto lit = litColour();
+	g.setGradientFill(juce::ColourGradient::vertical(lit.withAlpha(0.35f), area.getY(), lit.withAlpha(0.03f), base));
+	g.fillPath(fill);
+	g.setColour(lit.withAlpha(0.95f));
 	g.strokePath(line, juce::PathStrokeType(1.0f));
 }
 
@@ -214,13 +281,13 @@ void PianoKeyboard::drawWhiteKey(juce::Graphics& g, int note) const {
 	const auto key = keyBounds[(size_t) note].withTrimmedRight(1.0f); // 1px gap
 	const float level = displayedLevel[(size_t) note];
 	const bool pressed = drawnPressed[(size_t) note];
-	const auto lit = themeSettings.getWaveform();
+	const auto lit = litColour();
 	const auto press = themeSettings.getAccent();
 
 	auto top = whiteKeyTop, bottom = whiteKeyBottom;
 	if (level > 0.0f) {
-		top = top.interpolatedWith(lit.brighter(0.4f), 0.85f * level);
-		bottom = bottom.interpolatedWith(lit, 0.85f * level);
+		top = top.interpolatedWith(lit.brighter(0.25f), level);
+		bottom = bottom.interpolatedWith(lit.darker(0.1f), level);
 	}
 	if (pressed) {
 		top = top.interpolatedWith(press.brighter(0.5f), 0.8f);
@@ -250,12 +317,12 @@ void PianoKeyboard::drawBlackKey(juce::Graphics& g, int note) const {
 	const auto key = keyBounds[(size_t) note];
 	const float level = displayedLevel[(size_t) note];
 	const bool pressed = drawnPressed[(size_t) note];
-	const auto lit = themeSettings.getWaveform();
+	const auto lit = litColour();
 
 	auto top = blackKeyTop, bottom = blackKeyBottom;
 	if (level > 0.0f) {
-		top = top.interpolatedWith(lit, 0.9f * level);
-		bottom = bottom.interpolatedWith(lit.darker(0.4f), 0.9f * level);
+		top = top.interpolatedWith(lit, level);
+		bottom = bottom.interpolatedWith(lit.darker(0.35f), level);
 	}
 	if (pressed) {
 		top = top.interpolatedWith(themeSettings.getAccent(), 0.85f);
@@ -296,17 +363,20 @@ void PianoKeyboard::drawTuningTick(juce::Graphics& g, int note) const {
 }
 
 void PianoKeyboard::paint(juce::Graphics& g) {
-	if (settings.showSpectrumLine)
+	// Usually only a few keys or the strip are dirty: skip everything outside the clip.
+	const auto clip = g.getClipBounds().toFloat();
+	if (!spectrumArea.isEmpty() && clip.intersects(spectrumArea))
 		drawSpectrumLine(g);
-	else
+	if (clip.intersects(stripArea.expanded(0.0f, 6.0f)))
 		drawStrip(g);
 
+	const auto visible = [&clip, this](int n) { return clip.intersects(keyBounds[(size_t) n].expanded(2.0f, 2.0f)); };
 	for (int n = lowestKey; n <= highestKey; ++n)
-		if (!isBlackKey(n)) drawWhiteKey(g, n);
+		if (!isBlackKey(n) && visible(n)) drawWhiteKey(g, n);
 	for (int n = lowestKey; n <= highestKey; ++n)
-		if (isBlackKey(n)) drawBlackKey(g, n);
+		if (isBlackKey(n) && visible(n)) drawBlackKey(g, n);
 	for (int n = lowestKey; n <= highestKey; ++n)
-		drawTuningTick(g, n);
+		if (visible(n)) drawTuningTick(g, n);
 
 	// Hover hint: the note name above the key under the mouse.
 	if (hoverNote >= 0 && mouseNote < 0) {
@@ -337,13 +407,17 @@ void PianoKeyboard::releaseNote() {
 
 void PianoKeyboard::mouseDown(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); }
 void PianoKeyboard::mouseDrag(const juce::MouseEvent& e) { pressNote(getNoteAt(e.position)); } // glissando
-void PianoKeyboard::mouseUp(const juce::MouseEvent&) { releaseNote(); repaint(); }
+void PianoKeyboard::mouseUp(const juce::MouseEvent&) { releaseNote(); } // onFrame repaints the released key
 
 void PianoKeyboard::mouseMove(const juce::MouseEvent& e) {
 	const int note = getNoteAt(e.position);
-	if (note != hoverNote) { hoverNote = note; repaint(); }
+	if (note != hoverNote) {
+		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote));
+		hoverNote = note;
+		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote));
+	}
 }
 
 void PianoKeyboard::mouseExit(const juce::MouseEvent&) {
-	if (hoverNote >= 0) { hoverNote = -1; repaint(); }
+	if (hoverNote >= 0) { repaint(dirtyBoundsForKey(hoverNote)); hoverNote = -1; }
 }

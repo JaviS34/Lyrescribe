@@ -47,7 +47,8 @@ public:
 	void volumeSliderChanged(double newValue) const;
 	void timeLabelEdited(const juce::String& newTime) const;
 
-	void loadFile();
+	void loadFile();                       // asks with a file chooser
+	bool loadFile(const juce::File& file); // loads directly; false if it can't be read
 	/** Closes the loaded file and returns the app to its empty state. */
 	void closeFile();
 
@@ -55,11 +56,21 @@ public:
 	bool getPianoVisible() const { return appState.getPianoVisible(); }
 	void setPianoVisible(bool visible);
 	/** Analyse the window centred at `timeSeconds` (latest request wins; runs in the background). */
-	void requestNoteAnalysis(double timeSeconds) { noteAnalyzer.requestAnalysis(timeSeconds); }
+	/** While paused the DSP pass uses a longer, more precise window. */
+	void requestNoteAnalysis(double timeSeconds) { noteAnalyzer.requestAnalysis(timeSeconds, !audioEngine.isPlaying()); }
+	// Neural (Basic Pitch) detection: whole-file pass, used for the keys once ready.
+	bool getNeuralDetection() const { return appState.getNeuralDetection(); }
+	void setNeuralDetection(bool enabled);
+	BasicPitch::Status getNeuralStatus() const { return noteAnalyzer.getNeuralStatus(); }
+	float getNeuralProgress() const { return noteAnalyzer.getNeuralProgress(); }
+	juce::String getNeuralError() const { return noteAnalyzer.getNeuralError(); }
+	bool isUsingNeuralDetection() const { return noteAnalyzer.isUsingNeural(); }
 	bool getNoteAnalysisFrame(NoteAnalysisFrame& out) const { return noteAnalyzer.getLatestFrame(out); }
 	NoteAnalysisSettings getNoteAnalysisSettings() const { return noteAnalyzer.getSettings(); }
 	/** Hand-tuned settings (marks the preset as custom if detection parameters changed). */
 	void setNoteAnalysisSettings(const NoteAnalysisSettings& settings);
+	bool getSpectrumLineVisible() const { return noteAnalyzer.getSettings().showSpectrumLine; }
+	void setSpectrumLineVisible(bool visible);
 	NotePreset getNotePreset() const { return noteAnalyzer.getPreset(); }
 	void setNotePreset(NotePreset preset);
 
@@ -67,6 +78,10 @@ public:
 	void previewNoteOff(int midiNote) { audioEngine.previewNoteOff(midiNote); }
 	void previewAllNotesOff() { audioEngine.previewAllNotesOff(); }
 	bool isPreviewNoteDown(int midiNote) const { return audioEngine.isPreviewNoteDown(midiNote); }
+	// Playback speed (time-stretch, pitch preserved). 1 = original.
+	double getPlaybackSpeed() const { return appState.getPlaybackSpeed(); }
+	void setPlaybackSpeed(double speed);
+
 	float getPreviewVolume() const { return appState.getPreviewVolume(); }
 	void setPreviewVolume(float volume01);
 	bool getDuckingEnabled() const { return appState.getDuckingEnabled(); }

@@ -14,8 +14,9 @@
  *
  * Animation runs on the display's vblank like WaveformDisplay: each frame it asks the analyzer for
  * the playhead position, then eases every key toward its target (attack/release time constants
- * from NoteAnalysisSettings), so notes fade in and out instead of flickering. Nothing repaints
- * while the picture is static.
+ * from NoteAnalysisSettings), so notes fade in and out instead of flickering. Only what changed is
+ * repainted (the keys whose fill moved, the strip, the spectrum when a new analysis arrives), and paint
+ * skips anything outside the clip, so a mostly static keyboard costs almost nothing per frame.
  */
 class PianoKeyboard : public juce::Component {
 public:
@@ -54,6 +55,8 @@ private:
 	void drawBlackKey(juce::Graphics& g, int note) const;
 	void drawTuningTick(juce::Graphics& g, int note) const;
 	juce::Colour stripColour(float strength) const;
+	juce::Colour litColour() const; // saturated version of the waveform colour for detected keys
+	juce::Rectangle<int> dirtyBoundsForKey(int note) const;
 	void pressNote(int note);
 	void releaseNote();
 
@@ -61,7 +64,7 @@ private:
 	AppController& appController;
 	ThemeSettings themeSettings;
 
-	juce::Rectangle<float> stripArea, keysArea;
+	juce::Rectangle<float> spectrumArea, stripArea, keysArea; // spectrumArea is empty when hidden
 	std::array<juce::Rectangle<float>, 128> keyBounds {};
 	float whiteKeyWidth = 10.0f;
 
@@ -71,7 +74,11 @@ private:
 	std::array<float, 128> displayedStrength {}; // animated strip
 	std::array<float, 128> displayedCents {};
 	std::array<bool, 128> drawnPressed {};
+	// What is on screen, to decide what needs repainting (the animation state always advances).
+	std::array<float, 128> drawnLevel {}, drawnCents {};
+	std::array<float, 128> drawnStrength {};
 	double lastFrameTimestamp = -1.0;
+	double drawnSpectrumTime = -1.0; // analysis time of the spectrum currently on screen
 
 	int mouseNote = -1;  // key held by the mouse (preview sounding)
 	int hoverNote = -1;

@@ -83,6 +83,7 @@ juce::PopupMenu MenuComponent::getMenuForIndex(int, const juce::String& menuName
 		menu.addCommandItem(&commandManager,CommandIDs::themePicker);
 		menu.addSeparator();
 		menu.addCommandItem(&commandManager, CommandIDs::noteDetectionSettings);
+		menu.addCommandItem(&commandManager, CommandIDs::toggleNeuralDetection);
 		menu.addCommandItem(&commandManager, CommandIDs::toggleDucking);
 		menu.addCommandItem(&commandManager, CommandIDs::toggleLimiter);
 	}

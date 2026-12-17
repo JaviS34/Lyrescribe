@@ -11,6 +11,33 @@
 #include "Platform/Haptics.h"
 #include "GLOBAL_CONSTANTS.h"
 
+/**
+ * Playback speed in percent (25..200). 100% sits in the middle of the travel, drags snap to the
+ * common practice speeds, and double-click returns to 100%.
+ */
+class SpeedSlider : public juce::Slider {
+public:
+	SpeedSlider() {
+		setSliderStyle(juce::Slider::LinearHorizontal);
+		setRange(25.0, 200.0, 1.0);
+		setSkewFactorFromMidPoint(100.0);
+		setDoubleClickReturnValue(true, 100.0);
+		setTextBoxStyle(juce::Slider::TextBoxRight, false, 60, 22);
+		setTextValueSuffix(" %");
+		setValue(100.0, juce::dontSendNotification);
+		setTooltip("Playback speed (pitch is kept). Double-click for 100%");
+	}
+
+	double snapValue(double attemptedValue, DragMode dragMode) override {
+		if (dragMode == notDragging)
+			return attemptedValue; // typed values are taken as-is
+		for (const double detent : { 50.0, 75.0, 100.0, 125.0, 150.0 })
+			if (std::abs(attemptedValue - detent) <= 2.5)
+				return detent;
+		return attemptedValue;
+	}
+};
+
 /** Small toggle with a drawn keyboard icon (theme-coloured, so no SVG asset). Lit when the piano shows. */
 class PianoToggleButton : public juce::Button {
 public:
@@ -126,7 +153,16 @@ public:
 		addAndMakeVisible(&pianoButton);
 		pianoButton.onClick = [this] { if (onPianoToggled) onPianoToggled(); };
 		addAndMakeVisible(&volumeSlider);
-		addAndMakeVisible(&volumeLabel);
+		addAndMakeVisible(&speedSlider);
+		addAndMakeVisible(&volumeCaption);
+		addAndMakeVisible(&speedCaption);
+		for (auto* caption : { &volumeCaption, &speedCaption }) {
+			caption->setJustificationType(juce::Justification::centredRight);
+			caption->setFont(juce::FontOptions(13.0f));
+		}
+		speedSlider.setValue(appController.getPlaybackSpeed() * 100.0, juce::dontSendNotification);
+		speedLastValue = speedSlider.getValue();
+		speedSlider.addListener(this);
 		addAndMakeVisible(&playbackLocationIndicator);
 
 
@@ -161,12 +197,10 @@ public:
 		volumeSlider.addListener(this);
 		volumeSlider.setSliderStyle(juce::Slider::LinearHorizontal);
 		volumeSlider.setRange(0, 200, 0.1);
-		volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 60, 32);
+		volumeSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 60, 22);
 
 		volumeSlider.setValue(100);
 		volumeSlider.setNumDecimalPlacesToDisplay(2);
-		volumeLabel.setEditable(true);
-		volumeLabel.onTextChange = [this] {appController.volumeSliderChanged(volumeLabel.getText().getDoubleValue()); };
 
 		//Playback position label - disabled for now
 		playbackLocationIndicator.setEditable(false, false, true);
@@ -177,6 +211,7 @@ public:
 		appState.removeChangeListener(this);
 		appController.removeChangeListener(this);
 		volumeSlider.removeListener(this);
+		speedSlider.removeListener(this);
 	}
 
 	//updating based on the state that we will receive from AudioEngine
@@ -236,7 +271,9 @@ private:
 	juce::Rectangle<int> volumeIcon;
 	juce::Label playbackLocationIndicator;
 	juce::Slider volumeSlider;
-	juce::Label volumeLabel;
+	juce::Label volumeCaption { {}, "Volume" }, speedCaption { {}, "Speed" };
+	SpeedSlider speedSlider;
+	double speedLastValue = 100.0;
 
 	//Scrubbing Variables =======================================================
 	double volumeLastValue = 0.0f;

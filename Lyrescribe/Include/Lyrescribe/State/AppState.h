@@ -19,6 +19,8 @@ namespace IDs {
 	const juce::Identifier duckingEnabled("duckingEnabled");
 	const juce::Identifier limiterEnabled("limiterEnabled");
 	const juce::Identifier notePreset("notePreset");
+	const juce::Identifier playbackSpeed("playbackSpeed");
+	const juce::Identifier neuralDetection("neuralDetection");
 }
 
 /**
@@ -59,6 +61,8 @@ public:
 	bool getDuckingEnabled() const;
 	bool getLimiterEnabled() const;
 	int getNotePreset() const;        // NotePreset value
+	double getPlaybackSpeed() const;  // 0.25..2, 1 = original
+	bool getNeuralDetection() const;  // use Basic Pitch for the keys when available
 	ThemeSettings getThemeSettings(){return theme;}
 
 	// ===== Setters =====
@@ -72,6 +76,8 @@ public:
 	void setDuckingEnabled(bool enabled);
 	void setLimiterEnabled(bool enabled);
 	void setNotePreset(int preset);
+	void setPlaybackSpeed(double speed);
+	void setNeuralDetection(bool enabled);
 
 	juce::ValueTree getSettingsTree(){return appSettingsTree;}
 

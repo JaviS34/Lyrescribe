@@ -1,7 +1,7 @@
 # Lyrescribe
 
 A JUCE (C++23) desktop app for musicians transcribing music by ear — load an audio file, play it back,
-scrub, loop a region, and (soon) slow it down without distorting pitch. Inspired by the "Transcribe!" app.
+scrub, loop a region, and slow it down (or speed it up) without changing pitch. Inspired by the "Transcribe!" app.
 
 ## Build
 
@@ -10,7 +10,9 @@ cmake -S . -B build
 cmake --build build
 ```
 
-JUCE is fetched automatically via CPM on first configure — no Projucer step needed. See `CLAUDE.md` for
+JUCE, Signalsmith Stretch and (on macOS) ONNX Runtime are fetched automatically via CPM on first
+configure into `libs/` — no Projucer step needed. `-DLYRESCRIBE_BASIC_PITCH=OFF` skips ONNX Runtime
+(the app then uses DSP note detection only). See `CLAUDE.md` for
 architecture notes and AI-assistant guidance on this codebase.
 
 ## Features
@@ -55,20 +57,41 @@ architecture notes and AI-assistant guidance on this codebase.
 
 - **Piano keyboard with note detection** (toggle with the keyboard button in the bottom panel, **Cmd + K**,
   or View → Show Piano Keyboard). An 88-key keyboard under the waveform lights up the notes sounding at
-  the playhead (playing or paused), fading in and out; a thin **light strip** above the keys glows where
-  the audio matches notes strongly and stays dark where nothing matches. A small tick on lit keys shows
-  whether the note is sharp or flat (±50 cents). Detection is DSP, not machine learning: FFT → spectral
-  whitening → harmonic-sum salience with iterative cancellation (Klapuri 2006) → octave and ghost checks.
-  - **"Listen for" presets** (Full Mix, Piano, Guitar, Bass, Voice / Choir) tune the range, harmonics,
-    polyphony and window for the material. **Tune...** / Settings → Note Detection Settings... exposes every
-    parameter live for experimenting (any change switches the preset to Custom); it can also swap the strip
-    for a spectrum line.
+  the playhead (playing or paused), fading in and out in a saturated version of the waveform colour (a
+  detected note always lights at least 65 %; confidence adds the rest); a thin **light strip** above the
+  keys glows where the audio matches notes strongly and stays dark where nothing matches. A small tick on
+  lit keys shows whether the note is sharp or flat (±50 cents).
+  - **Neural detection (AI pill in the panel, or Settings → Neural Note Detection):** on load, Spotify's
+    [Basic Pitch](https://github.com/spotify/basic-pitch) model (Apache-2.0, bundled, 230 KB) transcribes
+    the whole file in the background via [ONNX Runtime](https://onnxruntime.ai) (MIT; ~3 s for a 4-minute
+    song, constant memory). The pill shows progress; once done the keys and strip come from the neural
+    network, which is far more certain on real mixes (on the synthetic test set: every note found, no
+    false notes at its 0.5 threshold, vs 82 % precision for the DSP detector). Click the pill to compare
+    with DSP. Neural is macOS Apple Silicon only for now (ONNX Runtime is downloaded at configure time);
+    elsewhere the pill says "AI n/a" and DSP is used. ONNX Runtime's telemetry is switched off.
+  - **DSP detection** (instant fallback, and used while the neural pass runs): FFT → spectral whitening →
+    harmonic-sum salience with iterative cancellation (Klapuri 2006) → octave and ghost checks.
+  - **Spectrum** button: adds a spectrum line above the strip (the panel grows to make room). Like
+    Transcribe!'s, it's linear and normalised to the loudest peak, so played notes are sharp spikes; while
+    paused it uses a 4× longer window (~0.75 s) for extra-sharp peaks. (Detection keeps its own window:
+    longer windows tested worse for detection.)
+  - **"Listen for" presets** (Full Mix, Piano, Guitar, Bass, Voice / Choir) tune the DSP detector's range,
+    harmonics, polyphony and window for the material. **Tune...** / Settings → Note Detection Settings...
+    exposes every parameter live for experimenting (any change switches the preset to Custom), plus the
+    neural note threshold.
   - **Click or drag across keys** to hear a pure sine (clickless attack/release) at the **Tone volume** set
     in the panel.
   - **No clipping:** a transparent lookahead peak limiter on the final output guarantees the sum of music
     and tone stays under −0.5 dBFS (an amber dot by the volume slider shows when it's working), and the
     music is **ducked** by 10 dB while a tone sounds. Both are toggles in the Settings menu. The volume
     slider keeps its 0–200 % range and −6 dB headroom; above 100 % the limiter catches peaks.
+- **Playback speed** (Speed slider under Volume in the bottom panel): 25–200 %, pitch preserved. 100 % sits
+  in the middle of the slider, drags snap to 50/75/100/125/150 %, double-click returns to 100 %, and the
+  value can be typed. Uses [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)
+  (MIT), a spectral time-stretcher that holds up well from about 50 % to 150 %; below ~50 % any stretcher
+  smears transients. At exactly 100 % it is bypassed (bit-identical audio, no latency). The playhead,
+  looping, seeking and note detection all follow the *audible* position, compensating for the stretcher's
+  ~0.1–0.25 s internal latency, so loops end where you hear them end at any speed.
 ### In progress
 - **Theming** — light/dark themes and a runtime theme editor exist but don't behave the way intended yet;
   open to redesigning this from scratch. (Fixed: components never received theme-change notifications
@@ -84,15 +107,15 @@ architecture notes and AI-assistant guidance on this codebase.
   Picker) work. The top-bar theme buttons were removed in favour of the menu. Not yet in menus: playback and
   looping controls; the Edit menu is a placeholder.
 
-### Planned next — flagship feature
-- **Variable-speed playback**, primarily slowing audio down without distorting pitch (time-stretching).
-  This is meant to be the app's core selling point, the way it is for "Transcribe!". Needs research into
-  the right approach before implementation.
-
 ### Future
-- **Neural note detection** — an offline, whole-file pass with Spotify's Basic Pitch (Apache-2.0; already
-  ported to C++ in the NeuralNote JUCE plugin via RTNeural + ONNX Runtime) for much better accuracy on
-  dense mixes, feeding the same keyboard. The current DSP detector stays as the instant, real-time view.
+- **Neural detection follow-ups** — Windows/Linux/Intel builds (add those ONNX Runtime packages in
+  `CMakeLists.txt`), caching the result per file, and using Basic Pitch's onset output for note starts.
+- **Faster waveform redraw** — the waveform repaints fully at 120 Hz while playing, and macOS merges all
+  dirty areas into one box, so that cost dominates CPU (see CLAUDE.md). Caching the waveform as an image
+  and drawing only the playhead over it would cut it substantially.
+- **Speed follow-ups** — transpose (Signalsmith already supports pitch shift, so a semitone/cents control is
+  cheap), a fine-tune A=440 offset, and optionally a Rubber Band R3 engine (GPL or paid licence; best quality
+  at extreme slow-downs).
 - **Piano roll** — whole-song note view (Transcribe! opens one in a separate window); a possibility.
 - **Settings screen** — home for preferences such as the follow mode (currently in the View menu).
 - **Sample-level zoom** — zooming past 16 samples per pixel would need raw sample reads for the visible

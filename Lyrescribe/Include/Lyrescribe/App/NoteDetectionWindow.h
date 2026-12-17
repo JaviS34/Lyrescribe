@@ -41,7 +41,10 @@ public:
 			new juce::SliderPropertyComponent(stripContrast, "Strip contrast", 0.3, 4.0, 0.05),
 			new juce::SliderPropertyComponent(attackMs, "Fade in (ms)", 1.0, 500.0, 1.0, 0.5),
 			new juce::SliderPropertyComponent(releaseMs, "Fade out (ms)", 10.0, 2000.0, 1.0, 0.5),
-			new juce::BooleanPropertyComponent(showSpectrumLine, "Spectrum line", "Show instead of strip"),
+			new juce::BooleanPropertyComponent(showSpectrumLine, "Spectrum line", "Show above the strip"),
+		});
+		panel.addSection("Neural (Basic Pitch)", {
+			new juce::SliderPropertyComponent(neuralThreshold, "Note threshold", 0.1, 0.9, 0.01),
 		});
 		addAndMakeVisible(panel);
 
@@ -59,10 +62,10 @@ public:
 	void resized() override { panel.setBounds(getLocalBounds().reduced(4)); }
 
 private:
-	std::array<juce::Value*, 19> allValues() {
+	std::array<juce::Value*, 20> allValues() {
 		return { &preset, &fftOrder, &lowestNote, &highestNote, &numHarmonics, &harmonicRolloff, &inharmonicity,
 		         &whitening, &maxNotes, &threshold, &noiseFloorDb, &octaveCorrection, &validateNotes, &klapuriWeighting, &stripShowsSalience,
-		         &stripContrast, &attackMs, &releaseMs, &showSpectrumLine };
+		         &stripContrast, &attackMs, &releaseMs, &showSpectrumLine, &neuralThreshold };
 	}
 
 	void loadFromController() {
@@ -87,6 +90,7 @@ private:
 		attackMs = s.attackMs;
 		releaseMs = s.releaseMs;
 		showSpectrumLine = s.showSpectrumLine;
+		neuralThreshold = s.neuralThreshold;
 	}
 
 	NoteAnalysisSettings collect() const {
@@ -109,6 +113,7 @@ private:
 		s.attackMs = static_cast<float>(static_cast<double>(attackMs.getValue()));
 		s.releaseMs = static_cast<float>(static_cast<double>(releaseMs.getValue()));
 		s.showSpectrumLine = showSpectrumLine.getValue();
+		s.neuralThreshold = static_cast<float>(static_cast<double>(neuralThreshold.getValue()));
 		return s;
 	}
 
@@ -136,7 +141,7 @@ private:
 	bool updating = false;
 	juce::Value preset, fftOrder, lowestNote, highestNote, numHarmonics, harmonicRolloff, inharmonicity, whitening,
 	            maxNotes, threshold, noiseFloorDb, octaveCorrection, validateNotes, klapuriWeighting, stripShowsSalience, stripContrast, attackMs,
-	            releaseMs, showSpectrumLine;
+	            releaseMs, showSpectrumLine, neuralThreshold;
 };
 
 class NoteDetectionWindow : public juce::DocumentWindow {

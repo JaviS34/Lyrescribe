@@ -67,6 +67,33 @@ CPMAddPackage(
 )
 
 
+# Signalsmith Stretch (MIT): pitch-preserving time-stretch for the playback speed control.
+# Header-only; pulls in Signalsmith Linear (FFTs) by itself.
+CPMAddPackage(
+  NAME signalsmith-stretch
+  GIT_TAG 1.4.0
+  GITHUB_REPOSITORY Signalsmith-Audio/signalsmith-stretch
+  SOURCE_DIR ${LIB_DIR}/signalsmith-stretch
+)
+
+# ONNX Runtime (MIT) runs the Basic Pitch note-transcription model. It is NOT linked: the app
+# loads it at runtime from Contents/Frameworks (see Audio/BasicPitch.cpp), so the universal
+# build compiles everywhere and machines without a matching library fall back to DSP detection.
+# Prebuilt binaries only exist for arm64 on macOS; other platforms can add theirs here.
+option(LYRESCRIBE_BASIC_PITCH "Bundle ONNX Runtime for Basic Pitch note transcription" ON)
+set(ORT_VERSION 1.32.0)
+if (LYRESCRIBE_BASIC_PITCH AND APPLE)
+  CPMAddPackage(
+    NAME onnxruntime
+    URL https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-osx-arm64-${ORT_VERSION}.tgz
+    DOWNLOAD_ONLY YES
+    SOURCE_DIR ${LIB_DIR}/onnxruntime
+  )
+  set(ORT_INCLUDE_DIR ${onnxruntime_SOURCE_DIR}/include)
+  set(ORT_DYLIB ${onnxruntime_SOURCE_DIR}/lib/libonnxruntime.${ORT_VERSION}.dylib)
+endif()
+# Without ORT_DYLIB, BasicPitch.cpp compiles to a stub that reports "unavailable".
+
 #Including source files here
 set(SourceFiles
   Lyrescribe/Source/App/Main.cpp
@@ -76,6 +103,8 @@ set(SourceFiles
   Lyrescribe/Source/Audio/WaveformPeaks.cpp
   Lyrescribe/Source/Audio/NoteAnalyzer.cpp
   Lyrescribe/Source/Audio/PreviewSynth.cpp
+  Lyrescribe/Source/Audio/BasicPitch.cpp
+  Lyrescribe/Source/Audio/TimeStretcher.cpp
   Lyrescribe/Source/Playback/AppController.cpp
   Lyrescribe/Source/UI/PlaybackControls.cpp
   Lyrescribe/Source/UI/WaveformDisplay.cpp
@@ -99,6 +128,8 @@ set(SourceFiles
   Lyrescribe/Include/Lyrescribe/Audio/NoteAnalyzer.h
   Lyrescribe/Include/Lyrescribe/Audio/PreviewSynth.h
   Lyrescribe/Include/Lyrescribe/Audio/PeakLimiter.h
+  Lyrescribe/Include/Lyrescribe/Audio/BasicPitch.h
+  Lyrescribe/Include/Lyrescribe/Audio/TimeStretcher.h
 
   Lyrescribe/Include/Lyrescribe/Playback/AppController.h
 
@@ -251,6 +282,7 @@ juce_add_binary_data(LyrescribeBinaryData
     graphics/speakerOff.svg
     graphics/speakerOn.svg
     graphics/loopButton.svg
+    models/basic-pitch/nmp.onnx
 )
 # Creates an alias for easier linking to the previous binary data target.
 #otherwise it gets mapped to BinaryData
@@ -289,6 +321,35 @@ target_include_directories(${PROJECT_NAME}
         #${CMAKE_CURRENT_SOURCE_DIR}/Source
         ${CMAKE_CURRENT_SOURCE_DIR}/Lyrescribe/Include/Lyrescribe
 )
+
+# (Signalsmith Linear's CMake enables Apple's Accelerate FFTs by itself.)
+target_link_libraries(${PROJECT_NAME} PRIVATE signalsmith-stretch)
+# Third-party headers: don't hold them to JUCE's strict warning flags.
+set_target_properties(signalsmith-stretch signalsmith-linear PROPERTIES SYSTEM TRUE)
+
+# Basic Pitch model is embedded via LyrescribeBinaryData; ONNX Runtime goes into the bundle.
+if (DEFINED ORT_DYLIB AND EXISTS ${ORT_DYLIB})
+  target_include_directories(${PROJECT_NAME} PRIVATE ${ORT_INCLUDE_DIR})
+  target_compile_definitions(${PROJECT_NAME} PRIVATE LYRESCRIBE_ORT_LIBRARY_NAME="libonnxruntime.dylib")
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${PROJECT_NAME}>/Frameworks"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ORT_DYLIB}" "$<TARGET_BUNDLE_CONTENT_DIR:${PROJECT_NAME}>/Frameworks/libonnxruntime.dylib"
+    COMMENT "Bundling ONNX Runtime for Basic Pitch")
+endif()
+
+# Third-party licence texts travel with the app (Contents/Resources/Licenses on macOS).
+if (APPLE)
+  set(LICENSE_DIR "$<TARGET_BUNDLE_CONTENT_DIR:${PROJECT_NAME}>/Resources/Licenses")
+  set(LICENSE_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${LICENSE_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/models/basic-pitch/LICENSE" "${LICENSE_DIR}/BasicPitch-LICENSE.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${signalsmith-stretch_SOURCE_DIR}/LICENSE.txt" "${LICENSE_DIR}/SignalsmithStretch-LICENSE.txt")
+  if (DEFINED ORT_DYLIB AND EXISTS ${onnxruntime_SOURCE_DIR}/LICENSE)
+    list(APPEND LICENSE_COMMANDS COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/LICENSE" "${LICENSE_DIR}/ONNXRuntime-LICENSE.txt"
+                                 COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/ThirdPartyNotices.txt" "${LICENSE_DIR}/ONNXRuntime-ThirdPartyNotices.txt")
+  endif()
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD ${LICENSE_COMMANDS} COMMENT "Copying third-party licences")
+endif()
 
 #don't need to build examples
 #option(BUILD_EXAMPLES "When on, the supplied example apps will be added as targets and built" OFF)

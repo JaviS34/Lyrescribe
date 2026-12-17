@@ -90,3 +90,6 @@ docs/Flowcharts/.$Transcription App.drawio.bkp
 /Lyrescribe.dir
 /Lyrescribe_rc_lib.dir
 /cmake-build-debug-visual-studio
+
+# Dependencies fetched by CPM at configure time (JUCE, Signalsmith Stretch, ONNX Runtime)
+/libs/

@@ -118,7 +118,7 @@ public:
     void changeListenerCallback(juce::ChangeBroadcaster *source) override {
         if (source == &appController || source == &appState) {
             updateTopBar();
-            if (pianoPanel.isVisible() != appController.getPianoVisible()) {
+            if (pianoPanel.isVisible() != appController.getPianoVisible() || pianoPanelHeight() != laidOutPianoHeight) {
                 pianoPanel.setVisible(appController.getPianoVisible());
                 resized();
             }
@@ -133,6 +133,12 @@ public:
     void openNoteDetectionSettings();
 
 private:
+    /** The piano panel grows when the spectrum line is shown, so the keys keep their size. */
+    int pianoPanelHeight() const {
+        return LyreGlobals::PIANO_PANEL_HEIGHT
+             + (appController.getNoteAnalysisSettings().showSpectrumLine ? LyreGlobals::PIANO_SPECTRUM_HEIGHT + 3 : 0);
+    }
+    int laidOutPianoHeight = 0;
 
     //Audio visuals
     //initializing format manager. Allows reading different audio file types. Must precede waveformPeaks.

@@ -1,5 +1,7 @@
 #include "Audio/NoteAnalyzer.h"
 
+#include <optional>
+
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -323,8 +325,9 @@ public:
 
 	~Worker() override { stopThread(2000); }
 
-	void request(double timeSeconds) {
+	void request(double timeSeconds, bool isPrecise) {
 		requestedTime.store(timeSeconds, std::memory_order_relaxed);
+		precise.store(isPrecise, std::memory_order_relaxed);
 		notify();
 	}
 
@@ -336,17 +339,33 @@ public:
 	void run() override {
 		double lastTime = -1.0;
 		int lastVersion = -1;
+		bool lastPrecise = false;
 		while (!threadShouldExit()) {
 			const double time = requestedTime.load(std::memory_order_relaxed);
 			const int version = settingsVersion.load(std::memory_order_relaxed);
-			if (time < 0.0 || (time == lastTime && version == lastVersion)) {
+			const bool isPrecise = precise.load(std::memory_order_relaxed);
+			if (time < 0.0 || (time == lastTime && version == lastVersion && isPrecise == lastPrecise)) {
 				wait(-1); // notify() from request()/settingsChanged() wakes us
 				continue;
 			}
 			lastTime = time;
 			lastVersion = version;
+			lastPrecise = isPrecise;
 
 			const auto st = owner.getSettings();
+
+			// Paused + spectrum shown: draw the spectrum from a 4x longer window (~0.75 s at 44.1 kHz, like
+			// Transcribe!'s up-to-1 s DFT), so notes are sharp, separate spikes. Detection keeps its own
+			// window: measured on the test set, longer windows did not detect notes more reliably.
+			std::optional<NoteAnalysisFrame> preciseSpectrum;
+			if (isPrecise && st.showSpectrumLine && st.fftOrder < 15) {
+				auto longSettings = st;
+				longSettings.fftOrder = juce::jmin(15, st.fftOrder + 2);
+				const int longN = 1 << longSettings.fftOrder;
+				fetchWindow(static_cast<juce::int64>(time * reader->sampleRate) - longN / 2, longN);
+				preciseSpectrum.emplace();
+				NoteAnalyzer::analyse(window.data(), longN, reader->sampleRate, longSettings, *preciseSpectrum);
+			}
 			const int n = 1 << juce::jlimit(10, 15, st.fftOrder);
 			const auto centre = static_cast<juce::int64>(time * reader->sampleRate);
 			fetchWindow(centre - n / 2, n);
@@ -354,6 +373,8 @@ public:
 			NoteAnalysisFrame frame;
 			frame.timeSeconds = time;
 			NoteAnalyzer::analyse(window.data(), n, reader->sampleRate, st, frame);
+			if (preciseSpectrum)
+				frame.spectrum = preciseSpectrum->spectrum;
 			owner.publish(frame);
 		}
 	}
@@ -396,13 +417,14 @@ private:
 	std::unique_ptr<juce::AudioFormatReader> reader;
 	std::atomic<double> requestedTime { -1.0 };
 	std::atomic<int> settingsVersion { 0 };
+	std::atomic<bool> precise { false };
 	std::vector<float> window;
 	juce::int64 windowStart = std::numeric_limits<juce::int64>::min();
 	juce::AudioBuffer<float> scratch;
 };
 
 //==============================NoteAnalyzer==========================================
-NoteAnalyzer::NoteAnalyzer(juce::AudioFormatManager& formatManagerIn) : formatManager(formatManagerIn) {}
+NoteAnalyzer::NoteAnalyzer(juce::AudioFormatManager& formatManagerIn) : formatManager(formatManagerIn), neural(formatManagerIn) {}
 
 NoteAnalyzer::~NoteAnalyzer() { clear(); }
 
@@ -413,25 +435,67 @@ bool NoteAnalyzer::loadFile(const juce::File& file) {
 		return false;
 	worker = std::make_unique<Worker>(*this, std::move(reader));
 	worker->startThread(juce::Thread::Priority::low);
+	loadedFile = file;
+	if (isNeuralEnabled())
+		neural.loadFile(file);
 	return true;
 }
 
 void NoteAnalyzer::clear() {
 	worker.reset(); // stops the thread and closes its reader
+	neural.clear();
+	loadedFile = juce::File {};
+	lastRequestedTime.store(-1.0, std::memory_order_relaxed);
 	const juce::SpinLock::ScopedLockType lock(frameLock);
 	latestFrame = NoteAnalysisFrame {};
 	hasFrame = false;
 }
 
-void NoteAnalyzer::requestAnalysis(double timeSeconds) {
+void NoteAnalyzer::setNeuralEnabled(bool enabled) {
+	neuralEnabled.store(enabled, std::memory_order_relaxed);
+	const auto status = neural.getStatus();
+	if (enabled && loadedFile != juce::File {} && (status == BasicPitch::Status::idle || status == BasicPitch::Status::failed))
+		neural.loadFile(loadedFile);
+	else if (!enabled && status == BasicPitch::Status::running)
+		neural.clear(); // don't spend CPU on something that won't be shown
+}
+
+void NoteAnalyzer::requestAnalysis(double timeSeconds, bool precise) {
+	lastRequestedTime.store(juce::jmax(0.0, timeSeconds), std::memory_order_relaxed);
 	if (worker != nullptr)
-		worker->request(juce::jmax(0.0, timeSeconds));
+		worker->request(juce::jmax(0.0, timeSeconds), precise);
 }
 
 bool NoteAnalyzer::getLatestFrame(NoteAnalysisFrame& out) const {
-	const juce::SpinLock::ScopedLockType lock(frameLock);
-	if (!hasFrame) return false;
-	out = latestFrame;
+	bool have = false;
+	{
+		const juce::SpinLock::ScopedLockType lock(frameLock);
+		if (hasFrame) {
+			out = latestFrame;
+			have = true;
+		}
+	}
+	if (!isUsingNeural())
+		return have;
+
+	// Neural keys: exact at the requested time (no analysis lag), straight from the posteriorgram.
+	const double time = lastRequestedTime.load(std::memory_order_relaxed);
+	std::array<float, BasicPitch::numKeys> activation {};
+	if (time < 0.0 || !neural.getActivations(time, activation.data()))
+		return have;
+	if (!have)
+		out = NoteAnalysisFrame {};
+	const float threshold = getSettings().neuralThreshold;
+	for (size_t note = 0; note < 128; ++note) {
+		const int key = static_cast<int>(note) - BasicPitch::firstMidiNote;
+		const float a = (key >= 0 && key < BasicPitch::numKeys) ? activation[static_cast<size_t>(key)] : 0.0f;
+		const bool dspAgrees = out.level[note] > 0.0f;
+		out.strength[note] = a;
+		out.level[note] = a >= threshold ? a : 0.0f;
+		if (!dspAgrees || out.level[note] <= 0.0f)
+			out.centsOffset[note] = 0.0f; // tuning comes from the DSP peak only when both agree
+	}
+	out.timeSeconds = time;
 	return true;
 }
 

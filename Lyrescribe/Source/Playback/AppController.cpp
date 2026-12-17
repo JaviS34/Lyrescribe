@@ -106,11 +106,11 @@ void AppController::updateVisualPlayhead(double frameTimestampSeconds) {
         return;
     }
 
-    // Predict with wall time (playback rate 1.0 - scale dt here once variable speed lands),
-    // then pull a fraction of the way toward the engine. Large errors are real jumps: snap.
+    // Predict with wall time scaled by the playback speed, then pull a fraction of the way
+    // toward the engine. Large errors are real jumps: snap.
     constexpr double snapThresholdSeconds = 0.05;
     constexpr double correction = 0.08; // per update; low enough to filter callback jitter
-    const double predicted = visualPlaybackPosition + dt;
+    const double predicted = visualPlaybackPosition + dt * audioEngine.getPlaybackSpeed();
     const double error = target - predicted;
     visualPlaybackPosition = std::abs(error) > snapThresholdSeconds ? target : predicted + error * correction;
 }
@@ -318,25 +318,25 @@ void AppController::loadFile() {
                         | juce::FileBrowserComponent::canSelectFiles;
 
     chooser->launchAsync(chooserFlags, [this](const juce::FileChooser &fc) {
-        auto file = fc.getResult();
-        //if valid file
-        if (file != juce::File{}) {
-            if (audioEngine.getPlaybackState() == PlaybackState::Playing) {
-                stopPlayback();
-            }
-            if (audioEngine.loadFile(file)) {
-                noteAnalyzer.loadFile(file);
-                appState.setFileLoadedFlag(true);
-                appState.setLoadedFileName(audioEngine.getFileName());
-                appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
-                appState.setFilePath(file.getFullPathName());
-                lastClickedPlaybackPosition = -1.0;
-                resetLoopRegion();
-                sendChangeMessage();
-            }
-        }
+        if (auto file = fc.getResult(); file != juce::File{})
+            loadFile(file);
     });
+}
 
+bool AppController::loadFile(const juce::File& file) {
+    if (audioEngine.getPlaybackState() == PlaybackState::Playing)
+        stopPlayback();
+    if (!audioEngine.loadFile(file))
+        return false;
+    noteAnalyzer.loadFile(file);
+    appState.setFileLoadedFlag(true);
+    appState.setLoadedFileName(audioEngine.getFileName());
+    appState.setLoadedFileLength(audioEngine.getFileLengthInSeconds());
+    appState.setFilePath(file.getFullPathName());
+    lastClickedPlaybackPosition = -1.0;
+    resetLoopRegion();
+    sendChangeMessage();
+    return true;
 }
 
 /**
@@ -478,6 +478,8 @@ void AppController::moveLoopRegion(double newStart) {
 //==============================Piano / preview==========================================
 void AppController::applyAudioSettings() {
     audioEngine.setPreviewVolume(appState.getPreviewVolume());
+    audioEngine.setPlaybackSpeed(appState.getPlaybackSpeed());
+    noteAnalyzer.setNeuralEnabled(appState.getNeuralDetection());
     audioEngine.setDuckingEnabled(appState.getDuckingEnabled());
     audioEngine.setLimiterEnabled(appState.getLimiterEnabled());
     noteAnalyzer.setPreset(static_cast<NotePreset>(juce::jlimit(0, static_cast<int>(NotePreset::custom), appState.getNotePreset())));
@@ -490,13 +492,32 @@ void AppController::setPianoVisible(bool visible) {
 }
 
 void AppController::setNoteAnalysisSettings(const NoteAnalysisSettings& settings) {
+    const bool layoutChanged = settings.showSpectrumLine != noteAnalyzer.getSettings().showSpectrumLine;
     noteAnalyzer.setCustomSettings(settings);
     appState.setNotePreset(static_cast<int>(noteAnalyzer.getPreset()));
+    if (layoutChanged)
+        sendChangeMessage(); // the piano panel resizes
+}
+
+void AppController::setSpectrumLineVisible(bool visible) {
+    auto settings = noteAnalyzer.getSettings();
+    settings.showSpectrumLine = visible;
+    setNoteAnalysisSettings(settings);
 }
 
 void AppController::setNotePreset(NotePreset preset) {
     noteAnalyzer.setPreset(preset);
     appState.setNotePreset(static_cast<int>(preset));
+}
+
+void AppController::setNeuralDetection(bool enabled) {
+    appState.setNeuralDetection(enabled);
+    noteAnalyzer.setNeuralEnabled(enabled);
+}
+
+void AppController::setPlaybackSpeed(double speed) {
+    appState.setPlaybackSpeed(speed);
+    audioEngine.setPlaybackSpeed(appState.getPlaybackSpeed());
 }
 
 void AppController::setPreviewVolume(float volume01) {

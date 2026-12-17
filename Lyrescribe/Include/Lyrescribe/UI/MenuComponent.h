@@ -37,6 +37,7 @@ enum CommandIDs
 	noteDetectionSettings,
 	toggleDucking,
 	toggleLimiter,
+	toggleNeuralDetection,
 };
 // We do not need to implement the `MenuBarComponent`,
 // it is added as a class member.

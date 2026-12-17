@@ -24,27 +24,39 @@ PianoPanel::PianoPanel(AppState& state, AppController& controller)
 	tuneButton.setTooltip("Note detection settings (for experimenting)");
 	tuneButton.onClick = [this] { if (onOpenDetectionSettings) onOpenDetectionSettings(); };
 
+	spectrumButton.setClickingTogglesState(false);
+	spectrumButton.setTooltip("Show the spectrum above the strip (sharp spikes = notes being played)");
+	spectrumButton.onClick = [this] { appController.setSpectrumLineVisible(!appController.getSpectrumLineVisible()); };
+
+	neuralButton.onClick = [this] { appController.setNeuralDetection(!appController.getNeuralDetection()); updateNeuralPill(); };
+
 	for (auto* label : { &presetLabel, &toneLabel }) {
 		label->setFont(juce::FontOptions(11.0f));
 		label->setJustificationType(juce::Justification::bottomLeft);
 		label->setBorderSize({ 0, 1, 1, 0 });
 		label->setInterceptsMouseClicks(false, false);
 	}
-	for (auto* c : std::initializer_list<juce::Component*> { &presetLabel, &presetBox, &toneLabel, &toneSlider, &tuneButton, &keyboard }) {
+	for (auto* c : std::initializer_list<juce::Component*> { &presetLabel, &presetBox, &toneLabel, &toneSlider, &tuneButton,
+	                                                         &spectrumButton, &neuralButton, &keyboard }) {
 		c->setWantsKeyboardFocus(false);
 		addAndMakeVisible(c);
 	}
 	presetBox.setMouseClickGrabsKeyboardFocus(false);
 	toneSlider.setMouseClickGrabsKeyboardFocus(false);
 	tuneButton.setMouseClickGrabsKeyboardFocus(false);
+	spectrumButton.setMouseClickGrabsKeyboardFocus(false);
+	neuralButton.setMouseClickGrabsKeyboardFocus(false);
 
 	styleControls();
 	syncFromState();
 	appState.addChangeListener(this);
+	appController.addChangeListener(this);
+	startTimerHz(4);
 }
 
 PianoPanel::~PianoPanel() {
 	appState.removeChangeListener(this);
+	appController.removeChangeListener(this);
 }
 
 void PianoPanel::styleControls() {
@@ -57,12 +69,61 @@ void PianoPanel::styleControls() {
 	presetBox.setColour(juce::ComboBox::backgroundColourId, themeSettings.getWaveformBackground().darker(0.3f));
 	presetBox.setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.15f));
 	presetBox.setColour(juce::ComboBox::textColourId, text);
-	tuneButton.setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
-	tuneButton.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.7f));
-	tuneButton.setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.15f));
+	for (auto* button : { &tuneButton, &spectrumButton, &neuralButton }) {
+		button->setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+		button->setColour(juce::TextButton::buttonOnColourId, themeSettings.getAccent().withAlpha(0.85f));
+		button->setColour(juce::TextButton::textColourOffId, text.withAlpha(0.7f));
+		button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+		button->setColour(juce::ComboBox::outlineColourId, text.withAlpha(0.15f));
+	}
+	updateNeuralPill();
+}
+
+void PianoPanel::timerCallback() {
+	updateNeuralPill();
+}
+
+void PianoPanel::updateNeuralPill() {
+	using Status = BasicPitch::Status;
+	const auto status = appController.getNeuralStatus();
+	const bool enabled = appController.getNeuralDetection();
+	juce::String text = "AI", tip;
+	bool on = false;
+	switch (status) {
+		case Status::unavailable:
+			text = "AI n/a";
+			tip = "Neural detection unavailable: " + appController.getNeuralError() + ". Using DSP detection.";
+			break;
+		case Status::failed:
+			text = "AI !";
+			tip = "Neural detection failed: " + appController.getNeuralError() + ". Using DSP detection.";
+			break;
+		case Status::running:
+			text = "AI " + juce::String(juce::roundToInt(appController.getNeuralProgress() * 100.0f)) + "%";
+			tip = "Basic Pitch is transcribing the file; the keys use DSP detection until it finishes.";
+			break;
+		case Status::ready:
+			on = enabled;
+			tip = enabled ? "Keys show Basic Pitch (neural) notes. Click to compare with DSP detection."
+			              : "Keys show DSP detection. Click to use Basic Pitch (neural) notes.";
+			break;
+		case Status::idle:
+			tip = "Basic Pitch (neural) transcription runs when a file is loaded.";
+			break;
+	}
+	if (!enabled && status != Status::unavailable)
+		text = "AI off";
+	neuralButton.setEnabled(status != Status::unavailable);
+	if (neuralButton.getButtonText() != text) neuralButton.setButtonText(text);
+	if (neuralButton.getToggleState() != on) neuralButton.setToggleState(on, juce::dontSendNotification);
+	neuralButton.setTooltip(tip);
+
+	const bool spectrum = appController.getSpectrumLineVisible();
+	if (spectrumButton.getToggleState() != spectrum) spectrumButton.setToggleState(spectrum, juce::dontSendNotification);
 }
 
 void PianoPanel::syncFromState() {
+	updateNeuralPill();
 	presetBox.setSelectedId(static_cast<int>(appController.getNotePreset()) + 1, juce::dontSendNotification);
 	if (!toneSlider.isMouseButtonDown())
 		toneSlider.setValue(appController.getPreviewVolume(), juce::dontSendNotification);
@@ -88,13 +149,18 @@ void PianoPanel::resized() {
 	auto area = getLocalBounds().reduced(1);
 
 	auto gutter = area.removeFromLeft(LyreGlobals::PIANO_GUTTER_WIDTH).reduced(10, 8);
-	presetLabel.setBounds(gutter.removeFromTop(14));
+	auto presetRow = gutter.removeFromTop(14);
+	neuralButton.setBounds(presetRow.removeFromRight(44).withTrimmedBottom(1));
+	presetLabel.setBounds(presetRow);
+	gutter.removeFromTop(1);
 	presetBox.setBounds(gutter.removeFromTop(22));
 	gutter.removeFromTop(4);
 	toneLabel.setBounds(gutter.removeFromTop(14));
 	toneSlider.setBounds(gutter.removeFromTop(12).reduced(0, 2));
 	gutter.removeFromTop(6);
-	tuneButton.setBounds(gutter.removeFromTop(20));
+	auto buttonRow = gutter.removeFromTop(20);
+	spectrumButton.setBounds(buttonRow.removeFromLeft(buttonRow.getWidth() / 2 + 6).withTrimmedRight(2));
+	tuneButton.setBounds(buttonRow.withTrimmedLeft(2));
 
 	// Keyboard: inset so the keys' rounded ends sit inside the box's corners.
 	keyboard.setBounds(area.reduced(8, 6).withTrimmedLeft(2));

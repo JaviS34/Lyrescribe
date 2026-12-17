@@ -6,7 +6,9 @@
 void AudioEngine::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
 	transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
+	timeStretcher.prepare(sampleRate, 2, samplesPerBlockExpected);
 	previewSynth.prepare(sampleRate, samplesPerBlockExpected);
+	deviceSampleRate = sampleRate;
 	limiter.prepare(sampleRate, 2);
 	limiter.setCeiling(juce::Decibels::decibelsToGain(limiterCeilingDb));
 	duckGain = 1.0f;
@@ -26,16 +28,26 @@ void AudioEngine::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
 		return;
 	}
 
-	// Publish where this buffer starts and when, for getEstimatedPlaybackPositionSeconds().
-	const double position = transportSource.getCurrentPosition();
 	const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+
+	// Transport -> time-stretch (bypassed at 100%) -> output stage.
+	timeStretcher.process(transportSource, bufferToFill);
+
+	// Publish what is *heard* at the start of this buffer, and when, for
+	// getEstimatedPlaybackPositionSeconds(): the read position minus the stretcher's latency,
+	// minus this buffer's worth of file time.
+	const double speed = timeStretcher.getSpeed();
+	const double blockSeconds = bufferToFill.numSamples / juce::jmax(1.0, deviceSampleRate);
+	const double position = transportSource.isPlaying()
+		? transportSource.getCurrentPosition() - timeStretcher.getLatencySeconds() - blockSeconds * speed
+		: getPlaybackPositionSeconds();
 	clockSequence.fetch_add(1, std::memory_order_acq_rel);
-	clockPositionSeconds.store(position, std::memory_order_relaxed);
+	clockPositionSeconds.store(juce::jmax(0.0, position), std::memory_order_relaxed);
 	clockTimeSeconds.store(now, std::memory_order_relaxed);
+	clockSpeed.store(speed, std::memory_order_relaxed);
 	clockSequence.fetch_add(1, std::memory_order_release);
 	clockStale.store(false, std::memory_order_release);
 
-	AudioEngine::transportSource.getNextAudioBlock(bufferToFill);
 	renderOutputStage(bufferToFill);
 }
 
@@ -69,13 +81,14 @@ void AudioEngine::renderOutputStage(const juce::AudioSourceChannelInfo& info)
 double AudioEngine::getEstimatedPlaybackPositionSeconds() const
 {
 	if (!transportSource.isPlaying() || clockStale.load(std::memory_order_acquire))
-		return transportSource.getCurrentPosition();
+		return getPlaybackPositionSeconds();
 
-	double position = 0.0, time = 0.0;
+	double position = 0.0, time = 0.0, speed = 1.0;
 	for (;;) {
 		const auto before = clockSequence.load(std::memory_order_acquire);
 		position = clockPositionSeconds.load(std::memory_order_relaxed);
 		time = clockTimeSeconds.load(std::memory_order_relaxed);
+		speed = clockSpeed.load(std::memory_order_relaxed);
 		std::atomic_thread_fence(std::memory_order_acquire);
 		if ((before & 1u) == 0 && before == clockSequence.load(std::memory_order_relaxed))
 			break;
@@ -84,7 +97,7 @@ double AudioEngine::getEstimatedPlaybackPositionSeconds() const
 	// Don't run away if the audio callback stalls: extrapolate at most a little past the buffer.
 	constexpr double maxExtrapolationSeconds = 0.1;
 	const double elapsed = juce::Time::getMillisecondCounterHiRes() * 0.001 - time;
-	return juce::jmin(position + juce::jlimit(0.0, maxExtrapolationSeconds, elapsed), fileLengthInSeconds);
+	return juce::jmin(position + juce::jlimit(0.0, maxExtrapolationSeconds, elapsed) * speed, fileLengthInSeconds);
 }
 //! [getNextAudioBlock]
 
@@ -99,7 +112,12 @@ void AudioEngine::releaseResources()
  * @return Returns the current transport source position in seconds.
  */
 double AudioEngine::getPlaybackPositionSeconds() const {
-	return transportSource.getCurrentPosition();
+	// The audible position: what the stretcher is reading minus its latency. Right after a seek
+	// (before the audio thread has re-aligned) it's simply where we asked to go.
+	if (timeStretcher.isRealignPending())
+		return pendingPositionSeconds.load(std::memory_order_relaxed);
+	return juce::jlimit(0.0, juce::jmax(0.0, fileLengthInSeconds),
+	                    transportSource.getCurrentPosition() - timeStretcher.getLatencySeconds());
 }
 
 /**
@@ -116,7 +134,9 @@ bool AudioEngine::setPlaybackPositionSeconds(double time) {
 	if (time < 0) {
 		time = 0;
 	}
+	pendingPositionSeconds.store(time, std::memory_order_relaxed);
 	transportSource.setPosition(time);
+	timeStretcher.requestRealign();
 	markClockStale();
 	return true;
 }
@@ -164,6 +184,13 @@ void AudioEngine::stopPlayback() {
 void AudioEngine::startPlayback() {
 	//TODO this probably should be handled somewhere else
 	if (fileLoaded) {
+		// Resume exactly where playback was heard to stop (the stretcher reads ahead of that).
+		if (timeStretcher.getLatencySeconds() > 0.0 || timeStretcher.isRealignPending()) {
+			const double resumeAt = getPlaybackPositionSeconds();
+			pendingPositionSeconds.store(resumeAt, std::memory_order_relaxed);
+			transportSource.setPosition(resumeAt);
+			timeStretcher.requestRealign();
+		}
 		markClockStale();
 		transportSource.start();
 	}

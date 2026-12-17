@@ -9,6 +9,7 @@
 #include "Audio/WaveformPeaks.h"
 #include "Audio/PeakLimiter.h"
 #include "Audio/PreviewSynth.h"
+#include "Audio/TimeStretcher.h"
 
 #include <atomic>
 
@@ -80,6 +81,9 @@ public:
 	bool            isPlaying() const { return transportSource.isPlaying(); }
 	//Setters===========================================================
 	bool            setPlaybackPositionSeconds(double time);
+	/** Playback speed (0.25..2), pitch preserved. 1 = untouched original. */
+	void            setPlaybackSpeed(double speed) { timeStretcher.setSpeed(speed); }
+	double          getPlaybackSpeed() const { return timeStretcher.getSpeed(); }
 	void            setVolume(float requestedVolume);
 
 
@@ -140,11 +144,16 @@ private:
 
 	//==== Output stage (audio thread state) ====
 	PreviewSynth previewSynth;
+	TimeStretcher timeStretcher;
+	// Where a seek asked to be, until the audio thread has re-aligned the stretcher to it.
+	std::atomic<double> pendingPositionSeconds { 0.0 };
+	std::atomic<double> clockSpeed { 1.0 };
 	PeakLimiter limiter;
 	std::atomic<bool> duckingEnabled { true }, limiterEnabled { true };
 	std::atomic<float> limiterReductionDb { 0.0f };
 	float duckGain = 1.0f, duckAttackCoeff = 0.0f, duckReleaseCoeff = 0.0f;
 	bool previewSounding = false; // previous block: a preview voice was active
+	double deviceSampleRate = 44100.0;
 
 
 
