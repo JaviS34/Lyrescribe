@@ -89,6 +89,13 @@ architecture notes and AI-assistant guidance on this codebase.
     harmonics, polyphony and window for the material. The **…** button next to the preset / Settings → Note Detection Settings...
     exposes every parameter live for experimenting (any change switches the preset to Custom), plus the
     neural note threshold.
+  - **Zoom:** the keyboard opens at a comfortable key width (`PIANO_DEFAULT_WHITE_KEY_WIDTH` in
+    `GLOBAL_CONSTANTS.h`, 26 px: about 4–5 octaves centred on middle C in a normal window; a wide window
+    shows all 88 keys). **Cmd + scroll** or **pinch** zooms around the mouse (down to ~1.5 octaves), plain
+    scrolling or the thin scroll bar under the keys pans. When detected notes are scrolled out of view,
+    that edge of the keyboard glows.
+  - **Labels:** every C carries its octave name (middle C bold), sized to the key; hovering any key shows
+    its name in a dark pill near the bottom of the key, readable on white, black and lit keys.
   - **Press a key** to hear a pure sine (clickless attack/release) at the **Tone volume** set in the panel,
     for as long as the mouse button is held; drag across the keys to glide from note to note.
   - **Staff** button (or View → Show Staff Notation): a grand staff (treble + bass clef) at the right of

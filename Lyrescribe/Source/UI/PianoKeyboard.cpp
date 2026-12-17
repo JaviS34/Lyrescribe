@@ -23,20 +23,47 @@ namespace {
 
 PianoKeyboard::PianoKeyboard(AppState& state, AppController& controller)
 	: appState(state), appController(controller), themeSettings(state.getThemeSettings()) {
-	themeSettings.onChange = [this] { repaint(); };
+	themeSettings.onChange = [this] { styleScrollBar(); repaint(); };
 	setWantsKeyboardFocus(false); // space bar etc. stay with the main window
 	setMouseCursor(juce::MouseCursor::PointingHandCursor);
 	settings = appController.getNoteAnalysisSettings();
+	scrollBar.setAutoHide(false);
+	scrollBar.setSingleStepSize(1.0);
+	scrollBar.addListener(this);
+	scrollBar.setWantsKeyboardFocus(false);
+	scrollBar.setMouseCursor(juce::MouseCursor::NormalCursor);
+	addChildComponent(scrollBar);
+	styleScrollBar();
 }
 
 PianoKeyboard::~PianoKeyboard() {
+	scrollBar.removeListener(this);
 	releaseNote();
+}
+
+void PianoKeyboard::styleScrollBar() {
+	scrollBar.setColour(juce::ScrollBar::thumbColourId, themeSettings.getText().withAlpha(0.35f));
+	scrollBar.setColour(juce::ScrollBar::trackColourId, themeSettings.getText().withAlpha(0.06f));
 }
 
 //==============================Layout===========================================
 void PianoKeyboard::resized() {
 	settings = appController.getNoteAnalysisSettings();
 	layoutKeys();
+}
+
+int PianoKeyboard::countWhiteKeys() {
+	int count = 0;
+	for (int n = lowestKey; n <= highestKey; ++n)
+		if (!isBlackKey(n)) ++count;
+	return count;
+}
+
+int PianoKeyboard::whiteIndexOf(int note) {
+	int index = -1;
+	for (int n = lowestKey; n <= juce::jmin(note, highestKey); ++n)
+		if (!isBlackKey(n)) ++index;
+	return juce::jmax(0, index);
 }
 
 void PianoKeyboard::layoutKeys() {
@@ -49,19 +76,35 @@ void PianoKeyboard::layoutKeys() {
 	// A little vertical room around the strip for its bloom.
 	stripArea = area.removeFromTop(static_cast<float>(LyreGlobals::PIANO_STRIP_HEIGHT));
 	area.removeFromTop(static_cast<float>(LyreGlobals::PIANO_STRIP_GAP));
+
+	// Key width: the user's zoom, else the default; never so narrow that keys don't fill the width,
+	// never so wide that fewer than PIANO_MIN_VISIBLE_WHITE_KEYS show.
+	const int numWhite = countWhiteKeys();
+	const float available = area.getWidth();
+	const float fitAll = available / static_cast<float>(numWhite);
+	const float widest = juce::jmax(fitAll, available / LyreGlobals::PIANO_MIN_VISIBLE_WHITE_KEYS);
+	whiteKeyWidth = juce::jlimit(fitAll, widest, userWhiteKeyWidth > 0.0f ? userWhiteKeyWidth : LyreGlobals::PIANO_DEFAULT_WHITE_KEY_WIDTH);
+	const double visibleWhite = available / whiteKeyWidth;
+	const bool scrolls = visibleWhite < numWhite - 0.01;
+
+	if (scrolls) // the scroll bar takes a thin row under the keys
+		scrollBar.setBounds(area.removeFromBottom(static_cast<float>(LyreGlobals::PIANO_SCROLLBAR_HEIGHT + 2)).withTrimmedTop(2.0f).toNearestInt());
+	scrollBar.setVisible(scrolls);
 	keysArea = area;
 
-	int numWhite = 0;
-	for (int n = lowestKey; n <= highestKey; ++n)
-		if (!isBlackKey(n)) ++numWhite;
-	whiteKeyWidth = keysArea.getWidth() / static_cast<float>(numWhite);
+	if (firstWhite < 0.0) // first layout: centre on middle C
+		firstWhite = whiteIndexOf(60) + 0.5 - visibleWhite * 0.5;
+	firstWhite = juce::jlimit(0.0, juce::jmax(0.0, numWhite - visibleWhite), firstWhite);
+	scrollBar.setRangeLimits(0.0, numWhite, juce::dontSendNotification);
+	scrollBar.setCurrentRange(firstWhite, visibleWhite, juce::dontSendNotification);
 
 	// White keys snapped to whole pixels so the 1px gaps between them stay crisp.
+	const double originX = keysArea.getX() - firstWhite * whiteKeyWidth;
 	int whiteIndex = 0;
 	for (int n = lowestKey; n <= highestKey; ++n) {
 		if (isBlackKey(n)) continue;
-		const float x0 = std::round(keysArea.getX() + whiteIndex * whiteKeyWidth);
-		const float x1 = std::round(keysArea.getX() + (whiteIndex + 1) * whiteKeyWidth);
+		const float x0 = static_cast<float>(std::round(originX + whiteIndex * whiteKeyWidth));
+		const float x1 = static_cast<float>(std::round(originX + (whiteIndex + 1) * whiteKeyWidth));
 		keyBounds[(size_t) n] = { x0, keysArea.getY(), x1 - x0, keysArea.getHeight() };
 		++whiteIndex;
 	}
@@ -73,6 +116,54 @@ void PianoKeyboard::layoutKeys() {
 		const float centre = boundary + blackKeyOffset(n) * whiteKeyWidth;
 		keyBounds[(size_t) n] = { std::round(centre - blackWidth * 0.5f), keysArea.getY(), blackWidth, blackHeight };
 	}
+}
+
+void PianoKeyboard::scrollBarMoved(juce::ScrollBar*, double newRangeStart) {
+	if (std::abs(newRangeStart - firstWhite) < 1.0e-6)
+		return;
+	firstWhite = newRangeStart;
+	layoutKeys();
+	repaint();
+}
+
+void PianoKeyboard::zoomTo(float whiteKeys, float anchorX) {
+	if (keysArea.getWidth() <= 0.0f)
+		return;
+	const double anchorWhite = firstWhite + (anchorX - keysArea.getX()) / whiteKeyWidth;
+	userWhiteKeyWidth = keysArea.getWidth() / juce::jmax(1.0f, whiteKeys);
+	layoutKeys(); // clamps the width
+	firstWhite = anchorWhite - (anchorX - keysArea.getX()) / whiteKeyWidth;
+	layoutKeys(); // clamps the scroll
+	repaint();
+}
+
+void PianoKeyboard::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) {
+	if (e.mods.isCommandDown()) {
+		zoomTo(getVisibleWhiteKeys() * std::exp(-wheel.deltaY * 1.5f), e.position.x);
+		updateHover(e.position);
+		return;
+	}
+	// Pan: horizontal swipes, or plain vertical wheel turns.
+	const float delta = std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY;
+	firstWhite -= delta * getVisibleWhiteKeys() * 0.5;
+	layoutKeys();
+	repaint();
+	updateHover(e.position);
+}
+
+void PianoKeyboard::updateHover(juce::Point<float> position) {
+	const int note = getNoteAt(position);
+	if (note == hoverNote)
+		return;
+	hoverNote = note; // the caller repaints everything after a zoom/scroll
+	repaint();
+}
+
+void PianoKeyboard::mouseMagnify(const juce::MouseEvent& e, float scaleFactor) {
+	if (scaleFactor <= 0.0f)
+		return;
+	zoomTo(getVisibleWhiteKeys() / scaleFactor, e.position.x);
+	updateHover(e.position);
 }
 
 float PianoKeyboard::xForNote(double note) const {
@@ -178,6 +269,24 @@ void PianoKeyboard::onFrame(double timestampSeconds) {
 		drawnSpectrumTime = frame.timeSeconds;
 		repaint(spectrumArea.getSmallestIntegerContainer());
 	}
+	// Glow at an edge when lit notes are scrolled out of view on that side.
+	float left = 0.0f, right = 0.0f;
+	for (int n = lowestKey; n <= highestKey; ++n) {
+		const float level = displayedLevel[(size_t) n];
+		if (level <= 0.0f) continue;
+		const auto& key = keyBounds[(size_t) n];
+		if (key.getCentreX() < keysArea.getX()) left = juce::jmax(left, level);
+		else if (key.getCentreX() > keysArea.getRight()) right = juce::jmax(right, level);
+	}
+	if (std::abs(left - edgeGlowLeft) > 0.01f || (left == 0.0f) != (edgeGlowLeft == 0.0f)) {
+		edgeGlowLeft = left;
+		repaint(keysArea.withWidth(20.0f).getSmallestIntegerContainer());
+	}
+	if (std::abs(right - edgeGlowRight) > 0.01f || (right == 0.0f) != (edgeGlowRight == 0.0f)) {
+		edgeGlowRight = right;
+		repaint(keysArea.withLeft(keysArea.getRight() - 20.0f).getSmallestIntegerContainer());
+	}
+
 	if (onFrameUpdated)
 		onFrameUpdated();
 }
@@ -217,6 +326,9 @@ void PianoKeyboard::drawStrip(juce::Graphics& g) const {
 	gradient.clearColours();
 	float peak = 0.0f;
 	for (int n = lowestKey; n <= highestKey; ++n) {
+		const float centreX = keyBounds[(size_t) n].getCentreX();
+		if (centreX < bar.getX() - whiteKeyWidth || centreX > bar.getRight() + whiteKeyWidth)
+			continue; // scrolled out of view
 		const float s = displayedStrength[(size_t) n];
 		peak = juce::jmax(peak, s);
 		const double proportion = juce::jlimit(0.0, 1.0, static_cast<double>((keyBounds[(size_t) n].getCentreX() - bar.getX()) / bar.getWidth()));
@@ -309,11 +421,16 @@ void PianoKeyboard::drawWhiteKey(juce::Graphics& g, int note) const {
 		g.fillRect(key.withHeight(8.0f));
 	}
 
-	// Octave labels on the C keys (middle C a little stronger).
-	if (note % 12 == 0 && key.getWidth() >= 14.0f) {
-		g.setColour(juce::Colours::black.withAlpha(note == 60 ? 0.55f : 0.32f));
-		g.setFont(juce::FontOptions(9.5f));
-		g.drawText(getNoteName(note), key.withTrimmedBottom(3.0f).removeFromBottom(12.0f), juce::Justification::centred, false);
+	// Octave labels on the C keys, sized to the key (middle C bolder). Skipped while hovered: the
+	// hover pill shows the name there instead.
+	if (note % 12 == 0 && note != hoverNote && key.getWidth() >= 12.0f) {
+		const float size = juce::jlimit(9.0f, 12.5f, key.getWidth() * 0.45f);
+		g.setColour(juce::Colour(0xff3a3d44).withAlpha(note == 60 ? 0.95f : 0.75f));
+		g.setFont(juce::FontOptions(size, note == 60 ? juce::Font::bold : juce::Font::plain));
+		const auto label = keyBounds[(size_t) note].withTrimmedBottom(juce::jmax(4.0f, key.getHeight() * 0.06f)).removeFromBottom(size + 2.0f);
+		if (label.getX() < keysArea.getX() || label.getRight() > keysArea.getRight())
+			return; // partly scrolled out of view: a cut-off label only confuses
+		g.drawText(getNoteName(note), label, juce::Justification::centredBottom, false);
 	}
 }
 
@@ -382,13 +499,43 @@ void PianoKeyboard::paint(juce::Graphics& g) {
 	for (int n = lowestKey; n <= highestKey; ++n)
 		if (visible(n)) drawTuningTick(g, n);
 
-	// Hover hint: the note name above the key under the mouse.
-	if (hoverNote >= 0 && !drawnPressed[(size_t) hoverNote]) {
-		const auto key = keyBounds[(size_t) hoverNote];
-		g.setColour((isBlackKey(hoverNote) ? juce::Colours::white : juce::Colours::black).withAlpha(0.6f));
-		g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
-		g.drawText(getNoteName(hoverNote), key.withHeight(isBlackKey(hoverNote) ? key.getHeight() - 6.0f : 26.0f).withTrimmedTop(12.0f),
-		           juce::Justification::centredBottom, false);
+	drawEdgeGlow(g);
+
+	// Hover hint: the note name in a small dark pill near the bottom of the key under the mouse,
+	// readable on white, black and lit keys alike (it may be wider than a narrow key).
+	if (hoverNote >= 0) {
+		const auto pill = hoverLabelBounds(hoverNote).toFloat().reduced(1.0f);
+		g.setColour(juce::Colour(0xff1b1d21).withAlpha(0.88f));
+		g.fillRoundedRectangle(pill, pill.getHeight() * 0.5f);
+		g.setColour(juce::Colours::white.withAlpha(0.95f));
+		g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+		g.drawText(getNoteName(hoverNote), pill, juce::Justification::centred, false);
+	}
+}
+
+juce::Rectangle<int> PianoKeyboard::hoverLabelBounds(int note) const {
+	const auto key = keyBounds[(size_t) note];
+	const float width = juce::GlyphArrangement::getStringWidth(juce::FontOptions(11.0f, juce::Font::bold), getNoteName(note)) + 12.0f;
+	const float height = 17.0f;
+	const float bottom = key.getBottom() - juce::jmax(4.0f, key.getHeight() * 0.06f);
+	auto pill = juce::Rectangle<float>(width + 2.0f, height + 2.0f).withCentre({ key.getCentreX(), bottom - height * 0.5f });
+	pill = pill.withX(juce::jlimit(keysArea.getX(), juce::jmax(keysArea.getX(), keysArea.getRight() - pill.getWidth()), pill.getX()));
+	return pill.getSmallestIntegerContainer();
+}
+
+void PianoKeyboard::drawEdgeGlow(juce::Graphics& g) const {
+	// Lit notes scrolled out of view: a glow fading in from that edge.
+	constexpr float width = 18.0f;
+	const auto lit = litColour();
+	if (edgeGlowLeft > 0.0f) {
+		const auto r = keysArea.withWidth(width);
+		g.setGradientFill(juce::ColourGradient::horizontal(lit.withAlpha(0.85f * edgeGlowLeft), r.getX(), lit.withAlpha(0.0f), r.getRight()));
+		g.fillRect(r);
+	}
+	if (edgeGlowRight > 0.0f) {
+		const auto r = keysArea.withLeft(keysArea.getRight() - width);
+		g.setGradientFill(juce::ColourGradient::horizontal(lit.withAlpha(0.0f), r.getX(), lit.withAlpha(0.85f * edgeGlowRight), r.getRight()));
+		g.fillRect(r);
 	}
 }
 
@@ -417,12 +564,12 @@ void PianoKeyboard::mouseUp(const juce::MouseEvent&) { releaseNote(); } // onFra
 void PianoKeyboard::mouseMove(const juce::MouseEvent& e) {
 	const int note = getNoteAt(e.position);
 	if (note != hoverNote) {
-		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote));
+		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote).getUnion(hoverLabelBounds(hoverNote)));
 		hoverNote = note;
-		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote));
+		if (hoverNote >= 0) repaint(dirtyBoundsForKey(hoverNote).getUnion(hoverLabelBounds(hoverNote)));
 	}
 }
 
 void PianoKeyboard::mouseExit(const juce::MouseEvent&) {
-	if (hoverNote >= 0) { repaint(dirtyBoundsForKey(hoverNote)); hoverNote = -1; }
+	if (hoverNote >= 0) { repaint(dirtyBoundsForKey(hoverNote).getUnion(hoverLabelBounds(hoverNote))); hoverNote = -1; }
 }

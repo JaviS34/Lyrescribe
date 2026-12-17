@@ -159,6 +159,11 @@ after `SCRUB_HOLD_DELAY_SECONDS`. `updateVisualPlayhead()` eases the visual play
 and the playhead finishes its glide (`scrubSettleUntilSeconds`). Scrubbing starts from the engine's
 position, not the smoothed visual one.
 
+Keyboard zoom: `PianoKeyboard::layoutKeys()` lays all 88 keys out at `whiteKeyWidth` (auto default, or
+`userWhiteKeyWidth` after Cmd+scroll / pinch) shifted by `firstWhite` (scroll, synced with its own
+`juce::ScrollBar`); keys off-screen still have bounds but are clipped/skipped, and the strip only uses
+visible keys. Anything drawn per key must tolerate keys outside `keysArea`.
+
 Panel sizes: the piano panel and bottom controls heights are user-resizable (`UI/PanelResizeHandle` in the
 gaps above them, handled in `MainComponent::setUpResizeHandles()`), stored in `AppState`
 (`pianoPanelHeight`, `controlsHeight`) and shrunk in `MainComponent::resized()` when the window can't also

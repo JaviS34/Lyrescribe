@@ -63,6 +63,11 @@ namespace LyreGlobals {
 	static constexpr int STAFF_MAX_WIDTH = 300;
 	static constexpr int PIANO_PANEL_GAP = 8;          // space between the waveform and the piano panel
 	static constexpr int PIANO_GUTTER_WIDTH = 128;     // controls column at the panel's left
+	// Keyboard zoom: white-key width (px) it opens at, so a normal window shows ~4-5 octaves around
+	// middle C and only a wide one shows all 88 keys. Cmd+scroll / pinch zooms, scroll pans.
+	static constexpr float PIANO_DEFAULT_WHITE_KEY_WIDTH = 26.0f;
+	static constexpr float PIANO_MIN_VISIBLE_WHITE_KEYS = 10.0f; // most zoomed in: ~1.5 octaves
+	static constexpr int PIANO_SCROLLBAR_HEIGHT = 7;
 	static constexpr int PIANO_STRIP_HEIGHT = 8;       // the light strip above the keys
 	static constexpr int PIANO_SPECTRUM_HEIGHT = 34;   // optional spectrum line above the strip (panel grows by this + 3)
 	static constexpr int PIANO_STRIP_GAP = 5;          // between the strip and the keys

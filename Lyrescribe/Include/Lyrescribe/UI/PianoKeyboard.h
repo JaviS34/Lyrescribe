@@ -13,13 +13,18 @@
  * stays dark where nothing matches. Pressing a key plays a sine preview for as long as the mouse is
  * held (dragging glides across keys).
  *
+ * Zoom: the keys are laid out at a white-key width (auto from PIANO_DEFAULT_WHITE_KEY_WIDTH until the
+ * user zooms) and scrolled by `firstWhite`; a thin scroll bar appears under the keys when they don't
+ * all fit. Cmd+scroll / pinch zooms around the mouse, scrolling pans. Lit notes out of view glow at
+ * that edge of the keyboard.
+ *
  * Animation runs on the display's vblank like WaveformDisplay: each frame it asks the analyzer for
  * the playhead position, then eases every key toward its target (attack/release time constants
  * from NoteAnalysisSettings), so notes fade in and out instead of flickering. Only what changed is
  * repainted (the keys whose fill moved, the strip, the spectrum when a new analysis arrives), and paint
  * skips anything outside the clip, so a mostly static keyboard costs almost nothing per frame.
  */
-class PianoKeyboard : public juce::Component {
+class PianoKeyboard : public juce::Component, private juce::ScrollBar::Listener {
 public:
 	PianoKeyboard(AppState& state, AppController& controller);
 	~PianoKeyboard() override;
@@ -42,6 +47,11 @@ public:
 	void mouseUp(const juce::MouseEvent& e) override;
 	void mouseMove(const juce::MouseEvent& e) override;
 	void mouseExit(const juce::MouseEvent& e) override;
+	void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
+	void mouseMagnify(const juce::MouseEvent& e, float scaleFactor) override;
+	/** Zoom so `whiteKeys` white keys are visible (clamped), keeping the key under `anchorX` in place. */
+	void zoomTo(float whiteKeys, float anchorX);
+	float getVisibleWhiteKeys() const { return keysArea.getWidth() / whiteKeyWidth; }
 	void visibilityChanged() override;
 
 	/** One animation step (normally from the vblank; public so tests can drive it). */
@@ -54,6 +64,13 @@ public:
 
 private:
 	void layoutKeys();
+	void scrollBarMoved(juce::ScrollBar*, double newRangeStart) override;
+	static int countWhiteKeys();
+	static int whiteIndexOf(int note); // index among the white keys from A0 (a black key: the one below)
+	void drawEdgeGlow(juce::Graphics& g) const;
+	void styleScrollBar();
+	void updateHover(juce::Point<float> position); // after the keys move under a still mouse
+	juce::Rectangle<int> hoverLabelBounds(int note) const;
 	float xForNote(double note) const; // fractional notes interpolate between key centres
 	void drawStrip(juce::Graphics& g) const;
 	void drawSpectrumLine(juce::Graphics& g) const;
@@ -73,6 +90,10 @@ private:
 	juce::Rectangle<float> spectrumArea, stripArea, keysArea; // spectrumArea is empty when hidden
 	std::array<juce::Rectangle<float>, 128> keyBounds {};
 	float whiteKeyWidth = 10.0f;
+	float userWhiteKeyWidth = 0.0f; // 0 = automatic (default width); set by zooming
+	double firstWhite = -1.0;       // white-key index at the left edge (fractional); < 0 = not placed yet
+	juce::ScrollBar scrollBar { false };
+	float edgeGlowLeft = 0.0f, edgeGlowRight = 0.0f; // strongest lit note out of view on each side
 
 	NoteAnalysisFrame frame;           // latest analysis
 	NoteAnalysisSettings settings;     // latest settings (display parameters)
